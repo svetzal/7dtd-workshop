@@ -123,7 +123,7 @@ class Jobs : ICraftSubmission
         List<CraftStation> Available() => new List<CraftStation> {
             new CraftStation { Tile = tile, Name = "Mixer", FreeSlots = 3, Accepts = r => r == mix }
         };
-        Check(Survey.Dispatch(null, 42, mix, mix, 3, Available(), bins).Contains("Short") &&
+        Check(Survey.Dispatch(world, 42, mix, mix, 3, Available(), bins, 1).Contains("Short") &&
             grid[0].count == 3 && grid[2].count == 2 && tile.queue[2].Multiplier == 0,
             "Short job spent inventory or entered the queue");
         var draw = new Survey.ForgeTransfer(bins);
@@ -139,11 +139,73 @@ class Jobs : ICraftSubmission
         mix.materialBasedRecipe = true;
         Check(Survey.SmeltedCapacity(tile, mix) == 2 && Survey.SmeltedCapacity(tile, mix, type => 2) == 1,
             "Earlier planned crafts must reduce available smelted units");
-        Check(Survey.Dispatch(null, 42, mix, mix, 2, Available(), bins) == null &&
+        Check(Survey.Dispatch(world, 42, mix, mix, 2, Available(), bins, 1) == null &&
             tile.queue[2].Multiplier == 2 && tile.input[0].count == 1 && grid[1].count == 25,
             "Smelted job did not debit the station");
-        Check(Survey.Dispatch(null, 42, mix, mix, 1, Available(), bins) != null &&
+        Check(Survey.Dispatch(world, 42, mix, mix, 1, Available(), bins, 1) != null &&
             tile.input[0].count == 1, "Spent smelted units twice");
+        var history = CraftHistory.For(world);
+        Check(history.Jobs.Single().Total == 2 && history.NextPlan == 2 &&
+            CraftHistory.For((World)FormatterServices.GetUninitializedObject(typeof(World))).Jobs.Count == 0,
+            "Progress included failed jobs or crossed worlds");
+        var mixers = Enumerable.Range(1, 6).Select(i => {
+            var mixer = (TileEntityWorkstation)FormatterServices.GetUninitializedObject(typeof(TileEntityWorkstation));
+            mixer.queue = new RecipeQueueItem[4];
+            mixer.output = new[] { new ItemStack(new ItemValue(0, false) { type = 1 }, 7) };
+            mixer.isModuleUsed = new bool[(int)TileEntityWorkstation.Module.Count];
+            return new CraftStation { Name = $"Mixer {i}", Tile = mixer, FreeSlots = 2, Accepts = r => true };
+        }).ToList();
+        var local = new HashSet<TileEntityWorkstation>(mixers.Select(m => m.Tile));
+        var split = CraftPlan.Split(mixers, mix, 1000, 2, s => 500);
+        var sand = new SubmittedJob(2, mix, split);
+        history.Record(sand);
+        foreach (var part in split)
+            part.Key.Tile.queue = Survey.Append(part.Key.Tile.queue, mix, part.Value, 42);
+        var first = mixers[0].Tile;
+        var repeat = Make(3);
+        repeat.itemValueType = 1;
+        repeat.count = 2;
+        var later = new SubmittedJob(3, repeat, new Dictionary<CraftStation, int> { [mixers[0]] = 2 });
+        history.Record(later);
+        first.queue = Survey.Append(first.queue, repeat, 2, 42);
+        first.HandleRecipeQueue(.5f);
+        history.Update(local);
+        var head = sand.Stations[0];
+        var next = later.Stations.Single();
+        Check(history.Jobs[0] == later && sand.Total == 1000 && head.Total == 167 &&
+            sand.Stations.Last().Total == 166 && head.State == "Crafting" && head.Seconds == 333.5 &&
+            next.State == "Queued" && next.Seconds == 339.5, "Lost split, queue position or time ahead");
+        first.queue[3].Multiplier -= 10;
+        first.output[0].count += 10;
+        history.Update(local);
+        Check(sand.Done == 10 && later.Done == 0, "Repeated recipe counted twice");
+        local.Remove(first);
+        history.Update(local);
+        Check(head.State == "Unavailable" && sand.Done == 10 && head.Seconds == null, "Lost offline count");
+        first.queue[3].Multiplier = 0;
+        first.cycleRecipeQueue();
+        first.output[0].count += 157;
+        local.Add(first);
+        first.isModuleUsed[(int)TileEntityWorkstation.Module.Fuel] = true;
+        history.Update(local);
+        Check(head.State == "Complete" && sand.Done == 167 && next.State == "Fire off" &&
+            next.Seconds == null, "Did not follow queue shift or fire");
+        first.isBurning = true;
+        history.Update(local);
+        Check(next.State == "Crafting" && next.Seconds == 6, "No progress after ignition");
+        first.queue = new RecipeQueueItem[4];
+        history.Update(local);
+        first.output[0].count += 4;
+        history.Update(local);
+        Check(next.State == "Unconfirmed" && later.Done == 0, "Credited cancelled work");
+        foreach (var mixer in mixers.Skip(1))
+        {
+            mixer.Tile.output[0].count += split[mixer];
+            mixer.Tile.queue = new RecipeQueueItem[4];
+        }
+        history.Update(local);
+        Check(sand.Done == 1000, "Mixer totals failed to converge");
+        Console.WriteLine("Progress passed six mixers, repeat jobs, pause, return, completion and cancellation.");
         Check(XUiC_WorkshopPlan.SetQuantity(1, "32767") && XUiC_WorkshopPlan.SetQuantity(1, "125"),
             "Bulk count entry failed");
         foreach (var value in new[] { "0", "-1", "3.5", "", "32768", "xyz", "999999999999" })

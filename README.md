@@ -10,7 +10,7 @@ Close other windows and press **Option+J** (Alt+J). The game keeps running.
 
 | Keys | Action |
 | --- | --- |
-| Left / Right | Switch between Craft plan and Forge plan, or click either tab |
+| Left / Right | Cycle through Craft, Forges and Progress, or click a tab |
 | Up / Down | Move one page within the current view |
 | Option+Up | On the forge plan, rescan and cycle through reserve percentages |
 | Option+Backslash | On the forge plan, start or stop automatic loading, fuelling and ignition |
@@ -52,6 +52,24 @@ clears pending jobs. Submitted work stays in the game's normal station queues.
 The [selected recipe](docs/ui/crafting-bandage.png) and [Inspect](docs/ui/crafting-inspect.png)
 screenshots show the original UI with Nearby Storage. Workshop adds its button to
 the recipe header so the existing toolbar stays clear. The Inspect panel has no button.
+
+## Watch a submitted plan
+
+Click **Progress** after submitting. Select a job on the left to see each station's
+count and estimated time, including jobs ahead of it. The top bar counts crafts
+across all jobs that entered queues in that submission. Jobs that could not start
+stay in Craft. You can submit another plan while the first runs.
+
+Progress reads queues once a second while the tab is open. **Unavailable** keeps
+the last count when a station is busy, outside the scan area or unloaded. Pin the
+base to keep its stations in range while travelling. If the game replaces the
+station object after unloading a chunk, Workshop loses track of that station.
+
+When an entry leaves the queue, Workshop checks for the expected quantity in
+the output tray. **Unconfirmed** means it could not verify completion. Collecting
+items before the check can cause this. Other sources of the same item can also
+affect the count. Closing Workshop or refreshing the same build keeps the list.
+Leaving the world or loading a changed build clears it. The game keeps its queues.
 
 ## Run nearby forges
 
@@ -173,8 +191,10 @@ transfers and rollback. The checks do not launch Unity or open a save.
 ## In-game checks
 
 1. Open Workshop and verify that Craft plan has both the base and submission controls.
-2. Press either horizontal arrow twice. The first press opens Forge plan and the next returns to Craft plan.
+2. Press Right three times. Check Forges, Progress and the return to Craft.
 3. Add crushed sand with the recipe hammer. Check the proposed split across nearby cement mixers.
+   Submit the plan and compare Progress with the mixer queues. Close Workshop,
+   reopen it and check that the counts advance. Let the last craft finish before collecting.
 4. Use a long craft plan to check paging. Check that opening inventory closes
    the overlay. Compare stack counts and queues before and after scanning an idle base.
 5. Compare the forge plan with every forge in range. Check that Small batches leaves loaded slots alone.

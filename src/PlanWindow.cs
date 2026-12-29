@@ -90,20 +90,22 @@ namespace Workshop
                 Text(new Rect(16, 1, 153, 40), "WORKSHOP", 21, Color.white, TextAnchor.MiddleLeft, true);
                 if (Button(new Rect(175, 4, 110, 34), "CRAFT", tab == 0)) RequestedTab = 0;
                 if (Button(new Rect(288, 4, 110, 34), "FORGES", tab == 1)) RequestedTab = 1;
-                Text(new Rect(407, 1, 514, 40), status, 16, Gold, TextAnchor.MiddleRight);
+                if (Button(new Rect(401, 4, 128, 34), "PROGRESS", tab == 2)) RequestedTab = 2;
+                Text(new Rect(535, 1, 390, 40), status, 15, Gold, TextAnchor.MiddleRight);
                 Fill(new Rect(2, 44, 936, 48), Slate);
-                Text(new Rect(17, 44, 350, 48), tab == 0 ? $"Craft plan   /   {jobs.Count}" : "Forge plan",
+                Text(new Rect(17, 44, 350, 48), tab == 0 ? $"Craft plan   /   {jobs.Count}" : tab == 1 ? "Forge plan" : "Craft progress",
                     23, Color.white, TextAnchor.MiddleLeft, true);
-                if (tab == 1) Typing = false;
+                if (tab != 0) Typing = false;
                 if (tab == 0) DrawJobs(offset, rows);
-                else DrawForges(offset, rows);
+                else if (tab == 1) DrawForges(offset, rows);
+                else DrawProgress(offset, rows);
                 int count = LineCount(tab);
                 int last = Math.Max(1, (count + rows - 1) / rows);
                 if (offset > 0 && Button(new Rect(10, 575, 40, 31), "<")) PageStep = -1;
                 Text(new Rect(52, 575, 74, 31), $"{offset / rows + 1} / {last}", 16, Gold, TextAnchor.MiddleCenter);
                 if (offset + rows < count && Button(new Rect(128, 575, 40, 31), ">")) PageStep = 1;
                 string hint = skipped > 0 ? $"Skipped {skipped} unreadable stations or boxes" :
-                    tab == 0 ? "Unlocked stock includes Auto reserves" : "Alt+Up reserve     Alt+\\ Auto";
+                    tab == 0 ? "Unlocked stock includes Auto reserves" : tab == 2 ? "Live station queues    /    This session" : "Alt+Up reserve     Alt+\\ Auto";
                 Text(new Rect(180, 574, 410, 32), hint, 15, skipped > 0 ? Warn : Gold);
                 Text(new Rect(594, 574, 330, 32), "Alt+Down refresh      Esc close", 16, Gold, TextAnchor.MiddleRight);
             }

@@ -8,6 +8,8 @@ namespace Workshop
     {
         List<CraftRow> jobs;
         ForgeBoard board;
+        CraftHistory history;
+        int plan;
         int skipped;
         List<string> results;
         XUi ui;
@@ -24,7 +26,9 @@ namespace Workshop
             ui = LocalPlayerUI.GetUIForPlayer(player).xui;
             (jobs, board, skipped) = Survey.Read(world, player, reservePercent);
             Changed = false;
-            return 2;
+            history = CraftHistory.For(world);
+            plan = history.NextPlan;
+            return 3;
         }
 
         public void ShowResults(List<string> results) => this.results = results;
@@ -32,7 +36,7 @@ namespace Workshop
         public string Submit(Recipe recipe, int count, int tier)
         {
             var world = GameManager.Instance.World;
-            return Survey.Submit(world, world.GetPrimaryPlayer(), recipe, count, tier);
+            return Survey.Submit(world, world.GetPrimaryPlayer(), recipe, count, tier, plan);
         }
 
         public Func<string> CreatePass(int reservePercent)
@@ -42,6 +46,6 @@ namespace Workshop
             return () => Survey.Replenish(world, world.GetPrimaryPlayer(), reservePercent, lit);
         }
 
-        public int LineCount(int tab) => tab == 0 ? jobs.Count : board.Rows.Count;
+        public int LineCount(int tab) => tab == 0 ? jobs.Count : tab == 1 ? board.Rows.Count : history.Jobs.Count;
     }
 }

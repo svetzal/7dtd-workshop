@@ -96,7 +96,7 @@ namespace Workshop
             return capacity;
         }
 
-        internal static string Submit(World world, EntityPlayerLocal player, Recipe original, int count, int tier)
+        internal static string Submit(World world, EntityPlayerLocal player, Recipe original, int count, int tier, int plan)
         {
             if (!ConnectionManager.Instance.IsSinglePlayer || player == null || player.IsDead() ||
                 GameManager.Instance.IsPaused() || LocalPlayerUI.AnyCursorWindowOpen()) return "Unavailable";
@@ -136,11 +136,11 @@ namespace Workshop
                     }
                 }
             }
-            return Dispatch(world, player.entityId, original, recipe, count, stations, bins);
+            return Dispatch(world, player.entityId, original, recipe, count, stations, bins, plan);
         }
 
         internal static string Dispatch(World world, int owner, Recipe original, Recipe recipe, int count,
-            List<CraftStation> stations, Dictionary<string, List<Source>> bins)
+            List<CraftStation> stations, Dictionary<string, List<Source>> bins, int plan)
         {
             int Capacity(CraftStation s)
             {
@@ -200,7 +200,10 @@ namespace Workshop
             }
             var writes = transfer.StorageChanges();
             writes.AddRange(changes);
+            var history = CraftHistory.For(world);
+            var job = new SubmittedJob(plan, recipe, parts);
             Transfers.Commit(writes);
+            history.Record(job);
             foreach (var station in lit)
             {
                 WorkshopBase.TrackFire(station);

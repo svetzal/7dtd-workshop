@@ -1,0 +1,7 @@
+<xml>
+  <Name value="WorkshopDiagnostics"/>
+  <DisplayName value="Workshop"/>
+  <Description value="Read-only storage and workstation diagnostics. Press Alt+J in a solo world."/>
+  <Author value="svetzal"/>
+  <Version value="0.1.0"/>
+</xml>

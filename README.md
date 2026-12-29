@@ -12,10 +12,10 @@ Close other windows and press **Option+J** (Alt+J). The game keeps running.
 | --- | --- |
 | Left / Right | Cycle through the station summary, forge plan, storage totals, individual boxes and each station |
 | Up / Down | Move one page within the current view |
-| Option+Up | On the forge plan, rescan and cycle through Small batches and 25%, 50%, 75%, 100% stockpiles |
+| Option+Up | On the forge plan, rescan and cycle through reserve percentages |
 | Option+Backslash | On the forge plan, start or stop automatic loading, fuelling and ignition |
 | Option+Down | Take a fresh snapshot |
-| Option+J | Close Workshop |
+| Esc or Option+J | Close Workshop |
 
 The scan uses a 15 m sphere around the player and checks block centres in loaded chunks.
 It reads player-placed storage owned by the local player. It skips busy boxes, world loot,
@@ -35,18 +35,18 @@ ingredients, fuel or output space. Workshop does not queue recipes.
 ## Run nearby forges
 
 Automation starts off. Press **Option+J**, then **Right** to see the next proposed load.
-Click **Small batches** or an iron and clay stockpile target (**25%**, **50%**, **75%** or **100%**).
-The highlighted button shows the current strategy. Choosing another strategy refreshes
+Under **Keep / box**, choose **0%**, **25%** (default), **50%**, **75%** or **100%**.
+The highlighted button shows the current reserve. Choosing another reserve refreshes
 the preview and stops Auto. Clicking the selected button leaves Auto alone.
 Click **Auto OFF** at the top right to start. The switch moves right and reads **Auto ON**.
-The forge page captures the mouse. Switch pages or close Workshop to resume character control.
+All pages capture the mouse. Press **Esc** to close Workshop and resume character control.
 **Option+Backslash** also toggles Auto.
 The header shows the live run status. The rows show the last scan. Refresh with **Option+Down**.
 
 Every two seconds, Workshop checks the forges and your storage within 15 m. Closing
 Workshop keeps automation running. Walking away stops new transfers to out-of-range
 forges. Returning resumes them. An open game window or a paused game suspends transfers.
-If another player joins, the world changes, the strategy changes, new code loads or an
+If another player joins, the world changes, the reserve changes, new code loads or an
 update fails, start again with **Option+Backslash**.
 
 Only unlocked storage slots supply plain raw materials, coal and wood. Workshop uses
@@ -58,10 +58,18 @@ Avoid running Nearby Storage forge actions at the same time.
 
 Click **Auto ON** to stop transfers. Existing loads and fires stay in place.
 During a run, Workshop extinguishes fires it started when it finds the forge idle and
-in range. A fire outside the radius can continue burning. Either strategy can consume
-all accessible stock as space becomes available. Lock slots to keep reserves.
+in range. A fire outside the radius can continue burning.
 
-### Small batches (default)
+### Reserve per box
+
+Workshop keeps the selected fraction of one full stack of each material in each box.
+The same rule applies separately to coal and wood. At 25%, a box with 1,580 iron
+and a stack size of 6,000 can supply 80 iron across all forges and future passes.
+A box with 900 supplies none. Adding more iron makes the surplus available again.
+Locked stacks count toward the reserve and stay untouched. At 100%, Workshop keeps
+one stack and uses the excess. At 0%, it can use every eligible item.
+
+### Small batches
 
 Each empty slot gets up to 50 items or two minutes of estimated melting time,
 whichever comes first. For example, five seconds per item allows 24 items.
@@ -77,22 +85,9 @@ shares scarce items across selected slots and counts both slots against each for
 material cap. It skips busy forges. The two-minute limit applies to proposed additions.
 Existing loads and crafting queues can keep a forge busy longer.
 
-### Iron and clay stockpiles
-
-Click a percentage to set the raw stack target per material per forge. **Option+Up** cycles through the same choices.
-After 100%, the next press returns to Small batches.
-
-- Read each line as the raw count now plus the proposed addition. The planner uses
-  loose iron and clay soil in eligible storage boxes. It leaves existing stacks in place.
-- Each material goes to the lowest raw input levels first. Equal levels share supplies
-  evenly, with any remainder in coordinate order. Smelted reserves and pending inputs
-  reduce capacity by weight. One clay soil normally occupies five clay units.
-- Only the two visible input slots are eligible. When both materials need the last free
-  slot, the larger remaining supply wins, with iron first on a tie. Busy forges are skipped.
-- The header gives the estimated time until the last forge finishes this load, assuming
-  simultaneous ignition and enough fuel. It excludes stock left in boxes. Each forge shows
-  its own melt time and extra fuel after crediting fuel on hand. Wood and coal are alternative
-  equivalents rounded up per forge. The preview does not check fuel availability in boxes.
+The plan shows the extra fuel needed for smelting and crafting as equivalent
+amounts of wood or coal, rounded up per forge. Compare those figures with the
+unlocked fuel above the reserve. The preview assumes enough fuel for the full load.
 
 ## Build and install
 
@@ -106,11 +101,11 @@ build and install. For another installation, set `GameDir` to the directory cont
 1. Edit the planner, survey or window in `src/`. Run `./install.sh` while playing.
 2. In the open overlay, press **Option+Down**. If closed, press **Option+J**.
 3. Check the revision in the header. It starts at 1 and advances when changed code
-   loads successfully. A refresh keeps the selected strategy and tab index, and
+   loads successfully. A refresh keeps the selected reserve and tab index, and
    returns to the first row. An identical build only refreshes the snapshot.
 
 The loader in `host/` owns the game callbacks, keyboard controls and view contract.
-It reads the local `Diagnostics.bytes` assembly only on demand. The installer replaces
+It reads the local `WorkshopPlan.bytes` assembly only on demand. The installer replaces
 that file atomically. Install only trusted builds, since the code runs inside the game.
 A failed load or scan leaves the prior snapshot marked stale. Correct the build and
 refresh again. On a first-load failure, check the game log and retry with Option+Down.
@@ -140,18 +135,18 @@ transfers and rollback. The checks do not launch Unity or open a save.
 4. Use a workbench's long recipe list to check paging. Check that opening inventory closes
    the overlay. Compare stack counts and queues before and after scanning an idle base.
 5. Compare the forge plan with every forge in range. Check that Small batches leaves loaded slots alone.
-   Cycle the stockpile target and verify that existing inputs count toward it. Compare the estimate with a timed melt under uninterrupted
+   Cycle the reserve and verify that only surplus items are available. Compare the estimate with a timed melt under uninterrupted
    burning. Confirm that refreshing the preview leaves inventory and ignition unchanged.
 6. Check the latest game log for `[Workshop]` and any scan errors.
 7. With the overlay open, change a visible label in `src/Overlay.cs`, run `./install.sh`
    and refresh. Check the new label and revision. Refresh again without rebuilding
    and check that the revision stays the same. Restore the label, reinstall and refresh.
 8. In a disposable solo world, test a cold empty forge with iron, clay and no fuel.
-   Start automation. Check that nothing moves. Add coal or wood, close the box and
+   Start automation. Check that nothing moves. Add coal or wood above the reserve, close the box and
    check for ignition and corresponding withdrawals. Check locked stacks and compare
    raw counts plus smelted units by weight. Walk out of range until the batch ends.
    Return and check that loading resumes. Stop automation and check that it stays off.
 9. Check the Auto switch with the mouse and shortcut. Confirm that the switch,
    header and actual transfers agree. Check that clicking does not attack or turn
-   the camera. Confirm that leaving the tab, opening inventory and closing Workshop
-   restore normal cursor and character controls.
+   the camera. Switch tabs and check that the camera stays still. Close each page with Esc
+   and check that camera control returns. Check that Option+J still works.

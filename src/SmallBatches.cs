@@ -81,7 +81,8 @@ namespace Workshop
             return batches;
         }
 
-        public static Page Preview(List<Forge> forges, Dictionary<MaterialKind, long> stock, int wood, int coal)
+        public static Page Preview(List<Forge> forges, Dictionary<MaterialKind, long> stock,
+            int wood, int coal, long availableWood, long availableCoal)
         {
             var page = new Page("Forge plan");
             var plan = Plan(forges, stock);
@@ -93,7 +94,7 @@ namespace Workshop
             page.Lines.Add($"{forges.Count} forges    /    50 items or 2:00 per free slot    /    Parallel melt ~{Report.Duration(active.Select(Finish).DefaultIfEmpty().Max())}");
             page.Lines.Add("Planned    " + string.Join("     ", Materials.Select(m =>
                 $"{m} +{plan.Where(b => b.Material == m).Sum(b => b.Count)}")));
-            page.Lines.Add($"Extra fuel including queues    {Fuel(active)}    /    Sand makes glass");
+            page.Lines.Add($"Extra fuel   {Fuel(active)}    /    Above reserve   {availableWood:N0} wood, {availableCoal:N0} coal");
             foreach (var f in forges)
             {
                 if (f.Unavailable != null)

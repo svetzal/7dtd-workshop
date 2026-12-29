@@ -9,12 +9,12 @@ namespace Workshop
         int? selectedButton;
         GUIStyle buttonText;
 
-        // Give the planner the pointer only while its tab is visible. Leave the
+        // Keep the pointer across Workshop tabs. Leave the
         // game's own modal windows and any other cursor override alone.
         void LateUpdate()
         {
             var game = GameManager.Instance;
-            if (!open || tab != 1 || !Application.isFocused || game == null ||
+            if (!open || !Application.isFocused || game == null ||
                 LocalPlayerUI.AnyCursorWindowOpen())
             {
                 ReleasePointer();
@@ -64,20 +64,27 @@ namespace Workshop
                 buttonText ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
                 buttonText.fontSize = Mathf.RoundToInt(17 * scale);
                 float left = Screen.width / 2f - 286 * scale;
-                for (int i = 0; i < ForgeRun.Strategies.Length; i++)
+                if (repaint)
                 {
-                    int? percent = ForgeRun.Strategies[i];
-                    float width = (percent.HasValue ? 93 : 154) * scale;
+                    GUI.color = Color.white;
+                    buttonText.normal.textColor = Color.white;
+                    GUI.Label(new Rect(left, rect.y, 98 * scale, rect.height), "Keep / box", buttonText);
+                }
+                left += 102 * scale;
+                for (int i = 0; i < ForgeRun.Reserves.Length; i++)
+                {
+                    int percent = ForgeRun.Reserves[i];
+                    float width = 86 * scale;
                     var option = new Rect(left, rect.y, width, rect.height);
                     left += width + 4 * scale;
                     if (GUI.Button(option, GUIContent.none, GUIStyle.none)) selectedButton = i;
                     if (!repaint) continue;
-                    bool selected = run.StrategyIndex == i;
+                    bool selected = run.ReserveIndex == i;
                     bool over = GUI.enabled && option.Contains(Event.current.mousePosition);
                     Fill(option, selected ? mint : over ? hoverFill : dark);
                     GUI.color = Color.white;
                     buttonText.normal.textColor = selected ? Color.black : over ? Color.white : grey;
-                    GUI.Label(option, percent.HasValue ? $"{percent}%" : "Small batches", buttonText);
+                    GUI.Label(option, $"{percent}%", buttonText);
                 }
                 if (GUI.Button(rect, GUIContent.none, GUIStyle.none)) clicked = true;
                 if (!repaint) return;

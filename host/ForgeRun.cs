@@ -5,7 +5,7 @@ namespace Workshop
     // The host owns the cadence. A refreshed view can never start a second loop.
     public interface IForgeAutomation
     {
-        Func<string> CreatePass(int? stockpilePercent);
+        Func<string> CreatePass(int reservePercent);
     }
 
     internal sealed class ForgeRun
@@ -16,15 +16,15 @@ namespace Workshop
         public bool Active => pass != null;
         public string Status { get; private set; } = "Off";
 
-        public static readonly int?[] Strategies = { null, 25, 50, 75, 100 };
-        public int StrategyIndex { get; private set; }
-        public int? Target => Strategies[StrategyIndex];
+        public static readonly int[] Reserves = { 0, 25, 50, 75, 100 };
+        public int ReserveIndex { get; private set; } = 1;
+        public int Reserve => Reserves[ReserveIndex];
 
         public void Select(int index)
         {
-            if (index == StrategyIndex) return;
+            if (index == ReserveIndex) return;
             Stop();
-            StrategyIndex = index;
+            ReserveIndex = index;
         }
 
         public string ButtonLabel => Active ? "Auto ON" : "Auto OFF";
@@ -32,7 +32,7 @@ namespace Workshop
         public void Toggle(object session, IForgeAutomation automation, bool stale)
         {
             if (Active) Stop();
-            else if (!stale && automation != null) Start(session, automation.CreatePass(Target));
+            else if (!stale && automation != null) Start(session, automation.CreatePass(Reserve));
         }
 
         public void Start(object session, Func<string> replenish)

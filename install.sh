@@ -18,12 +18,12 @@ if ! cmp -s "$host" "$destination/Workshop.dll" || ! cmp -s ModInfo.xml "$destin
     fi
     cp "$host" ModInfo.xml "$destination/"
 fi
-if cmp -s "$payload" "$destination/Diagnostics.bytes"; then
+if cmp -s "$payload" "$destination/WorkshopPlan.bytes"; then
     echo "Workshop diagnostics already up to date."
     exit 0
 fi
 stage=$(mktemp "$destination/.diagnostics.XXXXXX")
 trap 'rm -f "$stage"' EXIT
 cp "$payload" "$stage"
-mv -f "$stage" "$destination/Diagnostics.bytes"
+mv -f "$stage" "$destination/WorkshopPlan.bytes"
 echo "Workshop updated. Open with Option+J or refresh with Option+Down."

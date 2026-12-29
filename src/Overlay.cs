@@ -9,19 +9,19 @@ namespace Workshop
         List<Page> pages;
         GUIStyle title, body, hint;
 
-        public int Scan(int? stockpilePercent)
+        public int Scan(int reservePercent)
         {
             var world = GameManager.Instance.World;
-            pages = Survey.Read(world, world.GetPrimaryPlayer(), stockpilePercent);
+            pages = Survey.Read(world, world.GetPrimaryPlayer(), reservePercent);
             Debug.Log($"[Workshop] Read {pages.Count - 4} stations and {pages[2].Lines.Count} item types.");
             return pages.Count;
         }
 
-        public Func<string> CreatePass(int? stockpilePercent)
+        public Func<string> CreatePass(int reservePercent)
         {
             var lit = new HashSet<TileEntityWorkstation>();
             var world = GameManager.Instance.World;
-            return () => Survey.Replenish(world, world.GetPrimaryPlayer(), stockpilePercent, lit);
+            return () => Survey.Replenish(world, world.GetPrimaryPlayer(), reservePercent, lit);
         }
 
         public int LineCount(int tab) => pages[tab].Lines.Count;
@@ -46,8 +46,8 @@ namespace Workshop
             {
                 var page = pages[tab];
                 string controls = tab == 1
-                    ? "Alt+\\ start / stop auto    Alt+Up strategy    Alt+Down refresh    Left / Right views    Alt+J close"
-                    : "Left / Right views    Up / Down page    Alt+Down refresh    Alt+J close";
+                    ? "Alt+\\ start / stop auto    Alt+Up reserve    Alt+Down refresh    Left / Right views    Esc close"
+                    : "Left / Right views    Up / Down page    Alt+Down refresh    Esc close";
                 int n = page.Lines.Count;
                 GUI.color = new Color(.04f, .07f, .1f, .97f);
                 GUI.DrawTexture(new Rect(0, 0, 940, 614), Texture2D.whiteTexture);

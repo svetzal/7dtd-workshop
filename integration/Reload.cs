@@ -13,8 +13,8 @@ class Reload
     static void Main(string[] args)
     {
         var loader = new ReloadableView();
-        string file = "Diagnostics.bytes";
-        bool Apply(string build, int? percent = null)
+        string file = "WorkshopPlan.bytes";
+        bool Apply(string build, int percent = 0)
         {
             File.Copy(build + "/Workshop.Diagnostics.dll", file, true);
             return loader.Refresh(file, percent);
@@ -25,7 +25,7 @@ class Reload
         try { Apply("broken"); throw new Exception("Failed scan accepted"); }
         catch (InvalidOperationException) { }
         File.WriteAllText(file, "incomplete update");
-        try { loader.Refresh(file, null); throw new Exception("Invalid image accepted"); }
+        try { loader.Refresh(file, 0); throw new Exception("Invalid image accepted"); }
         catch (BadImageFormatException) { }
         Check(loader.Current.LineCount(0) == 225 && loader.Revision == 2 && loader.Count == 1,
             "Replacement damaged the last good snapshot");

@@ -10,7 +10,7 @@ namespace Workshop
 
         public void InitMod(Mod mod)
         {
-            payload = Path.Combine(mod.Path, "Diagnostics.bytes");
+            payload = Path.Combine(mod.Path, "WorkshopPlan.bytes");
             ModEvents.GameStartDone.RegisterHandler(Attach);
         }
 
@@ -39,7 +39,7 @@ namespace Workshop
             int? selection = selectedButton;
             selectedButton = null;
             bool alt = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
-            bool toggle = alt && Input.GetKeyDown(KeyCode.J);
+            bool toggle = (alt && Input.GetKeyDown(KeyCode.J)) || (open && Input.GetKeyDown(KeyCode.Escape));
             if (!open && !toggle && !run.Active) return;
             var world = GameManager.Instance.World;
             var player = world?.GetPrimaryPlayer();
@@ -47,16 +47,16 @@ namespace Workshop
             bool blocked = !solo || LocalPlayerUI.AnyCursorWindowOpen();
             bool planner = !blocked && open && tab == 1 && !toggle;
             if (planner && !selection.HasValue && alt && Input.GetKeyDown(KeyCode.UpArrow))
-                selection = (run.StrategyIndex + 1) % ForgeRun.Strategies.Length;
-            bool changeTarget = planner && selection.HasValue && selection.Value != run.StrategyIndex;
+                selection = (run.ReserveIndex + 1) % ForgeRun.Reserves.Length;
+            bool changeReserve = planner && selection.HasValue && selection.Value != run.ReserveIndex;
             bool refresh = toggle || (open && alt && Input.GetKeyDown(KeyCode.DownArrow));
-            if (planner && !changeTarget && (click || (alt && Input.GetKeyDown(KeyCode.Backslash))))
+            if (planner && !changeReserve && (click || (alt && Input.GetKeyDown(KeyCode.Backslash))))
                 run.Toggle(world, view.Current as IForgeAutomation, stale);
             if (run.Active)
             {
                 try
                 {
-                    run.Tick(world, solo, blocked || refresh || changeTarget || player.IsDead() ||
+                    run.Tick(world, solo, blocked || refresh || changeReserve || player.IsDead() ||
                         GameManager.Instance.IsPaused(), Time.unscaledTime);
                 }
                 catch (Exception failure) { Debug.LogException(failure); }
@@ -67,14 +67,14 @@ namespace Workshop
                 return;
             }
             if (!open && !toggle) return;
-            if (changeTarget || refresh)
+            if (changeReserve || refresh)
             {
                 open = true;
-                int? target = changeTarget ? ForgeRun.Strategies[selection.Value] : run.Target;
+                int reserve = changeReserve ? ForgeRun.Reserves[selection.Value] : run.Reserve;
                 try
                 {
-                    bool changed = view.Refresh(Payload, target);
-                    if (changeTarget) run.Select(selection.Value);
+                    bool changed = view.Refresh(Payload, reserve);
+                    if (changeReserve) run.Select(selection.Value);
                     if (changed) run.Stop();
                     if (changed) Debug.Log($"[Workshop] Loaded diagnostics revision {view.Revision}.");
                     stale = false;

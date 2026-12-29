@@ -6,19 +6,34 @@ namespace Workshop
 {
     internal static partial class Survey
     {
-        internal static IEnumerable<int> Supplies(ItemStackGrid grid)
+        internal static IEnumerable<Source> Supplies(TileEntityComposite box, ItemStackGrid grid, int reservePercent)
         {
+            // Count locked stacks toward this box's floor first. Never withdraw from them.
+            var remaining = new Dictionary<string, int>();
+            var unlocked = new List<int>();
             for (int i = 0; i < grid.Length; i++)
             {
                 var stack = grid[i];
-                if (stack == null || stack.IsEmpty() || grid.IsSlotLocked(i)) continue;
-                var name = stack.itemValue.ItemClass.GetItemName();
-                if ((RawItems.ContainsKey(name) || name == "resourceCoal" || name == "resourceWood")
-                    && !stack.itemValue.HasMods()) yield return i;
+                if (stack == null || stack.IsEmpty() || stack.itemValue.HasMods()) continue;
+                var item = stack.itemValue.ItemClass;
+                var name = item.GetItemName();
+                if (!RawItems.ContainsKey(name) && name != "resourceCoal" && name != "resourceWood") continue;
+                if (!remaining.ContainsKey(name))
+                    remaining[name] = (int)Math.Ceiling(item.MaxCount * (reservePercent / 100d));
+                if (grid.IsSlotLocked(i)) remaining[name] = Math.Max(0, remaining[name] - stack.count);
+                else unlocked.Add(i);
+            }
+            foreach (int i in unlocked)
+            {
+                var stack = grid[i];
+                string name = stack.itemValue.ItemClass.GetItemName();
+                int keep = Math.Min(stack.count, remaining[name]);
+                remaining[name] -= keep;
+                if (stack.count > keep) yield return new Source(box, grid, i, keep);
             }
         }
 
-        internal static string Replenish(World world, EntityPlayerLocal player, int? percent,
+        internal static string Replenish(World world, EntityPlayerLocal player, int reservePercent,
             HashSet<TileEntityWorkstation> lit)
         {
             var stations = new Dictionary<Forge, TileEntityWorkstation>();
@@ -38,19 +53,17 @@ namespace Workshop
                 {
                     var grid = box.GetFeature<TEFeatureStorage>()?.ItemGrid;
                     if (grid == null) continue;
-                    foreach (int i in Supplies(grid))
+                    foreach (var source in Supplies(box, grid, reservePercent))
                     {
-                        string name = grid[i].itemValue.ItemClass.GetItemName();
+                        string name = grid[source.Index].itemValue.ItemClass.GetItemName();
                         if (!bins.TryGetValue(name, out var sources)) bins[name] = sources = new List<Source>();
-                        sources.Add(new Source(box, grid, i));
-                        if (RawItems.TryGetValue(name, out var m)) stock[m] += grid[i].count;
+                        sources.Add(source);
+                        if (RawItems.TryGetValue(name, out var m)) stock[m] += source.Available;
                     }
                 }
             }
 
-            int Stack(string name) => ItemClass.GetItem(name, false).ItemClass.MaxCount;
-            var orders = LoadOrder.Plan(stations.Keys.ToList(), stock, percent,
-                Stack("resourceScrapIron"), Stack("resourceClayLump"));
+            var orders = LoadOrder.Plan(stations.Keys.ToList(), stock);
             int waiting = 0, running = 0;
             foreach (var pair in orders)
             {
@@ -111,13 +124,15 @@ namespace Workshop
         {
             public readonly TileEntityComposite Box;
             public readonly ItemStackGrid Grid;
-            public readonly int Index;
+            public readonly int Index, Keep;
+            public int Available => Grid[Index].count - Keep;
 
-            public Source(TileEntityComposite box, ItemStackGrid grid, int index)
+            public Source(TileEntityComposite box, ItemStackGrid grid, int index, int keep)
             {
                 Box = box;
                 Grid = grid;
                 Index = index;
+                Keep = keep;
             }
         }
 
@@ -143,14 +158,14 @@ namespace Workshop
                     var stack = source.Grid[source.Index];
                     if (stack.IsEmpty() || stack.itemValue.ItemClass.GetItemName() != name) continue;
                     taken.TryGetValue(source, out int used);
-                    for (int i = input ?? 0; i < slots.Length && used < stack.count; i++)
+                    for (int i = input ?? 0; i < slots.Length && used < source.Available; i++)
                     {
                         if (input.HasValue && i != input.Value) break;
                         if (!deposits.TryGetValue((slots, i), out var dest)) dest = slots[i];
                         bool empty = dest == null || dest.IsEmpty();
                         if (!empty && !dest.itemValue.EqualsForMerging(stack.itemValue)) continue;
                         int held = empty ? 0 : dest.count;
-                        int amount = Math.Min(Math.Min(requested - moved, stack.count - used),
+                        int amount = Math.Min(Math.Min(requested - moved, source.Available - used),
                             stack.itemValue.ItemClass.MaxCount - held);
                         if (amount <= 0) continue;
                         var next = (empty ? stack : dest).Clone();
@@ -176,7 +191,7 @@ namespace Workshop
                     var before = source.Grid.GetItemClone(source.Index);
                     var after = before.Clone();
                     after.count -= entry.Value;
-                    if (after.count < 0) throw new InvalidOperationException("Storage count changed");
+                    if (after.count < source.Keep) throw new InvalidOperationException("Storage count changed");
                     writes.Add((() => source.Grid[source.Index] = after, () => source.Grid[source.Index] = before));
                 }
                 foreach (var entry in deposits)

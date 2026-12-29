@@ -48,6 +48,10 @@ class ForgeInventory
             boxes.SelectMany(b => Survey.Supplies(null, b, percent))
                 .GroupBy(s => s.Grid[s.Index].itemValue.ItemClass.GetItemName())
                 .ToDictionary(g => g.Key, g => g.ToList());
+        var explicitJob = new Dictionary<string, List<Survey.Source>>();
+        Survey.IncludeBackpack(explicitJob, grid, new HashSet<string> { "resourceWood" });
+        Check(explicitJob.Count == 1 && new Survey.ForgeTransfer(explicitJob).Move("resourceWood", 2,
+            new[] { ItemStack.Empty }) == 0, "Backpack ingredient was also available as fuel");
         var bins = Scan(0, grid);
         Check(bins.Count == 3 && bins[names[1]].Count == 2, "Locked or finished items eligible");
         var inputs = new[] { Stack(1, 12), ItemStack.Empty };

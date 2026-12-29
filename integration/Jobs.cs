@@ -37,8 +37,8 @@ class Jobs : ICraftSubmission
         var away = new UnityEngine.Vector3(900, 61, 244);
         var other = chunks.AddChunkObserver(away, true, 6, -1);
         var run = new ForgeRun(WorkshopBase.Release);
-        WorkshopBase.Pin(world, home);
-        WorkshopBase.Pin(world, away);
+        WorkshopBase.Pin(world, home, 15);
+        WorkshopBase.Pin(world, away, 30);
         run.Start(world, () => "Working");
         run.Tick(world, true, false, 0);
         Check(chunks.m_ObservedEntities.Count == 2 && !chunks.m_ObservedEntities[1].bBuildVisualMeshAround &&
@@ -58,11 +58,30 @@ class Jobs : ICraftSubmission
         run.Stop();
         Check(chunks.m_ObservedEntities.Single() == other && WorkshopBase.Origin(world, away).Equals(away),
             "Stopping base did not restore local mode");
-        WorkshopBase.Pin(world, home);
+        WorkshopBase.Pin(world, home, 15);
         run.Start(world, () => "Working");
         run.Tick(new object(), true, false, 2);
         Check(chunks.m_ObservedEntities.Single() == other, "Observer leaked across worlds");
+        WorkshopBase.Pin(world, home, 30);
+        var expanded = (from x in Enumerable.Range(-4, 5) from z in Enumerable.Range(-1, 5)
+                        select WorldChunkCache.MakeChunkKey(x, z)).ToArray();
+        Check(WorkshopBase.RequiredChunks == 25 && chunks.m_ObservedEntities.Last().viewDim == 3 &&
+            WorkshopBase.CountReady(new ArraySegment<long>(expanded), (x, z) => true) == 25,
+            "Expanded base did not cover the outer chunks");
+        WorkshopBase.Release();
         Console.WriteLine("Native chunk observer, remote position, fire ownership and release passed.");
+
+        Settings.Set(2, 99, -1);
+        Check(Settings.Radius == 15 && Settings.Sources == Ingredients.StorageFirst &&
+            Settings.CanDeliver(home, home) && !Settings.CanDeliver(away, home), "Unsafe delivery defaults");
+        Settings.Set(30, 1, 0);
+        Check(Settings.CanDeliver(home + new UnityEngine.Vector3(18, 24, 0), home) &&
+            !Settings.CanDeliver(home + new UnityEngine.Vector3(18, 24, 1), home), "Base radius boundary");
+        Settings.Set(5, 2, 0);
+        Check(Settings.CanDeliver(away, home), "Remote delivery blocked");
+        Settings.Set(5, 0, 0);
+        Check(!Settings.CanDeliver(home, home), "Leave in tray ignored");
+        Settings.Set(15, 1, 0);
 
         var item = (ItemClass)FormatterServices.GetUninitializedObject(typeof(ItemClass));
         item.pName = "resourceCement";
@@ -126,6 +145,39 @@ class Jobs : ICraftSubmission
         Check(Survey.Dispatch(world, 42, mix, mix, 3, Available(), bins, 1).Contains("Short") &&
             grid[0].count == 3 && grid[2].count == 2 && tile.queue[2].Multiplier == 0,
             "Short job spent inventory or entered the queue");
+        var pack = new ItemStackGrid { items = new[] {
+            new ItemStack(new ItemValue(0, false) { type = 1 }, 8),
+            new ItemStack(new ItemValue(0, false) { type = 1 }, 11) } };
+        pack.SetSlotLocks(new PackedBoolArray(2));
+        pack.SetLocked(1, true);
+        var needed = new HashSet<string> { item.pName };
+        foreach (var priority in new[] { Ingredients.StorageOnly, Ingredients.BackpackFirst, Ingredients.StorageFirst })
+        {
+            Settings.Set(15, 1, (int)priority);
+            var pool = new Dictionary<string, List<Survey.Source>>();
+            Survey.AddSupplies(pool, sources);
+            Survey.IncludeBackpack(pool, pack, needed);
+            var take = new Survey.ForgeTransfer(pool);
+            if (priority == Ingredients.StorageOnly)
+            {
+                Check(!take.Take(cost, 3), "Storage-only reached into the backpack");
+                continue;
+            }
+            Check(take.Take(cost, 3) && !take.Take(cost, 4), "Locked backpack ingredients were counted");
+            take = new Survey.ForgeTransfer(pool);
+            Check(take.Take(cost, 3), "Could not combine backpack and storage");
+            var writes = take.StorageChanges();
+            writes.Add((() => throw new InvalidOperationException("queue"), () => {}));
+            try { Transfers.Commit(writes); throw new Exception("Missing queue failure"); }
+            catch (AggregateException) {}
+            Check(pack[0].count == 8 && grid[0].count == 3 && grid[2].count == 2, "Ingredient rollback failed");
+            Transfers.Commit(take.StorageChanges());
+            Check(pack[0].count == (priority == Ingredients.StorageFirst ? 7 : 2) && pack[1].count == 11,
+                "Wrong source priority or locked slot changed");
+            pack[0] = new ItemStack(new ItemValue(0, false) { type = 1 }, 8);
+            grid[0] = new ItemStack(new ItemValue(0, false) { type = 1 }, 3);
+            grid[2] = new ItemStack(new ItemValue(0, false) { type = 1 }, 2);
+        }
         var draw = new Survey.ForgeTransfer(bins);
         Check(draw.Take(cost, 2) && !draw.Take(cost, 1), "Ingredient reservation double spent");
         draw = new Survey.ForgeTransfer(bins);
@@ -206,6 +258,67 @@ class Jobs : ICraftSubmission
         history.Update(local);
         Check(sand.Done == 1000, "Mixer totals failed to converge");
         Console.WriteLine("Progress passed six mixers, repeat jobs, pause, return, completion and cancellation.");
+        var delivery = new CraftHistory();
+        first.bDisableModifiedCheck = true;
+        first.output[0].count = 7;
+        var one = new SubmittedJob(1, mix, new Dictionary<CraftStation, int> { [mixers[0]] = 3 });
+        delivery.Record(one);
+        first.queue = Survey.Append(first.queue, mix, 3, 42);
+        var two = new SubmittedJob(2, repeat, new Dictionary<CraftStation, int> { [mixers[0]] = 2 });
+        delivery.Record(two);
+        first.queue = Survey.Append(first.queue, repeat, 2, 42);
+        first.output[0].count += 3;
+        first.queue[3].Multiplier = 0;
+        first.cycleRecipeQueue();
+        pack[0].count = 98;
+        delivery.Collect(new HashSet<TileEntityWorkstation>(), pack);
+        Check(first.output[0].count == 10 && pack[0].count == 98, "Collected out of range");
+        delivery.Collect(local, pack);
+        delivery.Collect(local, pack);
+        Check(one.Done == 3 && two.Done == 0 && pack[0].count == 100 && pack[1].count == 11 &&
+            first.output[0].count == 8, "Full backpack lost overflow or changed a locked stack");
+        pack[0] = ItemStack.Empty;
+        delivery.Collect(local, pack);
+        Check(pack[0].count == 1 && first.output[0].count == 7, "Overflow retry took existing output");
+        first.queue = new RecipeQueueItem[4];
+        first.output[0].count += 4;
+        delivery.Collect(local, pack);
+        delivery.Collect(local, pack);
+        Check(two.Done == 2 && !delivery.AwaitingPickup && pack[0].count == 5 && first.output[0].count == 7 &&
+            two.Stations[0].State == "In backpack", "Repeat multi-output job lost or duplicated");
+        var raw = (ItemClass)FormatterServices.GetUninitializedObject(typeof(ItemClass));
+        raw.pName = "foodRawMeat";
+        raw.Stacknumber = new DataItem<int>(125);
+        var cooked = (ItemClass)FormatterServices.GetUninitializedObject(typeof(ItemClass));
+        cooked.pName = "foodCharredMeat";
+        cooked.localizedName = "Charred Meat";
+        cooked.Stacknumber = new DataItem<int>(10);
+        ItemClass.list = new[] { item, item, raw, cooked };
+        var meat = Make(4);
+        meat.itemValueType = 3;
+        meat.count = 1;
+        meat.ingredients = new List<ItemStack> { new ItemStack(new ItemValue(0, false) { type = 2 }, 5) };
+        pack[0] = meat.ingredients.Single();
+        var cooking = new Dictionary<string, List<Survey.Source>>();
+        Survey.IncludeBackpack(cooking, pack, new HashSet<string> { "foodRawMeat" });
+        first.output = new[] { ItemStack.Empty };
+        first.fuel = new[] { ItemStack.Empty };
+        first.currentBurnTimeLeft = 600;
+        var kitchen = (World)FormatterServices.GetUninitializedObject(typeof(World));
+        Check(Survey.Dispatch(kitchen, 42, meat, meat, 1,
+            new List<CraftStation> { mixers[0] }, cooking, 1) == null &&
+            first.Queue.Last().Recipe == meat && pack[0].IsEmpty(), "Backpack-only charred meat submission failed");
+        first.queue = new RecipeQueueItem[4];
+        first.output[0] = new ItemStack(new ItemValue(0, false) { type = 3 }, 1);
+        var orders = CraftHistory.For(kitchen);
+        first.bUserAccessing = true;
+        orders.Collect(local, pack);
+        Check(pack[0].IsEmpty() && first.output[0].count == 1, "Took from a busy campfire");
+        first.bUserAccessing = false;
+        orders.Collect(local, pack);
+        Check(pack[0].itemValue.type == 3 && pack[0].count == 1 && first.output[0].IsEmpty(),
+            "Charred meat did not return to the empty backpack slot");
+        Console.WriteLine("Backpack sources, priority, locks, delivery modes, overflow and repeated pickup passed.");
         Check(XUiC_WorkshopPlan.SetQuantity(1, "32767") && XUiC_WorkshopPlan.SetQuantity(1, "125"),
             "Bulk count entry failed");
         foreach (var value in new[] { "0", "-1", "3.5", "", "32768", "xyz", "999999999999" })

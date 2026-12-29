@@ -59,7 +59,9 @@ namespace Workshop
             selectedButton = null;
             bool alt = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
             bool toggle = (alt && Input.GetKeyDown(KeyCode.J)) || (open && Input.GetKeyDown(KeyCode.Escape));
-            if (!open && !toggle && !run.Active) return;
+            var activity = view.Current as IWorkshopActivity;
+            bool background = !stale && activity?.HasWork == true;
+            if (!open && !toggle && !run.Active && !background) return;
             var world = GameManager.Instance.World;
             var player = world?.GetPrimaryPlayer();
             bool solo = player != null && ConnectionManager.Instance.IsSinglePlayer;
@@ -85,7 +87,7 @@ namespace Workshop
                     if (wasPinned) run.Stop();
                     else if (view.Current is IForgeAutomation automation)
                     {
-                        WorkshopBase.Pin(world, player.position);
+                        WorkshopBase.Pin(world, player.position, activity?.Radius ?? 15);
                         if (!run.Active) run.Toggle(world, automation, false);
                         Debug.Log($"[Workshop] Base pinned at {WorkshopBase.Coordinates}");
                     }
@@ -104,6 +106,17 @@ namespace Workshop
                         GameManager.Instance.IsPaused(), Time.unscaledTime);
                 }
                 catch (Exception failure) { Debug.LogException(failure); }
+            }
+            if (background && !blocked && !refresh && !changeReserve &&
+                Application.isFocused && !player.IsDead() && !GameManager.Instance.IsPaused())
+            {
+                try { activity.Tick(world, player, Time.unscaledTime); }
+                catch (Exception failure)
+                {
+                    Debug.LogException(failure);
+                    stale = true;
+                    run.Stop();
+                }
             }
             refresh |= wasPinned && !WorkshopBase.Pinned;
             if (blocked || (toggle && open))
@@ -214,7 +227,7 @@ namespace Workshop
                 GUI.Box(new Rect(30, 60, 490, 36), "Workshop failed to load. Check the log and press Alt+Down to retry.");
                 return;
             }
-            string status = stale ? "Update failed - stale data" : WorkshopBase.Pinned ? $"Base {WorkshopBase.ActiveChunks}/9 chunks" : $"Revision {view.Revision}";
+            string status = stale ? "Update failed - stale data" : WorkshopBase.Pinned ? $"Base {WorkshopBase.ActiveChunks}/{WorkshopBase.RequiredChunks} chunks" : $"Revision {view.Revision}";
             if (run.Active || tab == 1) status += "     Auto " + run.Status;
             bool enabled = GUI.enabled;
             try

@@ -92,8 +92,18 @@ namespace Workshop
                 if (Button(new Rect(175, 4, 110, 34), "CRAFT", tab == 0)) RequestedTab = 0;
                 if (Button(new Rect(288, 4, 110, 34), "FORGES", tab == 1)) RequestedTab = 1;
                 if (Button(new Rect(401, 4, 128, 34), "PROGRESS", tab == 2)) RequestedTab = 2;
-                Text(new Rect(535, 1, 390, 40), status, 15, Gold, TextAnchor.MiddleRight);
+                if (Button(new Rect(532, 4, 120, 34), "SETTINGS", tab == 3)) RequestedTab = 3;
+                Text(new Rect(656, 1, 277, 40), status, status.Length > 34 ? 12 : 14, Gold, TextAnchor.MiddleRight);
                 Fill(new Rect(2, 44, 936, 48), Slate);
+                if (tab == 3)
+                {
+                    Typing = false;
+                    Text(new Rect(17, 44, 350, 48), "Settings", 23, Color.white, TextAnchor.MiddleLeft, true);
+                    DrawSettings();
+                    Text(new Rect(16, 574, 800, 32), "Changes save automatically", 16, Gold);
+                    Text(new Rect(800, 574, 124, 32), "Esc close", 16, Gold, TextAnchor.MiddleRight);
+                    return;
+                }
                 Text(new Rect(17, 44, 350, 48), tab == 0 ? $"Craft plan   /   {jobs.Count}" : tab == 1 ? "Forge plan" : "Craft progress",
                     23, Color.white, TextAnchor.MiddleLeft, true);
                 if (tab != 0) Typing = false;
@@ -107,8 +117,11 @@ namespace Workshop
                 if (offset + rows < count && Button(new Rect(128, 575, 40, 31), ">")) PageStep = 1;
                 int skipped = tab == 1 ? forgeSkipped : scanSkipped;
                 bool failed = tab != 0 && refreshFailed;
-                string hint = failed ? "Live update failed. Retrying..." : skipped > 0 ? $"Skipped {skipped} unreadable stations or boxes" :
-                    tab == 0 ? "Unlocked stock includes Auto reserves" : tab == 2 ? "Live station queues    /    This session" : "Alt+Up reserve     Alt+\\ Auto";
+                string hint = tab == 0 ? sourceChoices[(int)Settings.Sources] + "    /    Locked slots protected" :
+                    tab == 2 ? "Live station queues    /    " + deliveryChoices[(int)Settings.Pickup] :
+                    "Alt+Up reserve     Alt+\\ Auto";
+                if (skipped > 0) hint = $"Skipped {skipped} unreadable stations or boxes";
+                if (failed) hint = "Live update failed. Retrying...";
                 Text(new Rect(180, 574, 410, 32), hint, 15, failed || skipped > 0 ? Warn : Gold);
                 Text(new Rect(594, 574, 330, 32), "Alt+Down refresh      Esc close", 16, Gold, TextAnchor.MiddleRight);
             }
@@ -246,7 +259,7 @@ namespace Workshop
             Text(new Rect(12, 156, 920, 31), board.Summary, 16, Gold);
             Text(new Rect(12, 184, 920, 30), board.Fuel, 16);
             if (board.Rows.Count == 0)
-                Text(new Rect(15, 325, 910, 48), "No forges within 15 m", 22, Gold, TextAnchor.MiddleCenter);
+                Text(new Rect(15, 325, 910, 48), $"No forges within {Radius} m", 22, Gold, TextAnchor.MiddleCenter);
             for (int i = offset; i < Math.Min(board.Rows.Count, offset + rows); i++)
             {
                 var row = board.Rows[i];

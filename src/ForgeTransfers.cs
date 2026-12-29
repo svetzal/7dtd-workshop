@@ -42,9 +42,9 @@ namespace Workshop
                 if (stack == null || stack.IsEmpty() || grid.IsSlotLocked(i)) continue;
                 var value = stack.itemValue;
                 var name = value.ItemClass.GetItemName();
-                if (!ingredients.Contains(name) && name != "resourceCoal" && name != "resourceWood") continue;
+                if (!ingredients.Contains(name) && (box == null || (name != "resourceCoal" && name != "resourceWood"))) continue;
                 if (value.HasMods() || value.HasQuality || value.Metadata?.Count > 0) continue;
-                yield return new Source(box, grid, i, 0);
+                yield return new Source(box, grid, i, 0, ingredientOnly: box == null);
             }
         }
 
@@ -149,14 +149,16 @@ namespace Workshop
             public readonly TileEntityComposite Box;
             public readonly ItemStackGrid Grid;
             public readonly int Index, Keep;
+            public readonly bool IngredientOnly;
             public int Available => Grid[Index].count - Keep;
 
-            public Source(TileEntityComposite box, ItemStackGrid grid, int index, int keep)
+            public Source(TileEntityComposite box, ItemStackGrid grid, int index, int keep, bool ingredientOnly = false)
             {
                 Box = box;
                 Grid = grid;
                 Index = index;
                 Keep = keep;
+                IngredientOnly = ingredientOnly;
             }
         }
 
@@ -198,7 +200,7 @@ namespace Workshop
                 foreach (var source in sources)
                 {
                     var stack = source.Grid[source.Index];
-                    if (stack.IsEmpty() || stack.itemValue.ItemClass.GetItemName() != name) continue;
+                    if (source.IngredientOnly || stack.IsEmpty() || stack.itemValue.ItemClass.GetItemName() != name) continue;
                     taken.TryGetValue(source, out int used);
                     for (int i = input ?? 0; i < slots.Length && used < source.Available; i++)
                     {
@@ -247,7 +249,7 @@ namespace Workshop
 
             public List<(Action, Action)> StorageChanges()
             {
-                var boxes = taken.Keys.Select(s => s.Box).Distinct().ToArray();
+                var boxes = taken.Keys.Select(s => s.Box).Where(b => b != null).Distinct().ToArray();
                 if (boxes.Any(b => !Report.CanInspect(b.PlayerPlaced,
                         b.LocalPlayerIsOwner, b.IsUserAccessing())))
                     throw new InvalidOperationException("Storage or forge unavailable");

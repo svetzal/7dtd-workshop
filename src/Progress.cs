@@ -11,12 +11,30 @@ namespace Workshop
         public static CraftHistory For(World world) => histories.GetValue(world, _ => new CraftHistory());
 
         public readonly List<SubmittedJob> Jobs = new List<SubmittedJob>();
+        // Keep dispatch order even though the UI groups the newest plan first.
+        readonly List<StationProgress> deliveries = new List<StationProgress>();
+        public bool AwaitingPickup => deliveries.Count > 0;
         public int NextPlan => Jobs.Count == 0 ? 1 : Jobs[0].Plan + 1;
 
         public void Record(SubmittedJob job)
         {
             int index = Jobs.FindIndex(j => j.Plan != job.Plan);
             Jobs.Insert(index < 0 ? Jobs.Count : index, job);
+            deliveries.AddRange(job.Stations);
+        }
+
+        public void Collect(HashSet<TileEntityWorkstation> nearby, ItemStackGrid bag)
+        {
+            Update(nearby);
+            for (int i = 0; i < deliveries.Count; i++)
+            {
+                var part = deliveries[i];
+                if (!part.TryCollect(nearby, bag, out var tile, out var before, out int moved)) continue;
+                // Later jobs counted this yield in their original tray or work ahead.
+                for (int j = i + 1; j < deliveries.Count; j++)
+                    deliveries[j].EarlierPickup(tile, part.Product, before, moved);
+            }
+            deliveries.RemoveAll(p => p.PickupFinished);
         }
 
         public void Update(HashSet<TileEntityWorkstation> nearby)
@@ -50,6 +68,10 @@ namespace Workshop
         readonly WeakReference<TileEntityWorkstation> station;
         readonly Recipe recipe;
         long? expectedOutput;
+        readonly int[] protectedCounts;
+        int remaining;
+        public int Product => recipe.itemValueType;
+        public bool PickupFinished => remaining == 0 || !expectedOutput.HasValue || !station.TryGetTarget(out _);
         public readonly string Name;
         public readonly int Total;
         public int Done { get; private set; }
@@ -62,8 +84,39 @@ namespace Workshop
             Name = target.Name;
             this.recipe = recipe;
             Total = total;
-            expectedOutput = Output(target.Tile) + (long)total * recipe.count;
+            remaining = checked(total * recipe.count);
+            protectedCounts = target.Tile.Output.Select(s => s?.itemValue?.type == Product ? s.count : 0).ToArray();
+            expectedOutput = Output(target.Tile) + remaining;
             foreach (var entry in target.Tile.Queue) expectedOutput += Pending(entry);
+        }
+
+        public void EarlierPickup(TileEntityWorkstation tile, int product, ItemStack[] before, int moved)
+        {
+            if (product != Product || !station.TryGetTarget(out var target) || tile != target) return;
+            expectedOutput -= moved;
+            for (int i = 0; i < protectedCounts.Length && i < before.Length; i++)
+                protectedCounts[i] = Math.Max(0, protectedCounts[i] - ((before[i]?.count ?? 0) - (tile.Output[i]?.count ?? 0)));
+        }
+
+        public bool TryCollect(HashSet<TileEntityWorkstation> nearby, ItemStackGrid bag,
+            out TileEntityWorkstation tile, out ItemStack[] before, out int moved)
+        {
+            moved = 0;
+            before = null;
+            if (!station.TryGetTarget(out tile) || !nearby.Contains(tile) || Done != Total ||
+                tile.IsUserAccessing() || tile.Output == null) return false;
+            before = tile.Output;
+            if (Output(tile) < expectedOutput || tile.Output.Length != protectedCounts.Length)
+            {
+                State = "Tray changed";
+                remaining = 0;
+                return false;
+            }
+            moved = Backpack.Collect(tile, bag, recipe, protectedCounts, remaining);
+            remaining -= moved;
+            expectedOutput -= moved;
+            State = remaining == 0 ? "In backpack" : $"In tray   /   {remaining:N0} left";
+            return moved > 0;
         }
 
         long Output(TileEntityWorkstation tile) => tile.Output
@@ -74,7 +127,7 @@ namespace Workshop
 
         public void Update(HashSet<TileEntityWorkstation> nearby)
         {
-            if (Done == Total) return;
+            if (Done == Total || !expectedOutput.HasValue) return;
             Seconds = null;
             State = "Unavailable";
             if (!station.TryGetTarget(out var tile) || !nearby.Contains(tile) ||
@@ -121,11 +174,8 @@ namespace Workshop
 
     internal static partial class Survey
     {
-        public static void UpdateProgress(World world, CraftHistory history)
-        {
-            var origin = WorkshopBase.Origin(world, world.GetPrimaryPlayer().position);
-            history.Update(new HashSet<TileEntityWorkstation>(Nearby(world, origin)
-                .OfType<TileEntityWorkstation>().Where(t => t.IsPlayerPlaced && !t.IsUserAccessing())));
-        }
+        public static HashSet<TileEntityWorkstation> AvailableStations(World world, UnityEngine.Vector3 origin) =>
+            new HashSet<TileEntityWorkstation>(Nearby(world, origin)
+                .OfType<TileEntityWorkstation>().Where(t => t.IsPlayerPlaced && !t.IsUserAccessing()));
     }
 }

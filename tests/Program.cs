@@ -7,7 +7,9 @@ static void Check(bool pass, string scenario)
     if (!pass) throw new Exception(scenario);
 }
 
-Check(Report.InRange(-9, 12, 0) && !Report.InRange(9, 12, .5f), "Spherical scan boundary");
+Check(Report.InRange(-9, 12, 0, 15) && !Report.InRange(9, 12, .5f, 15), "Spherical scan boundary");
+Check(!Report.InRange(6, 0, 0, 5) && Report.InRange(18, 24, 0, 30), "Configured scan range");
+Check(!new LiveRefresh().Due(3, true, 0), "Settings should not poll workstations");
 Check(Report.CanInspect(true, true, false), "Owned storage");
 Check(!Report.CanInspect(true, false, false), "Someone else's box");
 Check(!Report.CanInspect(false, true, false), "World loot");

@@ -13,6 +13,13 @@ namespace Workshop
         void Draw(int tab, int offset, int rows, string status);
     }
 
+    public interface IWorkshopActivity
+    {
+        bool HasWork { get; }
+        int Radius { get; }
+        void Tick(World world, EntityPlayerLocal player, float now);
+    }
+
     public sealed class ReloadableView
     {
         byte[] loaded;

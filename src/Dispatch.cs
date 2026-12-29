@@ -128,15 +128,33 @@ namespace Workshop
                 {
                     var grid = box.GetFeature<TEFeatureStorage>()?.ItemGrid;
                     if (grid == null) continue;
-                    foreach (var source in CraftSupplies(box, grid, names))
-                    {
-                        var name = grid[source.Index].itemValue.ItemClass.GetItemName();
-                        if (!bins.TryGetValue(name, out var list)) bins[name] = list = new List<Source>();
-                        list.Add(source);
-                    }
+                    AddSupplies(bins, CraftSupplies(box, grid, names));
                 }
             }
+            if (!original.materialBasedRecipe && player.bag?.ItemGrid is ItemStackGrid backpack)
+                IncludeBackpack(bins, backpack, names);
             return Dispatch(world, player.entityId, original, recipe, count, stations, bins, plan);
+        }
+
+        internal static void IncludeBackpack(Dictionary<string, List<Source>> bins, ItemStackGrid backpack,
+            HashSet<string> names)
+        {
+            if (Settings.Sources == Ingredients.StorageOnly) return;
+            AddSupplies(bins, CraftSupplies(null, backpack, names));
+            if (Settings.Sources == Ingredients.BackpackFirst)
+                foreach (var name in names)
+                    if (bins.TryGetValue(name, out var sources))
+                        bins[name] = sources.OrderByDescending(s => s.Grid == backpack).ToList();
+        }
+
+        internal static void AddSupplies(Dictionary<string, List<Source>> bins, IEnumerable<Source> supplies)
+        {
+            foreach (var source in supplies)
+            {
+                var name = source.Grid[source.Index].itemValue.ItemClass.GetItemName();
+                if (!bins.TryGetValue(name, out var list)) bins[name] = list = new List<Source>();
+                list.Add(source);
+            }
         }
 
         internal static string Dispatch(World world, int owner, Recipe original, Recipe recipe, int count,

@@ -13,16 +13,18 @@ namespace Workshop
         static Vector3 center;
         static readonly HashSet<TileEntityWorkstation> fires = new HashSet<TileEntityWorkstation>();
 
+        static int reach;
+        internal static int RequiredChunks => (2 * reach + 1) * (2 * reach + 1);
         internal static int ActiveChunks { get; private set; }
-        internal static bool Pinned => observer != null;
+        public static bool Pinned => observer != null;
         internal static string Coordinates => $"{Math.Floor(center.x)}, {Math.Floor(center.y)}, {Math.Floor(center.z)}";
 
-        internal static void Pin(World world, Vector3 position)
+        internal static void Pin(World world, Vector3 position, int radius)
         {
             if (Pinned) return;
             var chunks = world.m_ChunkManager;
-            // A 15 m sphere crosses at most one 16-block boundary in each direction.
-            observer = chunks.AddChunkObserver(position, false, 2, -1);
+            reach = (radius + 15) / 16;
+            observer = chunks.AddChunkObserver(position, false, reach + 1, -1);
             manager = chunks;
             session = world;
             center = position;
@@ -55,7 +57,7 @@ namespace Workshop
             if (!ReferenceEquals(session, world) || !ReferenceEquals(manager, world.m_ChunkManager)) return false;
             ActiveChunks = CountReady(manager.GetActiveChunkSet(), (i, j) =>
                 world.GetChunkSync(i, j) is Chunk chunk && !chunk.InProgressUnloading && !chunk.InProgressRegeneration);
-            return ActiveChunks == 9;
+            return ActiveChunks == RequiredChunks;
         }
 
         internal static int CountReady(ArraySegment<long> active, Func<int, int, bool> loaded)
@@ -63,8 +65,8 @@ namespace Workshop
             int x = (int)Math.Floor(center.x) >> 4;
             int z = (int)Math.Floor(center.z) >> 4;
             int count = 0;
-            for (int i = x - 1; i <= x + 1; i++)
-            for (int j = z - 1; j <= z + 1; j++)
+            for (int i = x - reach; i <= x + reach; i++)
+            for (int j = z - reach; j <= z + reach; j++)
             {
                 var key = WorldChunkCache.MakeChunkKey(i, j);
                 if (Array.IndexOf(active.Array, key, active.Offset, active.Count) >= 0 && loaded(i, j)) count++;

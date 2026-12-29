@@ -10,16 +10,37 @@ Close other windows and press **Option+J** (Alt+J). The game keeps running.
 
 | Keys | Action |
 | --- | --- |
-| Left / Right | Cycle through Craft, Forges and Progress, or click a tab |
+| Left / Right | Cycle through Craft, Forges, Progress and Settings, or click a tab |
 | Up / Down | Move one page within the current view |
 | Option+Up | On the forge plan, rescan and cycle through reserve percentages |
 | Option+Backslash | On the forge plan, start or stop automatic loading, fuelling and ignition |
 | Option+Down | Take a fresh snapshot |
 | Esc or Option+J | Close Workshop |
 
-The scan uses a 15 m sphere around the player and checks block centres in loaded chunks.
+By default the scan uses a 15 m sphere around the player and checks block centres in loaded chunks.
 It reads player-placed storage owned by the local player. It skips busy boxes, world loot,
 vehicle cargo and drones. Opening Workshop always starts on Craft plan.
+
+## Settings
+
+Workshop saves these choices on this computer across worlds and restarts.
+
+- **Workshop radius** includes workstations and storage within 5 to 30 m in 5 m steps.
+  The default is 15 m. Stop a pinned base before changing its radius.
+- **Job ingredients** defaults to Storage first. Workshop uses unlocked backpack
+  slots for any shortfall. Backpack first reverses that order. Storage only protects
+  the whole backpack. The toolbelt is always excluded. Fuel and forge Auto use boxes.
+- **Finished items** defaults to At base. Each station delivers its finished batch
+  to unlocked backpack slots when you are within the scan radius. With a pin, you
+  must be inside the base radius. Remote also delivers while you are away from a
+  pinned base. Leave in tray keeps the outputs at their stations for manual pickup.
+
+Delivery runs while Workshop is closed. It pauses during other game windows, while
+the game is paused or unfocused, and when you are dead. Overflow stays in the tray.
+Workshop retries once per second. Progress shows delivery status by station.
+Items with mods or custom metadata stay in the tray. Delivery requires a tracked
+submission in the current world and code revision. Leaving the world or hot
+reloading new code ends tracking. Collect any remaining outputs manually.
 
 ## Plan and submit crafting jobs
 
@@ -35,11 +56,9 @@ vehicle cargo and drones. Opening Workshop always starts on Craft plan.
    Fix shortages and click again to retry only the remaining jobs.
 
 The number counts crafts. A single craft can produce multiple items. Workshop
-rescans within 15 m for each job and draws ingredients from unlocked slots in
-your own available boxes. Submitted jobs can use unlocked ingredients and fuel below
+rescans for each job and uses the ingredient priority in Settings. Submitted jobs can use unlocked ingredients and fuel below
 the forge Auto reserve. Lock slots to protect them. Forge recipes spend the assigned forge's smelted units.
-Workshop loads coal then wood as needed and lights fuelled stations. It leaves
-finished goods in station output trays. Check fires after crafting.
+Workshop loads coal then wood as needed and lights fuelled stations. Check fires after crafting.
 
 Workshop checks recipe unlocks, tiers, tools, output space and queue slots. Each
 craft goes to an eligible player-placed station with the least time remaining.
@@ -84,7 +103,7 @@ While Forges is open, the rows, melt times, fuel and proposed loads refresh ever
 even with Auto off. The preview leaves the station queues and storage alone.
 Workshop keeps your page selected while it still has forges.
 
-Every two seconds, Workshop checks the forges and your storage within 15 m. Closing
+Every two seconds, Workshop checks the forges and storage within the selected radius. Closing
 Workshop keeps automation running. In local mode, walking away stops new transfers to out-of-range
 forges. Returning resumes them. An open game window or a paused game suspends transfers.
 If another player joins, the world changes, the reserve changes, new code loads or an
@@ -106,9 +125,9 @@ in range. A fire outside the radius can continue burning.
 Stand at the centre of the base. Choose the forge reserve first, then go to
 Craft plan and click **Pin base here + Auto**. This starts forge loading and
 keeps one location active for the current solo session. Scans, craft submissions
-and automatic replenishment use the same 15 m sphere around that point, even
-when you travel. The header shows how many of the nine central chunks are
-loaded and active at the last check. Transfers wait for all nine.
+and automatic replenishment use the selected radius around that point, even
+when you travel. The header shows how many required chunks are loaded and active.
+Transfers wait for all 9 chunks up to 15 m, or all 25 for larger radii.
 
 Workshop asks the game to keep the area active without building visual meshes.
 The game advances station queues. Workshop checks for idle fires it lit while
@@ -121,7 +140,7 @@ stops the run. Existing queues and fires remain. Pin again to resume remote mode
 
 To test, stock enough iron and fuel for several batches above the reserve.
 Pin the base and submit a cooking job. Travel beyond render distance. Open
-Workshop, check for **Base 9/9 chunks** and watch Forges for a new batch
+Workshop, check for **Base 9/9 chunks** or **Base 25/25 chunks** and watch Forges for a new batch
 when the first batch finishes. Return to the base
 and check the cooking output and fire. Stop the base and check that the scan
 returns to your location.
@@ -171,7 +190,8 @@ build and install. For another installation, set `GameDir` to the directory cont
    returns to the first row. An identical build only refreshes the snapshot.
 
 The loader in `host/` owns the game callbacks, keyboard controls and view contract.
-It reads the local `WorkshopPlans.bytes` assembly only on demand. The installer replaces
+It calls the current view's background update during active solo play. The reloadable
+code owns pickup timing and delivery. The loader reads `WorkshopPlans.bytes` on demand. The installer replaces
 that file atomically. Install only trusted builds, since the code runs inside the game.
 A failed load or scan leaves the prior snapshot marked stale. Correct the build and
 refresh again. On a first-load failure, check the game log and retry with Option+Down.
@@ -193,10 +213,10 @@ transfers and rollback. The checks do not launch Unity or open a save.
 ## In-game checks
 
 1. Open Workshop and verify that Craft plan has both the base and submission controls.
-2. Press Right three times. Check Forges, Progress and the return to Craft.
+2. Press Right four times. Check Forges, Progress, Settings and the return to Craft.
 3. Add crushed sand with the recipe hammer. Check the proposed split across nearby cement mixers.
    Submit the plan and compare Progress with the mixer queues. Close Workshop,
-   reopen it and check that the counts advance. Let the last craft finish before collecting.
+   reopen it and check that the counts advance. Check the backpack after the last craft finishes.
 4. Use a long craft plan to check paging. Check that opening inventory closes
    the overlay. Compare stack counts and queues before and after scanning an idle base.
 5. Check that the frame is centred and the reserve, Auto, pin and submit buttons
@@ -218,3 +238,7 @@ transfers and rollback. The checks do not launch Unity or open a save.
    header and actual transfers agree. Check that clicking does not attack or turn
    the camera. Switch tabs and check that the camera stays still. Close each page with Esc
    and check that camera control returns without pausing. Press Esc again to pause. Check that Option+J still works.
+10. Put raw meat in an unlocked backpack slot and fuel in a campfire. Submit charred
+    meat with no meat in storage. Check delivery with Workshop closed. Repeat with
+    a full pack and make room to check the retry. Pin the base, leave its radius
+    and compare At base and Remote. Check the saved options after restarting.

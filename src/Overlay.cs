@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Workshop
 {
-    public sealed partial class Diagnostics : IWorkshopView, IForgeAutomation, ICraftSubmission, IPlanEditor
+    public sealed partial class Diagnostics : IWorkshopView, IForgeAutomation, ICraftSubmission, IPlanEditor, IWorkshopActivity
     {
         List<CraftRow> jobs;
         ForgeBoard board;
@@ -13,6 +13,10 @@ namespace Workshop
         readonly LiveRefresh live = new LiveRefresh();
         int scanSkipped, forgeSkipped, reserve;
         bool refreshFailed;
+        float nextPickup;
+        public int Radius => Settings.Radius;
+
+        public bool HasWork => history.AwaitingPickup && Settings.Pickup != Delivery.Manual;
         List<string> results;
         XUi ui;
         public bool Changed { get; private set; }
@@ -26,6 +30,7 @@ namespace Workshop
             var world = GameManager.Instance.World;
             var player = world.GetPrimaryPlayer();
             ui = LocalPlayerUI.GetUIForPlayer(player).xui;
+            Settings.Load();
             reserve = reservePercent;
             (jobs, board, scanSkipped) = Survey.Read(world, player, reserve, true);
             forgeSkipped = scanSkipped;
@@ -33,7 +38,17 @@ namespace Workshop
             Changed = false;
             history = CraftHistory.For(world);
             plan = history.NextPlan;
-            return 3;
+            return 4;
+        }
+
+        public void Tick(World world, EntityPlayerLocal player, float now)
+        {
+            if (now < nextPickup || history != CraftHistory.For(world)) return;
+            nextPickup = now + 1;
+            var origin = WorkshopBase.Origin(world, player.position);
+            if (!Settings.CanDeliver(player.position, origin) || !WorkshopBase.Ready(world) ||
+                player.bag?.ItemGrid == null) return;
+            history.Collect(Survey.AvailableStations(world, origin), player.bag.ItemGrid);
         }
 
         void RefreshPanel(int tab)
@@ -46,7 +61,7 @@ namespace Workshop
                 if (tab == 1)
                     (_, board, forgeSkipped) = Survey.Read(world, player, reserve, false);
                 else if (history.Jobs.Count > 0)
-                    Survey.UpdateProgress(world, history);
+                    history.Update(Survey.AvailableStations(world, WorkshopBase.Origin(world, player.position)));
                 refreshFailed = false;
             }
             catch (Exception error)
@@ -71,6 +86,6 @@ namespace Workshop
             return () => Survey.Replenish(world, world.GetPrimaryPlayer(), reservePercent, lit);
         }
 
-        public int LineCount(int tab) => tab == 0 ? jobs.Count : tab == 1 ? board.Rows.Count : history.Jobs.Count;
+        public int LineCount(int tab) => tab == 0 ? jobs.Count : tab == 1 ? board.Rows.Count : tab == 2 ? history.Jobs.Count : 0;
     }
 }

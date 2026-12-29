@@ -8,7 +8,7 @@ namespace Workshop
 
         public bool Due(int tab, bool enabled, float now)
         {
-            if (!enabled || tab == 0)
+            if (!enabled || (tab != 1 && tab != 2))
             {
                 visible = 0;
                 return false;

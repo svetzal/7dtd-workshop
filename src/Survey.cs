@@ -11,15 +11,15 @@ namespace Workshop
         {
             int x = Mathf.FloorToInt(origin.x);
             int z = Mathf.FloorToInt(origin.z);
-            for (int cx = (x - Report.Radius) >> 4; cx <= (x + Report.Radius) >> 4; cx++)
-            for (int cz = (z - Report.Radius) >> 4; cz <= (z + Report.Radius) >> 4; cz++)
+            for (int cx = (x - Settings.Radius) >> 4; cx <= (x + Settings.Radius) >> 4; cx++)
+            for (int cz = (z - Settings.Radius) >> 4; cz <= (z + Settings.Radius) >> 4; cz++)
             {
                 if (!(world.GetChunkSync(cx, cz) is Chunk chunk)) continue;
                 foreach (var tile in chunk.GetTileEntities().list)
                 {
                     if (!(tile is TileEntityComposite || tile is TileEntityWorkstation)) continue;
                     var p = tile.ToWorldPos();
-                    if (Report.InRange(p.x + .5f - origin.x, p.y + .5f - origin.y, p.z + .5f - origin.z))
+                    if (Report.InRange(p.x + .5f - origin.x, p.y + .5f - origin.y, p.z + .5f - origin.z, Settings.Radius))
                         yield return tile;
                 }
             }

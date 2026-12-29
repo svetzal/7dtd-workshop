@@ -4,10 +4,8 @@ namespace Workshop
 {
     internal static class Report
     {
-        public const int Radius = 15;
-
-        public static bool InRange(float dx, float dy, float dz) =>
-            dx * dx + dy * dy + dz * dz <= Radius * Radius;
+        public static bool InRange(float dx, float dy, float dz, int radius) =>
+            dx * dx + dy * dy + dz * dz <= radius * radius;
 
         public static bool CanInspect(bool placed, bool owned, bool busy) =>
             placed && owned && !busy;

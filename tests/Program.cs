@@ -25,3 +25,59 @@ Check(Report.Fuel(true, true, 10, 71.5, 7, 0).EndsWith("Short 1:02"), "No wood d
 Check(Report.RecipeLine("Steel", false, "Crucible") == "Steel   [locked]   [needs Crucible]",
     "Tool and unlock are independent");
 Check(Report.RecipeLine("Glue", true, null) == "Glue", "No known lock or missing tool");
+
+static Forge EmptyForge(int n) => new Forge
+{
+    Name = $"Forge {n}", EmptySlots = 2,
+    Iron = new Feed { Room = 30000, SecondsEach = .5 },
+    Clay = new Feed { Room = 6000, SecondsEach = 2 }
+};
+
+foreach (int count in new[] { 1, 3, 4, 5, 7, 19 })
+{
+    var group = Enumerable.Range(1, count).Select(EmptyForge);
+    var plan = ForgePlan.Distribute(group, 6000, 6001, 6000, 6000);
+    Check(plan.Length == count && plan.Sum(r => r.Iron) == 6000 &&
+        plan.Sum(r => r.Clay) == Math.Min(6001, 6000 * count), "Conserve both materials");
+    Check(plan.Max(r => r.Iron) - plan.Min(r => r.Iron) <= 1 &&
+        plan.Max(r => r.Clay) - plan.Min(r => r.Clay) <= 1, "Even shares with remainders");
+}
+
+var five = Enumerable.Range(1, 5).Select(EmptyForge).ToList();
+var preview = ForgePlan.Preview(five, 6000, 10000, 25, 6000, 6000, 50, 100);
+Check(preview.Lines.Count == 18 && preview.Lines.Count(l =>
+    l.Contains("Iron 0 + 1,200") && l.Contains("Clay 0 + 1,500")) == 5, "Five forges fit on one page");
+Check(preview.Lines[0].Contains("50:00") && preview.Lines[1].Contains("2,500 left") &&
+    preview.Lines[2].Contains("300 wood or 150 coal"), "Parallel finish and total fuel");
+var loaded = EmptyForge(1);
+loaded.EmptySlots = 1;
+loaded.Iron.Loaded = 1000;
+loaded.Iron.Remaining = 499.5;
+loaded.Queue = 600;
+loaded.Fuel = 510;
+var pair = ForgePlan.Distribute(new[] { loaded, EmptyForge(2) }, 1200, 40, 1500, 1500);
+Check(pair[0].Iron == 100 && pair[1].Iron == 1100 && pair.All(r => r.Clay == 20),
+    "Catch up the emptier forge without moving existing stock");
+Check(pair[0].Finish == 549.5 && pair[0].Shortfall == 90, "Partial melt, longer queue and fuel on hand");
+loaded.EmptySlots = 0;
+loaded.Iron.Room = 3;
+var busy = new Forge { Name = "Busy", Unavailable = "In use" };
+var blocked = ForgePlan.Preview(new() { loaded, busy, EmptyForge(3) }, 3000, 2100, 25, 6000, 6000, 50, 100);
+Check(blocked.Lines.Any(l => l.Contains("1,000 + 3 (cap)") && l.Contains("Clay 0 + 0 (no slot)")) &&
+    blocked.Lines.Any(l => l.Contains("In use")) && blocked.Lines[1].Contains("1,497 left"),
+    "Reserve capacity and exclude busy or blocked slots");
+var single = EmptyForge(1);
+single.EmptySlots = 1;
+single.Melt = 780;
+var limited = ForgePlan.Distribute(new[] { single }, 100, 200, 1500, 1500).Single();
+Check(limited.Clay == 200 && limited.Iron == 0 && limited.Finish == 780, "One empty slot never takes both resources");
+Check(ForgePlan.Preview(new(), 4, 8, 100, 6000, 6000, 0, 0).Lines[0].StartsWith("0 forges"),
+    "Empty area");
+Check(ForgePlan.RawCapacity(30000, 29989, 5) == 2 && ForgePlan.RawCapacity(30000, 30004, 1) == 0,
+    "Clay weight, indivisible items and overfilled reserves");
+foreach (int target in new[] { 25, 50, 75, 100 })
+{
+    var view = ForgePlan.Preview(new() { EmptyForge(1) }, 9000, 9000, target, 6000, 4000, 50, 100);
+    Check(view.Lines[4].Contains($"Iron 0 + {60 * target:N0} (target)") &&
+        view.Lines[4].Contains($"Clay 0 + {40 * target:N0} (target)"), "Independent stack sizes");
+}

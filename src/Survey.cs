@@ -39,12 +39,14 @@ namespace Workshop
             return $"{tile.blockValue.Block.GetLocalizedBlockName()}   ({p.x}, {p.y}, {p.z})";
         }
 
-        public static List<Page> Read(World world, EntityPlayerLocal player)
+        public static List<Page> Read(World world, EntityPlayerLocal player, int percent)
         {
             var overview = new Page("Workstations");
             var storage = new Page("Storage totals");
             var boxes = new Page("By container");
             var pages = new List<Page> { overview, storage, boxes };
+            var forges = new List<Forge>();
+            long iron = 0, clay = 0;
             var all = new List<(string name, int count)>();
             foreach (var tile in Nearby(world, player.position).OrderBy(t => t.ToWorldPos().x)
                          .ThenBy(t => t.ToWorldPos().z).ThenBy(t => t.ToWorldPos().y))
@@ -55,10 +57,11 @@ namespace Workshop
                     {
                         if (station.IsUserAccessing())
                         {
+                            if (IsForge(station)) forges.Add(new Forge { Name = Label(tile), Unavailable = "In use" });
                             overview.Lines.Add(Label(tile) + "   In use");
                             continue;
                         }
-                        pages.Add(Inspect(station, player, overview));
+                        pages.Add(Inspect(station, player, overview, forges));
                     }
                     else if (tile is TileEntityComposite box &&
                              Report.CanInspect(box.PlayerPlaced, box.LocalPlayerIsOwner, box.IsUserAccessing()))
@@ -70,6 +73,15 @@ namespace Workshop
                         boxes.Lines.Add($"{name}   {Label(box)}".Trim());
                         boxes.Lines.AddRange(Report.Totals(items).DefaultIfEmpty("Empty").Select(s => "     " + s));
                         all.AddRange(items);
+                        foreach (var stack in grid.items)
+                        {
+                            if (stack == null || stack.IsEmpty()) continue;
+                            switch (stack.itemValue.ItemClass.GetItemName())
+                            {
+                                case "resourceScrapIron": iron += stack.count; break;
+                                case "resourceClayLump": clay += stack.count; break;
+                            }
+                        }
                     }
                 }
                 catch (Exception error)
@@ -79,7 +91,72 @@ namespace Workshop
                 }
             }
             storage.Lines.AddRange(Report.Totals(all));
+            pages.Insert(1, ForgePlan.Preview(forges, iron, clay, percent,
+                ItemClass.GetItem("resourceScrapIron", false).ItemClass.MaxCount,
+                ItemClass.GetItem("resourceClayLump", false).ItemClass.MaxCount,
+                ItemClass.GetFuelValue(ItemClass.GetItem("resourceWood", false)),
+                ItemClass.GetFuelValue(ItemClass.GetItem("resourceCoal", false))));
             return pages;
+        }
+
+        static bool IsForge(TileEntityWorkstation station) =>
+            station.isModuleUsed[(int)TileEntityWorkstation.Module.Material_Input];
+
+        static float MeltTime(TileEntityWorkstation station, ItemClass item)
+        {
+            float each = item.GetWeight() * (item.MeltTimePerUnit > 0 ? item.MeltTimePerUnit : 1);
+            foreach (var tool in station.Tools ?? Array.Empty<ItemStack>())
+            {
+                if (tool == null || tool.IsEmpty()) continue;
+                float factor = 1;
+                tool.itemValue.ModifyValue(null, null, PassiveEffects.CraftingSmeltTime,
+                    ref each, ref factor, FastTags<TagGroup.Global>.Parse(item.Name), true, false);
+                each *= factor;
+            }
+            return each;
+        }
+
+        static Forge ReadForge(TileEntityWorkstation station, double queue, double melt)
+        {
+            var forge = new Forge { Name = Label(station), Queue = queue, Melt = melt, Fuel = station.BurnTotalTimeLeft };
+            if (XUiM_Recipes.DisableSmelter)
+            {
+                forge.Unavailable = "Smelting disabled";
+                return forge;
+            }
+            var input = station.Input;
+            // The vanilla panel exposes two slots even though the game reserves three.
+            var visible = input.Take(2).ToArray();
+            forge.EmptySlots = visible.Count(s => s == null || s.IsEmpty());
+            Feed Read(string category, string raw)
+            {
+                var item = ItemClass.GetItem(raw, false).ItemClass;
+                var unit = ItemClass.GetItem("unit_" + category, false).ItemClass;
+                var feed = new Feed { SecondsEach = MeltTime(station, item) };
+                int index = Array.FindIndex(station.MaterialNames, m => string.Equals(m, category, StringComparison.OrdinalIgnoreCase));
+                if (index < 0) return feed;
+                int slots = input.Length - station.MaterialNames.Length;
+                int units = input[slots + index]?.count ?? 0;
+                for (int i = 0; i < slots; i++)
+                {
+                    var stack = input[i];
+                    if (stack == null || stack.IsEmpty()) continue;
+                    var source = stack.itemValue.ItemClass;
+                    if (string.Equals(source.MadeOfMaterial?.ForgeCategory, category, StringComparison.OrdinalIgnoreCase))
+                        units += source.GetWeight() * stack.count;
+                    if (i >= visible.Length || source != item) continue;
+                    feed.Loaded += stack.count;
+                    float current = station.GetTimerForSlot(i);
+                    float time = (float)feed.SecondsEach;
+                    feed.Remaining = Math.Max(feed.Remaining,
+                        Report.Remaining(stack.count, current > 0 ? current : time, time));
+                }
+                feed.Room = ForgePlan.RawCapacity(unit.MaxCount, units, item.GetWeight());
+                return feed;
+            }
+            forge.Iron = Read("iron", "resourceScrapIron");
+            forge.Clay = Read("clay", "resourceClayLump");
+            return forge;
         }
 
         // Only the first slots are raw inputs. The rest hold the forge's smelted balances.
@@ -93,22 +170,14 @@ namespace Workshop
                 var stack = station.Input[i];
                 if (stack == null || stack.IsEmpty()) continue;
                 var item = stack.itemValue.ItemClass;
-                float each = item.GetWeight() * (item.MeltTimePerUnit > 0 ? item.MeltTimePerUnit : 1);
-                foreach (var tool in station.Tools ?? Array.Empty<ItemStack>())
-                {
-                    if (tool == null || tool.IsEmpty()) continue;
-                    float factor = 1;
-                    tool.itemValue.ModifyValue(null, null, PassiveEffects.CraftingSmeltTime,
-                        ref each, ref factor, FastTags<TagGroup.Global>.Parse(item.Name), true, false);
-                    each *= factor;
-                }
+                float each = MeltTime(station, item);
                 float current = station.GetTimerForSlot(i);
                 longest = Math.Max(longest, Report.Remaining(stack.count, current > 0 ? current : each, each));
             }
             return longest;
         }
 
-        static Page Inspect(TileEntityWorkstation station, EntityPlayerLocal player, Page overview)
+        static Page Inspect(TileEntityWorkstation station, EntityPlayerLocal player, Page overview, List<Forge> forges)
         {
             var page = new Page(Label(station));
             var queue = (station.Queue ?? Array.Empty<RecipeQueueItem>())
@@ -116,6 +185,7 @@ namespace Workshop
             double seconds = queue.Sum(j => Report.Remaining(j.Multiplier, j.CraftingTimeLeft, j.OneItemCraftTime));
             bool burns = station.isModuleUsed[(int)TileEntityWorkstation.Module.Fuel];
             double melt = MeltSeconds(station);
+            if (IsForge(station)) forges.Add(ReadForge(station, seconds, melt));
             string fuel = Report.Fuel(burns, station.IsBurning, burns ? station.BurnTotalTimeLeft : 0,
                 seconds, melt, burns ? ItemClass.GetFuelValue(ItemClass.GetItem("resourceWood", false)) : 0);
             var recipes = XUiM_Recipes.FilterRecipesByWorkstation(station.blockValue.Block.GetBlockName(),

@@ -6,5 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../src/Report.cs"/>
+    <Compile Include="../src/ForgePlan.cs"/>
   </ItemGroup>
 </Project>

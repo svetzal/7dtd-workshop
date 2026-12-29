@@ -20,6 +20,7 @@ namespace Workshop
     {
         List<Page> pages;
         int tab, offset;
+        int percent = 25;
         const int Rows = 18;
         GUIStyle title, body, hint;
 
@@ -36,12 +37,14 @@ namespace Workshop
                 pages = null;
                 return;
             }
-            if (toggle || (alt && Input.GetKeyDown(KeyCode.DownArrow)))
+            bool changeTarget = alt && tab == 1 && Input.GetKeyDown(KeyCode.UpArrow);
+            if (changeTarget) percent = percent % 100 + 25;
+            if (toggle || changeTarget || (alt && Input.GetKeyDown(KeyCode.DownArrow)))
             {
                 try
                 {
-                    pages = Survey.Read(world, player);
-                    Debug.Log($"[Workshop] Read {pages.Count - 3} stations and {pages[1].Lines.Count} item types.");
+                    pages = Survey.Read(world, player, percent);
+                    Debug.Log($"[Workshop] Read {pages.Count - 4} stations and {pages[2].Lines.Count} item types.");
                 }
                 catch (Exception error)
                 {

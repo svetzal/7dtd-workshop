@@ -10,8 +10,9 @@ Close other windows and press **Option+J** (Alt+J). The game keeps running.
 
 | Keys | Action |
 | --- | --- |
-| Left / Right | Cycle through the station summary, storage totals, individual boxes and each station |
+| Left / Right | Cycle through the station summary, forge plan, storage totals, individual boxes and each station |
 | Up / Down | Move one page within the current view |
+| Option+Up | On the forge plan, rescan and cycle through 25%, 50%, 75% and 100% |
 | Option+Down | Take a fresh snapshot |
 | Option+J | Close Workshop |
 
@@ -29,6 +30,24 @@ An unlit station can have enough fuel.
 Station pages list queued work, fuel, tools, inputs, outputs and the game's workstation recipes.
 A recipe can require both an unlock and a missing tool. An unmarked recipe can still lack
 ingredients, fuel or output space. Workshop never starts a job or moves an item.
+
+## Preview a forge load
+
+Press **Option+J**, then **Right**. The second view plans one top-up across all nearby
+smelting forges. It starts at 25% of a raw stack of each material per forge. The selected
+percentage lasts for the session. Nothing is loaded, lit or kept topped up.
+
+- Read each line as the raw count now plus the proposed addition. The planner uses
+  loose iron and clay soil in eligible storage boxes. It leaves existing stacks in place.
+- Each material goes to the lowest raw input levels first. Equal levels share supplies
+  evenly, with any remainder in coordinate order. Smelted reserves and pending inputs
+  reduce capacity by weight. One clay soil normally occupies five clay units.
+- Only the two visible input slots are eligible. When both materials need the last free
+  slot, the larger remaining supply wins, with iron first on a tie. Busy forges are skipped.
+- The header gives the estimated time until the last forge finishes this load, assuming
+  simultaneous ignition and enough fuel. It excludes stock left in boxes. Each forge shows
+  its own melt time and extra fuel after crediting fuel on hand. Wood and coal are alternative
+  equivalents rounded up per forge. The preview does not check fuel availability in boxes.
 
 ## Build and install
 
@@ -56,4 +75,7 @@ the Workshop directory out of Mods.
    Check the missing tool label on a forge without one and the lock label on an unlearned recipe.
 4. Use a workbench's long recipe list to check paging. Check that opening inventory closes
    the overlay. Compare stack counts and queues before and after scanning an idle base.
-5. Check the latest game log for `[Workshop]` and any scan errors.
+5. Compare the forge plan with every forge in range. Cycle the target and verify that
+   existing inputs count toward it. Compare the estimate with a timed melt under uninterrupted
+   burning. Confirm that refreshing the preview leaves inventory and ignition unchanged.
+6. Check the latest game log for `[Workshop]` and any scan errors.

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Workshop
 {
-    internal static class Survey
+    internal static partial class Survey
     {
         static IEnumerable<TileEntity> Nearby(World world, Vector3 origin)
         {
@@ -24,6 +24,10 @@ namespace Workshop
                 }
             }
         }
+
+        static IEnumerable<TileEntity> InOrder(World world, EntityPlayerLocal player) =>
+            Nearby(world, player.position).OrderBy(t => t.ToWorldPos().x)
+                .ThenBy(t => t.ToWorldPos().z).ThenBy(t => t.ToWorldPos().y);
 
         static IEnumerable<(string name, int count)> Items(IEnumerable<ItemStack> slots)
         {
@@ -48,8 +52,7 @@ namespace Workshop
             var forges = new List<Forge>();
             var stock = SmallBatches.Materials.ToDictionary(m => m, m => 0L);
             var all = new List<(string name, int count)>();
-            foreach (var tile in Nearby(world, player.position).OrderBy(t => t.ToWorldPos().x)
-                         .ThenBy(t => t.ToWorldPos().z).ThenBy(t => t.ToWorldPos().y))
+            foreach (var tile in InOrder(world, player))
             {
                 try
                 {
@@ -73,9 +76,9 @@ namespace Workshop
                         boxes.Lines.Add($"{name}   {Label(box)}".Trim());
                         boxes.Lines.AddRange(Report.Totals(items).DefaultIfEmpty("Empty").Select(s => "     " + s));
                         all.AddRange(items);
-                        foreach (var stack in grid.items)
+                        foreach (var slot in Supplies(grid))
                         {
-                            if (stack == null || stack.IsEmpty()) continue;
+                            var stack = grid[slot];
                             if (RawItems.TryGetValue(stack.itemValue.ItemClass.GetItemName(), out var material))
                                 stock[material] += stack.count;
                         }
@@ -108,6 +111,8 @@ namespace Workshop
             ["resourceRockSmall"] = MaterialKind.Stone
         };
 
+        static readonly Dictionary<MaterialKind, string> ItemNames = RawItems.ToDictionary(x => x.Value, x => x.Key);
+
         static bool IsForge(TileEntityWorkstation station) =>
             station.isModuleUsed[(int)TileEntityWorkstation.Module.Material_Input];
 
@@ -128,12 +133,20 @@ namespace Workshop
         static Forge ReadForge(TileEntityWorkstation station, double queue, double melt)
         {
             var forge = new Forge { Name = Label(station), Queue = queue, Melt = melt, Fuel = station.BurnTotalTimeLeft };
-            if (XUiM_Recipes.DisableSmelter)
+            if (XUiM_Recipes.DisableSmelter || !station.IsPlayerPlaced || station.IsBesideWater)
             {
-                forge.Unavailable = "Smelting disabled";
+                forge.Unavailable = XUiM_Recipes.DisableSmelter ? "Smelting disabled" :
+                    !station.IsPlayerPlaced ? "Not player placed" : "Near water";
                 return forge;
             }
             var input = station.Input;
+            // Igniting the forge would also melt any gear left in the other slot.
+            if (input.Take(station.InputSlotCount).Any(s => s != null && !s.IsEmpty() &&
+                !RawItems.ContainsKey(s.itemValue.ItemClass.GetItemName())))
+            {
+                forge.Unavailable = "Other input - manual smelting";
+                return forge;
+            }
             // The vanilla panel exposes two slots even though the game reserves three.
             var visible = input.Take(2).ToArray();
             for (int i = 0; i < visible.Length; i++)
@@ -159,6 +172,7 @@ namespace Workshop
                     if (string.Equals(source.MadeOfMaterial?.ForgeCategory, category, StringComparison.OrdinalIgnoreCase))
                         units += source.GetWeight() * stack.count;
                     if (i >= visible.Length || source != item) continue;
+                    feed.Slot = i;
                     feed.Loaded += stack.count;
                     float current = station.GetTimerForSlot(i);
                     float time = (float)feed.SecondsEach;
@@ -195,12 +209,15 @@ namespace Workshop
             return longest;
         }
 
+        static double QueueSeconds(IEnumerable<RecipeQueueItem> queue) =>
+            queue.Sum(j => Report.Remaining(j.Multiplier, j.CraftingTimeLeft, j.OneItemCraftTime));
+
         static Page Inspect(TileEntityWorkstation station, EntityPlayerLocal player, Page overview, List<Forge> forges)
         {
             var page = new Page(Label(station));
             var queue = (station.Queue ?? Array.Empty<RecipeQueueItem>())
                 .Where(j => j?.Recipe != null && j.Multiplier > 0).ToList();
-            double seconds = queue.Sum(j => Report.Remaining(j.Multiplier, j.CraftingTimeLeft, j.OneItemCraftTime));
+            double seconds = QueueSeconds(queue);
             bool burns = station.isModuleUsed[(int)TileEntityWorkstation.Module.Fuel];
             double melt = MeltSeconds(station);
             if (IsForge(station)) forges.Add(ReadForge(station, seconds, melt));

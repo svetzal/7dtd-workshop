@@ -137,3 +137,67 @@ Check(SmallBatches.Plan(new() { nearCap }, scarce).All(b => b.Count == 49), "Rou
 scarce[MaterialKind.Iron] = 0;
 Check(SmallBatches.Preview(bank, scarce, 50, 100).Lines[4].Contains("No eligible stock"),
     "Empty boxes leave slots unassigned");
+
+var liveStock = SmallBatches.Materials.ToDictionary(m => m, m => 1000L);
+var liveBank = Enumerable.Range(1, 5).Select(BatchForge).ToList();
+var loads = LoadOrder.Plan(liveBank, liveStock, null, 6000, 6000);
+Check(loads.Count == 5 && loads.Values.All(o => o.Inputs.Count == 2) &&
+    loads.Values.SelectMany(o => o.Inputs.Values).Select(i => i.Material).Distinct().Count() == 6,
+    "Small batches load both visible slots across the bank");
+var hearth = liveBank[0];
+hearth.Slots[0] = "Iron x30";
+hearth.Slots[1] = "Clay x10";
+hearth.Iron.Loaded = 30;
+hearth.Iron.Slot = 0;
+hearth.Clay.Loaded = 10;
+hearth.Clay.Slot = 1;
+hearth.Melt = 50;
+hearth.Queue = 130;
+hearth.Fuel = 20;
+var running = LoadOrder.Plan(new() { hearth, busy }, liveStock, null, 6000, 6000);
+Check(running.Count == 1 && running[hearth].Inputs.Count == 0 && running[hearth].FuelNeeded(hearth) == 110,
+    "Pause new batches while slots melt, still cover the queue and skip the busy forge");
+hearth.Slots[1] = null;
+hearth.Clay.Loaded = 0;
+hearth.Clay.Slot = -1;
+var refill = LoadOrder.Plan(new() { hearth }, liveStock, null, 6000, 6000)[hearth];
+Check(refill.Inputs.Count == 1 && refill.Inputs.ContainsKey(1), "Return to a newly free slot");
+var topUp = LoadOrder.Plan(new() { hearth }, liveStock, 25, 600, 800)[hearth];
+Check(topUp.Inputs[0] == (MaterialKind.Iron, 120) && topUp.Inputs[1] == (MaterialKind.Clay, 200),
+    "Top up an existing stack and start a second material");
+hearth.Iron.Loaded = 150;
+hearth.Clay.Loaded = 200;
+hearth.Clay.Slot = 1;
+hearth.Slots[1] = "Clay x200";
+Check(LoadOrder.Plan(new() { hearth }, liveStock, 25, 600, 800)[hearth].Inputs.Count == 0,
+    "Do not keep adding above the selected floor");
+Check(LoadOrder.FuelItems(101, 100, 10) == 2 && LoadOrder.FuelItems(101, 100, 1) == 1 &&
+    LoadOrder.FuelItems(0, 100, 10) == 0 && LoadOrder.FuelItems(10, 0, 1) == 0, "Fuel rounding and limits");
+
+var auto = new ForgeRun();
+var session = new object();
+int passes = 0;
+string Pass() => (++passes).ToString();
+auto.Tick(session, true, false, 0);
+Check(passes == 0 && !auto.Active, "No transfers before opt-in");
+auto.Start(session, Pass);
+auto.Tick(session, true, false, 0);
+auto.Tick(session, true, false, 1);
+auto.Tick(session, true, true, 2);
+Check(passes == 1 && auto.Active, "Throttle and pause during manual access");
+auto.Tick(session, true, false, 3);
+Check(passes == 2, "Resume after access ends");
+auto.Tick(session, false, false, 5);
+auto.Tick(session, true, false, 7);
+Check(passes == 2 && !auto.Active, "A visitor ends the run until re-enabled");
+auto.Start(session, Pass);
+auto.Tick(new object(), true, false, 9);
+Check(!auto.Active && passes == 2, "Never carry an active run into another world");
+auto.Start(session, Pass);
+auto.Stop();
+auto.Tick(session, true, false, 10);
+Check(passes == 2, "Stop survives the next pass");
+auto.Start(session, () => throw new InvalidOperationException());
+try { auto.Tick(session, true, false, 11); }
+catch (InvalidOperationException) {}
+Check(!auto.Active && auto.Status.Contains("Stopped"), "Stop on a transfer error");

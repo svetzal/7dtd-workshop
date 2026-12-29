@@ -7,6 +7,7 @@ namespace Workshop
     internal sealed class Feed
     {
         public int Loaded, Room, Committed;
+        public int Slot = -1;
         public double Remaining, SecondsEach;
     }
 
@@ -96,7 +97,7 @@ namespace Workshop
         public static Page Preview(List<Forge> forges, long iron, long clay, int percent,
             int ironStack, int clayStack, int wood, int coal)
         {
-            var page = new Page($"Forge plan  /  {percent}% of a stack  /  Read-only preview  /  Alt+Up changes strategy");
+            var page = new Page($"Forge plan  /  {percent}% of a stack  /  Next load at last scan");
             int it = (int)Math.Ceiling(ironStack * percent / 100d);
             int ct = (int)Math.Ceiling(clayStack * percent / 100d);
             var rows = Distribute(forges, iron, clay, it, ct);

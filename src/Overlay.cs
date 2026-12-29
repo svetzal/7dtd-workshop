@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Workshop
 {
-    public sealed class Diagnostics : IWorkshopView
+    public sealed class Diagnostics : IWorkshopView, IForgeAutomation
     {
         List<Page> pages;
         GUIStyle title, body, hint;
@@ -15,6 +15,13 @@ namespace Workshop
             pages = Survey.Read(world, world.GetPrimaryPlayer(), stockpilePercent);
             Debug.Log($"[Workshop] Read {pages.Count - 4} stations and {pages[2].Lines.Count} item types.");
             return pages.Count;
+        }
+
+        public Func<string> CreatePass(int? stockpilePercent)
+        {
+            var lit = new HashSet<TileEntityWorkstation>();
+            var world = GameManager.Instance.World;
+            return () => Survey.Replenish(world, world.GetPrimaryPlayer(), stockpilePercent, lit);
         }
 
         public int LineCount(int tab) => pages[tab].Lines.Count;
@@ -38,6 +45,9 @@ namespace Workshop
             try
             {
                 var page = pages[tab];
+                string controls = tab == 1
+                    ? "Alt+\\ start / stop auto    Alt+Up strategy    Alt+Down refresh    Left / Right views    Alt+J close"
+                    : "Left / Right views    Up / Down page    Alt+Down refresh    Alt+J close";
                 int n = page.Lines.Count;
                 GUI.color = new Color(.04f, .07f, .1f, .97f);
                 GUI.DrawTexture(new Rect(0, 0, 940, 614), Texture2D.whiteTexture);
@@ -50,7 +60,7 @@ namespace Workshop
                     GUI.Label(new Rect(26, 97 + i * 25, 888, 25), page.Lines[offset + i], body);
                 if (n == 0) GUI.Label(new Rect(26, 97, 880, 28), "Nothing found in range.", body);
                 GUI.Label(new Rect(26, 572, 890, 30),
-                    "Left / Right   switch view       Up / Down   page       Alt+Down   refresh       Alt+J   close", hint);
+                    controls, hint);
             }
             finally
             {

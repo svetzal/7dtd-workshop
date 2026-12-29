@@ -8,5 +8,7 @@
     <Compile Include="../src/Report.cs"/>
     <Compile Include="../src/ForgePlan.cs"/>
     <Compile Include="../src/SmallBatches.cs"/>
+    <Compile Include="../src/Replenishment.cs"/>
+    <Compile Include="../host/ForgeRun.cs"/>
   </ItemGroup>
 </Project>

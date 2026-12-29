@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+// Outside Unity, the game still asks for a profiler marker when it clones items.
+static void *marker(void *name, unsigned short category, unsigned short flags, int count) { return NULL; }
 int main(int argc, char **argv) {
     if (argc < 5) return 2;
     void *lib = dlopen(argv[1], RTLD_NOW | RTLD_GLOBAL);
@@ -17,6 +19,9 @@ int main(int argc, char **argv) {
     void *domain = init("WorkshopTests", "v4.0.30319");
     if (!domain) return 2;
     map(NULL, "System.Native", NULL, argv[3], NULL);
+    void (*add)(const char *, const void *) = dlsym(lib, "mono_add_internal_call");
+    if (!add) return 2;
+    add("Unity.Profiling.LowLevel.Unsafe.ProfilerUnsafeUtility::CreateMarker", marker);
     void *assembly = openAssembly(domain, argv[4]);
     if (!assembly) return 2;
     return run(domain, assembly, argc - 4, argv + 4);

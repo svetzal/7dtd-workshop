@@ -1,6 +1,6 @@
 # Workshop
 
-Workshop reads nearby storage and workstations in 7 Days to Die 3.5 (b16) on macOS.
+Workshop inspects nearby storage and can run player-placed forges in 7 Days to Die 3.5 (b16) on macOS.
 It has no dependency on Nearby Storage. Both mods can stay installed.
 
 ## Inspect a base
@@ -13,6 +13,7 @@ Close other windows and press **Option+J** (Alt+J). The game keeps running.
 | Left / Right | Cycle through the station summary, forge plan, storage totals, individual boxes and each station |
 | Up / Down | Move one page within the current view |
 | Option+Up | On the forge plan, rescan and cycle through Small batches and 25%, 50%, 75%, 100% stockpiles |
+| Option+Backslash | On the forge plan, start or stop automatic loading, fuelling and ignition |
 | Option+Down | Take a fresh snapshot |
 | Option+J | Close Workshop |
 
@@ -29,13 +30,31 @@ An unlit station can have enough fuel.
 
 Station pages list queued work, fuel, tools, inputs, outputs and the game's workstation recipes.
 A recipe can require both an unlock and a missing tool. An unmarked recipe can still lack
-ingredients, fuel or output space. Workshop never starts a job or moves an item.
+ingredients, fuel or output space. Workshop does not queue recipes.
 
-## Preview a forge load
+## Run nearby forges
 
-Press **Option+J**, then **Right**. The selected strategy lasts for the session.
-Both strategies show what would happen on this scan. Workshop leaves the inventory,
-fuel and fires alone. Automatic replenishment when you enter range is future work.
+Automation starts off. Press **Option+J**, then **Right** to see the next proposed load.
+Choose a strategy with **Option+Up**. Press **Option+Backslash** on that page to start.
+The header shows the live run status. The rows show the last scan. Refresh with **Option+Down**.
+
+Every two seconds, Workshop checks the forges and your storage within 15 m. Closing
+Workshop keeps automation running. Walking away stops new transfers to out-of-range
+forges. Returning resumes them. An open game window or a paused game suspends transfers.
+If another player joins, the world changes, the strategy changes, new code loads or an
+update fails, start again with **Option+Backslash**.
+
+Only unlocked storage slots supply plain raw materials, coal and wood. Workshop uses
+coal first, then wood, crediting the burn time already in each forge. It skips busy forges,
+forges by water and forges holding other inputs. With no usable fuel the proposed load
+stays in the box. With partial fuel it can start and wait for more. It can relight a
+manually extinguished forge while material remains. Stop automation before manual work.
+Avoid running Nearby Storage forge actions at the same time.
+
+Press **Option+Backslash** again to stop transfers. Existing loads and fires stay in place.
+During a run, Workshop extinguishes fires it started when it finds the forge idle and
+in range. A fire outside the radius can continue burning. Either strategy can consume
+all accessible stock as space becomes available. Lock slots to keep reserves.
 
 ### Small batches (default)
 
@@ -100,7 +119,9 @@ restart. This workflow does not reload other mods.
 Run `./integration/check.sh` on the Mac with the command line developer tools and
 Rosetta available. It starts the game's bundled Intel Mono runtime in a separate process,
 loads two builds with the same assembly name, checks failure recovery and instantiates
-the production view. It does not launch Unity or open a save.
+the production view. A separate check uses the game's stack and grid types with a
+small in-memory item registry and a stand-in for Unity's profiler marker. It checks
+transfers and rollback. The checks do not launch Unity or open a save.
 
 ## In-game checks
 
@@ -119,3 +140,8 @@ the production view. It does not launch Unity or open a save.
 7. With the overlay open, change a visible label in `src/Overlay.cs`, run `./install.sh`
    and refresh. Check the new label and revision. Refresh again without rebuilding
    and check that the revision stays the same. Restore the label, reinstall and refresh.
+8. In a disposable solo world, test a cold empty forge with iron, clay and no fuel.
+   Start automation. Check that nothing moves. Add coal or wood, close the box and
+   check for ignition and corresponding withdrawals. Check locked stacks and compare
+   raw counts plus smelted units by weight. Walk out of range until the batch ends.
+   Return and check that loading resumes. Stop automation and check that it stays off.

@@ -22,7 +22,7 @@ namespace Workshop
         }
     }
 
-    public sealed class Overlay : MonoBehaviour
+    public sealed partial class Overlay : MonoBehaviour
     {
         internal string Payload;
         readonly ReloadableView view = new ReloadableView();
@@ -35,6 +35,8 @@ namespace Workshop
 
         void Update()
         {
+            bool click = clicked;
+            clicked = false;
             bool alt = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
             bool toggle = alt && Input.GetKeyDown(KeyCode.J);
             if (!open && !toggle && !run.Active) return;
@@ -42,13 +44,9 @@ namespace Workshop
             var player = world?.GetPrimaryPlayer();
             bool solo = player != null && ConnectionManager.Instance.IsSinglePlayer;
             bool blocked = !solo || LocalPlayerUI.AnyCursorWindowOpen();
-            bool configure = !blocked && open && tab == 1 && alt && Input.GetKeyDown(KeyCode.Backslash);
-            if (configure)
-            {
-                if (run.Active) run.Stop();
-                else if (!stale && view.Current is IForgeAutomation automation)
-                    run.Start(world, automation.CreatePass(stockpilePercent));
-            }
+            bool configure = !blocked && open && tab == 1 && !toggle &&
+                (click || (alt && Input.GetKeyDown(KeyCode.Backslash)));
+            if (configure) run.Toggle(world, view.Current as IForgeAutomation, stockpilePercent, stale);
             bool refresh = toggle || (open && alt && Input.GetKeyDown(KeyCode.DownArrow));
             bool changeTarget = open && alt && tab == 1 && Input.GetKeyDown(KeyCode.UpArrow);
             if (run.Active)
@@ -102,7 +100,12 @@ namespace Workshop
 
         void OnGUI()
         {
-            if (!open || Event.current.type != EventType.Repaint) return;
+            if (!open) return;
+            if (Event.current.type != EventType.Repaint)
+            {
+                if (tab == 1 && view.Count > 1) DrawAutoButton();
+                return;
+            }
             if (view.Count == 0)
             {
                 GUI.Box(new Rect(30, 60, 490, 36), "Workshop failed to load. Check the log and press Alt+Down to retry.");
@@ -111,6 +114,7 @@ namespace Workshop
             string status = stale ? "Update failed - stale data" : $"Revision {view.Revision}";
             if (run.Active || tab == 1) status += "     Auto " + run.Status;
             view.Current.Draw(tab, offset, Rows, status);
+            if (tab == 1) DrawAutoButton();
         }
     }
 }

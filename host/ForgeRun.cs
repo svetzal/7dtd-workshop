@@ -16,6 +16,14 @@ namespace Workshop
         public bool Active => pass != null;
         public string Status { get; private set; } = "Off";
 
+        public string ButtonLabel => Active ? "Auto ON" : "Auto OFF";
+
+        public void Toggle(object session, IForgeAutomation automation, int? target, bool stale)
+        {
+            if (Active) Stop();
+            else if (!stale && automation != null) Start(session, automation.CreatePass(target));
+        }
+
         public void Start(object session, Func<string> replenish)
         {
             world = session;

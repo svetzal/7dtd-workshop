@@ -229,3 +229,25 @@ var mixed = SmallBatches.Plan(new() { lowLead, local }, supply);
 Check(mixed.Any(b => b.Forge == lowLead && b.Material == MaterialKind.Lead) &&
     !mixed.Any(b => b.Forge == local && b.Material == MaterialKind.Lead),
     "Send lead to the forge that is low on it");
+
+var button = new ForgeRun();
+var factory = new SelectedStrategy();
+Check(button.ButtonLabel == "Auto OFF", "Start with a visible off state");
+button.Toggle(session, factory, 75, true);
+Check(!button.Active, "Stale scans cannot start a run");
+button.Toggle(session, null, 75, false);
+Check(!button.Active, "A view without automation cannot start a run");
+button.Toggle(session, factory, 75, false);
+button.Tick(session, true, false, 20);
+Check(button.ButtonLabel == "Auto ON" && button.Status == "On   75%", "Click starts selected stockpile");
+button.Toggle(session, factory, 75, false);
+button.Tick(session, true, false, 25);
+Check(button.ButtonLabel == "Auto OFF" && button.Status == "Off", "Second click stops replenishment");
+button.Toggle(session, factory, null, false);
+button.Tick(session, true, false, 30);
+Check(button.Status == "On   Small batches", "Restart with the newly selected strategy");
+
+sealed class SelectedStrategy : IForgeAutomation
+{
+    public Func<string> CreatePass(int? percent) => () => percent.HasValue ? $"{percent}%" : "Small batches";
+}

@@ -35,7 +35,9 @@ ingredients, fuel or output space. Workshop does not queue recipes.
 ## Run nearby forges
 
 Automation starts off. Press **Option+J**, then **Right** to see the next proposed load.
-Choose a strategy with **Option+Up**. Press **Option+Backslash** on that page to start.
+Choose a strategy with **Option+Up**. Click **Auto OFF** at the top right to start. The switch moves right and reads **Auto ON**.
+The forge page captures the mouse. Switch pages or close Workshop to resume character control.
+**Option+Backslash** also toggles Auto.
 The header shows the live run status. The rows show the last scan. Refresh with **Option+Down**.
 
 Every two seconds, Workshop checks the forges and your storage within 15 m. Closing
@@ -51,7 +53,7 @@ stays in the box. With partial fuel it can start and wait for more. It can relig
 manually extinguished forge while material remains. Stop automation before manual work.
 Avoid running Nearby Storage forge actions at the same time.
 
-Press **Option+Backslash** again to stop transfers. Existing loads and fires stay in place.
+Click **Auto ON** to stop transfers. Existing loads and fires stay in place.
 During a run, Workshop extinguishes fires it started when it finds the forge idle and
 in range. A fire outside the radius can continue burning. Either strategy can consume
 all accessible stock as space becomes available. Lock slots to keep reserves.
@@ -146,3 +148,7 @@ transfers and rollback. The checks do not launch Unity or open a save.
    check for ignition and corresponding withdrawals. Check locked stacks and compare
    raw counts plus smelted units by weight. Walk out of range until the batch ends.
    Return and check that loading resumes. Stop automation and check that it stays off.
+9. Check the Auto switch with the mouse and shortcut. Confirm that the switch,
+   header and actual transfers agree. Check that clicking does not attack or turn
+   the camera. Confirm that leaving the tab, opening inventory and closing Workshop
+   restore normal cursor and character controls.

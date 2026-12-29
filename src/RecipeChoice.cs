@@ -98,7 +98,7 @@ namespace Workshop
     internal sealed class CraftPlanner
     {
         List<CraftStation> stations;
-        readonly Dictionary<(TileEntityWorkstation, int), int> spent = new Dictionary<(TileEntityWorkstation, int), int>();
+        Dictionary<(TileEntityWorkstation, int), int> spent = new Dictionary<(TileEntityWorkstation, int), int>();
         Dictionary<TileEntityWorkstation, List<RecipeQueueItem>> queued =
             new Dictionary<TileEntityWorkstation, List<RecipeQueueItem>>();
         Survey.ForgeTransfer reserved;
@@ -141,12 +141,7 @@ namespace Workshop
             if (parts.Count == 0)
             {
                 var matches = stations.Where(s => s.Accepts(option.Original)).ToList();
-                if (matches.Count == 0)
-                {
-                    string area = string.IsNullOrEmpty(recipe.craftingArea) ? "workbench" : recipe.craftingArea;
-                    var tool = recipe.craftingToolType > 0 ? ItemClass.GetForId(recipe.craftingToolType) : null;
-                    return $"Requires an available {area}" + (tool == null ? "" : $" with {tool.GetLocalizedItemName()}");
-                }
+                if (matches.Count == 0) return StationRequirement(recipe);
                 var open = matches.Where(s => s.FreeSlots > 0).ToList();
                 if (open.Count == 0) return "All matching station queues are full";
                 long room = open.Sum(s => (long)Capacity(s));
@@ -175,36 +170,86 @@ namespace Workshop
             return null;
         }
 
+        public string StationBlocker(Recipe recipe)
+        {
+            if (stations.Any(s => s.FreeSlots > 0 && s.Accepts(recipe))) return null;
+            return stations.Any(s => s.Accepts(recipe)) ? "All matching station queues are full" : StationRequirement(recipe);
+        }
+
+        public string CheckStep(RecipeOption option)
+        {
+            var error = Evaluate(option, out _, out bool shortage);
+            return shortage ? null : error;
+        }
+
+        static string StationRequirement(Recipe recipe)
+        {
+            string area = string.IsNullOrEmpty(recipe.craftingArea) ? "workbench" : recipe.craftingArea;
+            var tool = recipe.craftingToolType > 0 ? ItemClass.GetForId(recipe.craftingToolType) : null;
+            return $"Requires an available {area}" + (tool == null ? "" : $" with {tool.GetLocalizedItemName()}");
+        }
+
         bool missingInputs;
 
-        public List<CraftQuote> Components(RecipeOption root, List<IngredientRow> rows, ref string reason)
+        // Recheck the live tree after each pickup. Never replace lost inputs by silently
+        // expanding the remaining work beyond the quantities the player submitted.
+        public List<CraftQuote> Components(RecipeOption root, List<IngredientRow> rows, ref string reason,
+            Dictionary<int, long> allowed, out Dictionary<int, long> remaining)
         {
-            if (!missingInputs || root.Original.materialBasedRecipe || !string.IsNullOrEmpty(root.Original.craftingArea))
+            remaining = null;
+            if (!missingInputs || root.Original.materialBasedRecipe) return null;
+            var blocker = rows.FirstOrDefault(r => r.Blocked);
+            if (blocker != null)
+            {
+                reason = blocker.Name + "   /   " + blocker.Action;
                 return null;
-            var missing = rows.Where(r => r.Have < r.Need).ToList();
-            if (missing.Count == 0 || missing.Any(r => r.Step == null || r.Blocked || r.Need < 0)) return null;
+            }
+            var missing = rows.Where(r => r.Step != null).ToList();
+            if (missing.Count == 0) return null;
             if (Settings.Pickup == Delivery.Manual || Settings.Sources == Ingredients.StorageOnly)
             {
                 reason = "To craft ingredients automatically, enable pickup and allow backpack ingredients in Settings.";
                 return null;
             }
-            // Reserve both jobs together. No forge or fuel mutations are allowed in this stage.
+            var amounts = missing.GroupBy(r => r.Step.Original.itemValueType)
+                .ToDictionary(g => g.Key, g => g.Sum(r => r.Need - r.Have));
+            if (allowed != null && amounts.Any(a => !allowed.TryGetValue(a.Key, out long limit) || a.Value > limit))
+            {
+                reason = "Stock changed. Check the ingredient tree and submit again.";
+                return null;
+            }
+
+            // Schedule every independent branch whose inputs are ready in this pass.
             var trial = (CraftPlanner)MemberwiseClone();
             trial.stations = stations.Select(s => s.Copy()).ToList();
             trial.queued = queued.ToDictionary(k => k.Key, k => k.Value.ToList());
+            trial.spent = new Dictionary<(TileEntityWorkstation, int), int>(spent);
             var steps = new List<CraftQuote>();
-            foreach (var row in missing)
+            var ready = missing.Where(r => r.Step.Original.materialBasedRecipe ||
+                !r.Step.Prepared.ingredients.Any(i => amounts.ContainsKey(i.itemValue.type)));
+            foreach (var group in ready.GroupBy(r => r.Step.Original))
             {
-                var quote = trial.Choose(new CraftRequest { Options = { row.Step } }, out var error);
-                if (quote == null || quote.Parts.Keys.Any(s => s.Tile.isModuleUsed[(int)TileEntityWorkstation.Module.Fuel]))
+                var row = group.First();
+                long count = group.Sum(r => (long)r.Step.Crafts);
+                if (count > short.MaxValue) { reason = row.Name + "   /   Reduce batch size"; return null; }
+                var option = new RecipeOption(group.Key, row.Step.Prepared, (int)count);
+                var quote = trial.Choose(new CraftRequest { Options = { option } }, out var error);
+                if (quote == null)
                 {
-                    reason = row.Name + "   /   " + (error ?? "Craft separately at a fuelled station");
+                    reason = row.Name + "   /   " + error;
                     return null;
                 }
                 steps.Add(quote);
             }
+            if (steps.Count == 0) { reason = "Recipe cycle. Supply one of the ingredients directly."; return null; }
+            foreach (var row in ready.ToList())
+                amounts[row.Step.Original.itemValueType] -= row.Need - row.Have;
+            foreach (var step in steps)
+                if (amounts[step.Option.Original.itemValueType] == 0) amounts.Remove(step.Option.Original.itemValueType);
+            remaining = amounts;
             stations = trial.stations;
             queued = trial.queued;
+            spent = trial.spent;
             reserved = trial.reserved;
             reason = null;
             return steps;

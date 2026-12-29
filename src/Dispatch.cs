@@ -98,7 +98,7 @@ namespace Workshop
             return capacity;
         }
 
-        internal static string Submit(World world, EntityPlayerLocal player, Recipe original, int count, int tier, int plan, bool allowSteps = true)
+        internal static string Submit(World world, EntityPlayerLocal player, Recipe original, int count, int tier, int plan, Dictionary<int, long> allowed = null)
         {
             if (!ConnectionManager.Instance.IsSinglePlayer || player == null || player.IsDead() ||
                 GameManager.Instance.IsPaused() || LocalPlayerUI.AnyCursorWindowOpen()) return "Unavailable";
@@ -110,7 +110,7 @@ namespace Workshop
             var bins = new Dictionary<string, List<Source>>();
             var names = CraftRequest.IngredientsFor(request.Options);
             IngredientTree tree = null;
-            if (allowSteps && string.IsNullOrEmpty(original.craftingArea) && !original.materialBasedRecipe)
+            if (!original.materialBasedRecipe)
             {
                 tree = new IngredientTree(candidates, CraftingManager.GetAllRecipes(),
                     r => Prepare(r, player, 1), r => CraftRequest.Restriction(r, player, 1));
@@ -136,7 +136,7 @@ namespace Workshop
             }
             if (names.Count > 0 && player.bag?.ItemGrid is ItemStackGrid backpack)
                 IncludeBackpack(bins, backpack, names);
-            return Dispatch(world, player.entityId, request, stations, bins, plan, tree, tier);
+            return Dispatch(world, player.entityId, request, stations, bins, plan, tree, tier, allowed);
         }
 
         internal static void IncludeBackpack(Dictionary<string, List<Source>> bins, ItemStackGrid backpack,
@@ -176,94 +176,81 @@ namespace Workshop
             return need <= 0;
         }
 
-        static string QueueComponents(World world, int owner, RecipeOption root, int tier, List<CraftQuote> steps, int plan)
-        {
-            // The last quote includes the withdrawals for every step. Compose each bench queue once.
-            var writes = steps.Last().Transfer.StorageChanges();
-            var queues = new Dictionary<TileEntityWorkstation, RecipeQueueItem[]>();
-            var jobs = new List<SubmittedJob>();
-            foreach (var step in steps)
-            {
-                jobs.Add(new SubmittedJob(plan, step.Option.Prepared, step.Parts));
-                foreach (var part in step.Parts)
-                {
-                    var tile = part.Key.Tile;
-                    if (tile.IsUserAccessing()) return $"{part.Key.Name} is in use";
-                    queues.TryGetValue(tile, out var queue);
-                    queues[tile] = Append(queue ?? tile.Queue, step.Option.Prepared, part.Value, owner);
-                }
-            }
-            foreach (var pair in queues)
-            {
-                var tile = pair.Key;
-                var before = tile.Queue;
-                if (!tile.IsBurning && !before.Any(q => q?.Multiplier > 0))
-                {
-                    var tick = tile.lastTickTime;
-                    writes.Add((tile.ResetTickTime, () => tile.lastTickTime = tick));
-                }
-                writes.Add((() => tile.Queue = pair.Value, () => tile.Queue = before));
-            }
-            var history = CraftHistory.For(world);
-            var final = new SubmittedJob(plan, root.Prepared, new Dictionary<CraftStation, int>(), root.Crafts);
-            Transfers.Commit(writes);
-            foreach (var job in jobs) history.Record(job);
-            history.WaitFor(final, root.Original, tier, jobs);
-            return null;
-        }
-
         internal static string Dispatch(World world, int owner, CraftRequest request,
-            List<CraftStation> stations, Dictionary<string, List<Source>> bins, int plan, IngredientTree tree = null, int tier = 1)
+            List<CraftStation> stations, Dictionary<string, List<Source>> bins, int plan, IngredientTree tree = null, int tier = 1,
+            Dictionary<int, long> allowed = null)
         {
             var planner = new CraftPlanner(stations, bins);
             var quote = planner.Choose(request, out string reason);
             if (quote == null && request.Error == null && tree != null && request.Options.Count > 0)
             {
                 var root = request.Options[0];
-                var steps = planner.Components(root, tree.Describe(root, planner), ref reason);
-                if (steps != null) return QueueComponents(world, owner, root, tier, steps, plan);
+                var steps = planner.Components(root, tree.Describe(root, planner), ref reason, allowed, out var remaining);
+                if (steps != null) return Enqueue(world, owner, steps, plan, root, tier, remaining);
             }
-            if (quote == null) return reason;
-            var parts = quote.Parts;
-            var recipe = quote.Option.Prepared;
-            var changes = new List<(Action, Action)>();
+            return quote == null ? reason : Enqueue(world, owner, new List<CraftQuote> { quote }, plan);
+        }
+
+        static string Enqueue(World world, int owner, List<CraftQuote> steps, int plan,
+            RecipeOption root = null, int tier = 1, Dictionary<int, long> remaining = null)
+        {
+            // Each quote includes all earlier withdrawals in this stage. Apply each queue,
+            // fuel slot and smelted stack only once, even when two recipes share a forge.
+            var writes = steps.Last().Transfer.StorageChanges();
+            var queues = new Dictionary<TileEntityWorkstation, RecipeQueueItem[]>();
+            var smelted = new Dictionary<(TileEntityWorkstation Tile, int Type), int>();
+            var jobs = new List<SubmittedJob>();
             var lit = new List<TileEntityWorkstation>();
-            foreach (var part in parts)
+            foreach (var step in steps)
             {
-                var station = part.Key.Tile;
-                if (station.IsUserAccessing()) return "Station in use";
-                if (quote.Option.Original.materialBasedRecipe)
+                var recipe = step.Option.Prepared;
+                jobs.Add(new SubmittedJob(plan, recipe, step.Parts));
+                foreach (var part in step.Parts)
                 {
-                    foreach (var group in recipe.ingredients.GroupBy(i => i.itemValue.type))
+                    var tile = part.Key.Tile;
+                    if (tile.IsUserAccessing()) return $"{part.Key.Name} is in use";
+                    queues.TryGetValue(tile, out var queue);
+                    queues[tile] = Append(queue ?? tile.Queue, recipe, part.Value, owner);
+                    if (!step.Option.Original.materialBasedRecipe) continue;
+                    foreach (var item in recipe.ingredients)
                     {
-                        var stack = station.Input.First(s => s?.itemValue?.type == group.Key);
-                        int before = stack.count;
-                        int after = checked(before - group.Sum(i => i.count) * part.Value);
-                        if (after < 0) return "Short of smelted units";
-                        changes.Add((() => stack.count = after, () => stack.count = before));
+                        var key = (tile, item.itemValue.type);
+                        smelted.TryGetValue(key, out int used);
+                        smelted[key] = checked(used + item.count * part.Value);
                     }
                 }
-                bool burns = station.isModuleUsed[(int)TileEntityWorkstation.Module.Fuel];
-                var beforeQueue = station.Queue;
-                var next = Append(beforeQueue, recipe, part.Value, owner);
-                if (!station.IsBurning && (burns || !beforeQueue.Any(q => q?.Multiplier > 0)))
+            }
+            foreach (var charge in smelted)
+            {
+                var stack = charge.Key.Tile.Input.First(s => s?.itemValue?.type == charge.Key.Type);
+                int before = stack.count;
+                int after = before - charge.Value;
+                if (after < 0) return "Short of smelted units";
+                writes.Add((() => stack.count = after, () => stack.count = before));
+            }
+            foreach (var pair in queues)
+            {
+                var tile = pair.Key;
+                var before = tile.Queue;
+                bool burns = tile.isModuleUsed[(int)TileEntityWorkstation.Module.Fuel];
+                if (!tile.IsBurning && (burns || !before.Any(q => q?.Multiplier > 0)))
                 {
-                    var tick = station.lastTickTime;
-                    changes.Add((station.ResetTickTime, () => station.lastTickTime = tick));
+                    var tick = tile.lastTickTime;
+                    writes.Add((tile.ResetTickTime, () => tile.lastTickTime = tick));
                 }
-                changes.Add((() => station.Queue = next, () => station.Queue = beforeQueue));
-                if (burns && !station.IsBurning)
+                writes.Add((() => tile.Queue = pair.Value, () => tile.Queue = before));
+                if (burns && !tile.IsBurning)
                 {
-                    changes.Add((() => station.IsBurning = true, () => station.IsBurning = false));
-                    lit.Add(station);
+                    writes.Add((() => tile.IsBurning = true, () => tile.IsBurning = false));
+                    lit.Add(tile);
                 }
             }
-            var writes = quote.Transfer.StorageChanges();
-            writes.AddRange(changes);
             var history = CraftHistory.For(world);
-            var job = new SubmittedJob(plan, recipe, parts);
+            var final = root == null ? null :
+                new SubmittedJob(plan, root.Prepared, new Dictionary<CraftStation, int>(), root.Crafts);
             Transfers.Commit(writes);
-            history.Record(job);
+            foreach (var job in jobs) history.Record(job);
+            if (final != null) history.WaitFor(final, root.Original, tier, jobs, remaining);
             foreach (var station in lit)
             {
                 WorkshopBase.TrackFire(station);

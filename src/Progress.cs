@@ -13,18 +13,19 @@ namespace Workshop
         public readonly List<SubmittedJob> Jobs = new List<SubmittedJob>();
         // Keep dispatch order even though the UI groups the newest plan first.
         readonly List<StationProgress> deliveries = new List<StationProgress>();
-        readonly List<(SubmittedJob Final, Recipe Recipe, int Tier, List<StationProgress> Parts)> waiting =
-            new List<(SubmittedJob, Recipe, int, List<StationProgress>)>();
+        readonly List<(SubmittedJob Final, Recipe Recipe, int Tier, List<StationProgress> Parts, Dictionary<int, long> Remaining)> waiting =
+            new List<(SubmittedJob, Recipe, int, List<StationProgress>, Dictionary<int, long>)>();
         public bool AwaitingPickup => deliveries.Count > 0 || waiting.Count > 0;
 
-        public void WaitFor(SubmittedJob final, Recipe recipe, int tier, List<SubmittedJob> jobs)
+        public void WaitFor(SubmittedJob final, Recipe recipe, int tier, List<SubmittedJob> jobs, Dictionary<int, long> remaining)
         {
-            final.Status = "Waiting for ingredient pickup";
+            final.Status = remaining.Count == 0 ? "Waiting for ingredient pickup" :
+                $"Waiting for pickup. {remaining.Count} more ingredient types to craft before assembly.";
             Record(final);
-            waiting.Add((final, recipe, tier, jobs.SelectMany(j => j.Stations).ToList()));
+            waiting.Add((final, recipe, tier, jobs.SelectMany(j => j.Stations).ToList(), remaining));
         }
 
-        public void FinishIngredients(Func<Recipe, int, int, int, string> submit)
+        public void FinishIngredients(Func<Recipe, int, int, int, Dictionary<int, long>, string> submit)
         {
             foreach (var pending in waiting.ToArray())
             {
@@ -35,7 +36,7 @@ namespace Workshop
                 final.Status = "Ingredient pickup unconfirmed. Check trays and replan.";
                 if (lost) continue;
                 // Never repeat a withdrawal after a failed or interrupted handoff.
-                string error = submit(pending.Recipe, final.Total, pending.Tier, final.Plan);
+                string error = submit(pending.Recipe, final.Total, pending.Tier, final.Plan, pending.Remaining);
                 if (error == null) Jobs.Remove(final);
                 else final.Status = "Replan   /   " + error;
             }

@@ -71,15 +71,23 @@ two feasible choices when available. Each job reserves its inputs and station
 capacity for the preview. Submission checks live conditions again, so the winner
 can change.
 
-When Craft shows **Ingredients first**, Submit queues the missing ingredients
-together at available workbenches. Workshop supports one layer of ordinary
-hand recipes at workbenches. For deeper trees or special stations, craft the
-missing steps separately. Enable Local or Remote pickup and allow backpack
-ingredients. Leave space in unlocked slots. Progress shows the final job
-waiting for pickup. Workshop checks the final recipe again after delivery.
-If that check fails, review Progress and add the recipe again. Leaving the
-world or loading changed code clears the waiting step. Queued crafts continue
-in the game.
+When Craft shows **Ingredients first**, Submit starts each ready branch of the
+recipe tree. Workshop checks stock again after each stage reaches the backpack.
+For example, it can make Glue at a chemistry station while a workbench makes
+Cloth Fragments. After pickup it makes Duct Tape, then Repair Kits. Each stage
+uses finished ingredients first. If a recipe has several routes, Workshop tries
+alternatives when an ingredient, tool or station is missing.
+
+Enable Local or Remote pickup and allow backpack ingredients. Leave space in
+unlocked slots. Follow the submitted jobs in Progress. Workshop checks fuel,
+output space, queue slots and live supplies again before each stage. Later
+stages do not reserve stock. If a check fails or a pickup cannot be confirmed,
+review Progress and replan. Leaving the world or loading changed code clears
+waiting steps. Jobs already in station queues continue.
+
+Forge recipes use existing smelted units. Use Forges to replenish those units.
+Workshop stops a branch if it encounters a cycle, reaches 32 levels or exhausts
+the search budget of 512 recipe choices per tree.
 
 Select a job that cannot run to see its ingredient tree. **Have / Need** counts
 usable stock after earlier jobs and other branches of the tree. **Make** shows

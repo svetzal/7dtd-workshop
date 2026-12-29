@@ -49,8 +49,8 @@ namespace Workshop
             if (!Settings.CanDeliver(player.position, origin) || !WorkshopBase.Ready(world) ||
                 player.bag?.ItemGrid == null) return;
             history.Collect(Survey.AvailableStations(world, origin), player.bag.ItemGrid);
-            history.FinishIngredients((recipe, count, tier, number) =>
-                Survey.Submit(world, player, recipe, count, tier, number, false));
+            history.FinishIngredients((recipe, count, tier, number, remaining) =>
+                Survey.Submit(world, player, recipe, count, tier, number, remaining));
         }
 
         void RefreshPanel(int tab)

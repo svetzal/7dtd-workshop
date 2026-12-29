@@ -211,7 +211,7 @@ class Jobs : ICraftSubmission
         void Tick()
         {
             history.Collect(nearby, grid);
-            history.FinishIngredients((r, n, t, plan) => Submit(false));
+            history.FinishIngredients((r, n, t, plan, remaining) => Submit(false));
         }
         tile.queue = new RecipeQueueItem[4];
         tile.output = new[] { Stack(2, 12), Stack(3, 12) };
@@ -234,6 +234,124 @@ class Jobs : ICraftSubmission
         var shutdown = new ModEvents.SWorldShuttingDownData();
         XUiC_WorkshopPlan.ResetPlan(ref shutdown);
         Console.WriteLine("Locked medical recipe, skill, magazine, ingredient tree, stock, shortages and cycles passed.");
+    }
+
+    static void CheckRepairKits()
+    {
+        string[] names = { "", "Kit", "Iron", "Tape", "Glue", "Cloth", "Bone", "Water", "Cotton", "Corn" };
+        ItemClass.list = names.Select(name => {
+            var item = (ItemClass)FormatterServices.GetUninitializedObject(typeof(ItemClass));
+            item.pName = item.localizedName = name;
+            item.Stacknumber = new DataItem<int>(1000);
+            return item;
+        }).ToArray();
+        ItemStack Stack(int type, int count) => new ItemStack(new ItemValue(0, false) { type = type }, count);
+        Recipe Product(int type, string area, params ItemStack[] costs)
+        {
+            var recipe = Make(1);
+            recipe.itemValueType = type;
+            recipe.craftingArea = area;
+            recipe.count = 1;
+            recipe.ingredients = costs.ToList();
+            return recipe;
+        }
+        var kit = Product(1, "", Stack(2, 1), Stack(3, 1));
+        var tape = Product(3, "", Stack(4, 1), Stack(5, 7));
+        var glue = Product(4, "chemistryStation", Stack(6, 4), Stack(7, 1));
+        var unavailable = Product(4, "campfire", Stack(6, 1));
+        var cloth = Product(5, "", Stack(8, 1));
+        var tree = new IngredientTree(new List<Recipe>{kit}, new[]{tape, glue, unavailable, cloth}, r => r, r => null);
+        var order = new CraftRequest { Options = { new RecipeOption(kit, kit, 20) } };
+        TileEntityWorkstation Tile()
+        {
+            var tile = (TileEntityWorkstation)FormatterServices.GetUninitializedObject(typeof(TileEntityWorkstation));
+            tile.isModuleUsed = new bool[(int)TileEntityWorkstation.Module.Count];
+            tile.output = new[] { ItemStack.Empty, ItemStack.Empty };
+            tile.queue = new RecipeQueueItem[4];
+            tile.bDisableModifiedCheck = true;
+            tile.isBurning = true;
+            return tile;
+        }
+        var world = (World)FormatterServices.GetUninitializedObject(typeof(World));
+        var history = CraftHistory.For(world);
+        var bench = Tile();
+        var lab = Tile();
+        lab.isModuleUsed[(int)TileEntityWorkstation.Module.Fuel] = true;
+        lab.fuel = new[] { ItemStack.Empty };
+        lab.currentBurnTimeLeft = 600;
+        var bag = new ItemStackGrid { items = new[] { Stack(2,434), Stack(3,2), Stack(4,6), Stack(5,82),
+            Stack(6,772), Stack(7,93), Stack(8,43), ItemStack.Empty } };
+        bag.SetSlotLocks(new PackedBoolArray(8));
+        string Submit(Dictionary<int, long> allowed, bool preview = false)
+        {
+            var bins = new Dictionary<string, List<Survey.Source>>();
+            Survey.IncludeBackpack(bins, bag, new HashSet<string>(names));
+            var stations = new List<CraftStation> {
+                new CraftStation { Tile = bench, Name = "Bench", FreeSlots = 4, Accepts = r => r.craftingArea == "" },
+                new CraftStation { Tile = lab, Name = "Lab", FreeSlots = 4, Accepts = r => r == glue }
+            };
+            if (preview)
+            {
+                XUiC_WorkshopPlan.Edit(true, false, kit, 20, 1);
+                var row = CraftPlan.Preview(new CraftPlanner(stations, bins), new List<CraftRequest>{order}, tree).Single();
+                XUiC_WorkshopPlan.Edit(true, true, null, 0, 0);
+                Check(row.Warning == null && row.Tree.Single(i => i.Name == "Tape").Action.StartsWith("Later") &&
+                    row.Tree.Count(i => i.Action.StartsWith("First")) == 2, "Wrong stage labels");
+                return row.Warning;
+            }
+            return Survey.Dispatch(world, 42, order, stations, bins, 1, tree, 1, allowed);
+        }
+        void Tick()
+        {
+            history.Collect(new HashSet<TileEntityWorkstation>{bench, lab}, bag);
+            history.FinishIngredients((r, n, t, plan, allowed) => Submit(allowed));
+        }
+        void Complete(TileEntityWorkstation station, Recipe recipe, int count)
+        {
+            Check(station.queue.Last()?.Recipe == recipe && station.queue.Last().Multiplier == count,
+                "Wrong stage for " + names[recipe.itemValueType]);
+            station.queue = new RecipeQueueItem[4];
+            station.output[0] = Stack(recipe.itemValueType, count);
+        }
+        string error = Submit(null);
+        Check(error != null && error.Contains("Cotton") && error.Contains("Short 1") &&
+            bag[4].count == 772 && !history.Jobs.Any(), "Missing leaf spent resources or wrong message: " + error);
+        bag[6].count = 44;
+        Check(Submit(null, true) == null && bag[6].count == 44 && !history.Jobs.Any(), "Preview mutated stock");
+        Check(Submit(null) == null && bag[4].count == 724 && bag[5].count == 81 && bag[6].IsEmpty(),
+            "Parallel ingredient costs wrong");
+        Complete(lab, glue, 12);
+        Tick();
+        Check(bag[2].count == 18 && bag[3].count == 82 && bench.queue.Count(q => q?.Multiplier > 0) == 1,
+            "Advanced before cloth pickup");
+        Complete(bench, cloth, 44);
+        Tick();
+        Check(bag[2].IsEmpty() && bag[3].IsEmpty() && bag[0].count == 434, "Tape withdrawals wrong");
+        Complete(bench, tape, 18);
+        Tick();
+        Check(bag[0].count == 414 && bag[1].IsEmpty() && history.Jobs.Count == 4, "Kit costs or progress wrong");
+        Complete(bench, kit, 20);
+        Tick();
+        Tick();
+        Check(!history.AwaitingPickup && bag.items.Any(s => s.itemValue.type == 1 && s.count == 20),
+            "Final pickup failed");
+        bag[2] = Stack(4, 20);
+        bag[3] = Stack(5, 140);
+        Check(Submit(new Dictionary<int,long>()) != null && bag[2].count == 20 && bench.queue.Last() == null,
+            "Lost intermediate triggered replacement");
+        // Two missing branches share cloth. The first route for cloth has a missing raw input.
+        var cheaper = Product(5, "", Stack(9, 1));
+        var alternate = Product(5, "", Stack(8, 2));
+        var wrap = Product(3, "", Stack(5, 1));
+        var patch = Product(4, "", Stack(5, 2));
+        var bundle = Product(1, "", Stack(3, 1), Stack(4, 1));
+        tree = new IngredientTree(new List<Recipe>{bundle}, new[]{wrap, patch, cheaper, alternate}, r => r, r => null);
+        order.Options[0] = new RecipeOption(bundle, bundle, 1);
+        bag[2] = bag[3] = ItemStack.Empty;
+        bag[6] = Stack(8, 6);
+        Check(Submit(null) == null && bench.queue.Last()?.Recipe == alternate && bench.queue.Last().Multiplier == 3 &&
+            bench.queue.Count(q => q?.Multiplier > 0) == 1 && bag[6].IsEmpty(), "Shared dependency was not combined");
+        Console.WriteLine("Repair kits passed raw shortage, chemistry, parallel cloth, tape, assembly and pickup.");
     }
 
     static void Main()
@@ -550,6 +668,7 @@ class Jobs : ICraftSubmission
         XUiC_WorkshopPlan.ResetPlan(ref shutdown);
         Check(jobs.Count == 0, "Jobs crossed worlds");
         CheckBandageTree();
+        CheckRepairKits();
         Console.WriteLine("Craft plans passed selection, access, mixer split, independent cooking, undo and world reset.");
     }
 }

@@ -73,11 +73,18 @@ namespace Workshop
                 if (quote == null)
                 {
                     row.Tree = tree.Describe(option, planner);
-                    var steps = planner.Components(option, row.Tree, ref row.Warning);
+                    var steps = planner.Components(option, row.Tree, ref row.Warning, null, out var remaining);
                     if (steps != null)
                     {
+                        foreach (var part in row.Tree.Where(r => r.Step != null))
+                        {
+                            string when = remaining.ContainsKey(part.Step.Original.itemValueType) ? "Later" : "First";
+                            part.Action = $"{when}   /   Make {part.Need - part.Have:N0}";
+                        }
                         row.ActualCrafts = job.Count;
-                        row.Summary = $"Submit queues {steps.Count} ingredient jobs first, then {row.Name} after pickup.";
+                        row.Summary = remaining.Count > 0
+                            ? $"Submit starts {steps.Count} ingredient jobs. Later steps queue after pickup."
+                            : $"Submit queues {steps.Count} ingredient jobs first, then {row.Name} after pickup.";
                     }
                     continue;
                 }

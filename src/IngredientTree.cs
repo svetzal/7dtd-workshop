@@ -49,6 +49,7 @@ namespace Workshop
             var rows = new List<IngredientRow>();
             var path = new HashSet<int>();
             var stock = new Dictionary<(int, bool), long>();
+            int explored = 0;
             void Visit(Recipe original, Recipe prepared, long crafts, int depth)
             {
                 path.Add(original.itemValueType);
@@ -77,14 +78,15 @@ namespace Workshop
                     row.Action = original.materialBasedRecipe ? $"Smelt {missing:N0} units" : $"Short {missing:N0}";
                     if (original.materialBasedRecipe || !recipes.TryGetValue(type, out var choices) || choices.Count == 0) continue;
                     if (path.Contains(type)) { row.Action = "Recipe cycle"; continue; }
-                    if (depth >= 10 || rows.Count >= 200) { row.Action = "Preview limit"; continue; }
+                    if (depth >= 32 || explored >= 512) { row.Action = "Recipe search limit"; continue; }
 
                     // Prefer an unlocked route whose immediate ingredients are already available.
                     var options = choices.Select(r => (Original: r, Prepared: prepare(r), Error: restriction(r)))
                         .Where(o => o.Prepared?.count > 0 && o.Prepared.ingredients.Count > 0 &&
                             o.Prepared.ingredients.All(p => p.count > 0))
                         .Select(o => (o.Original, o.Prepared, o.Error, Crafts: 1 + (missing - 1) / o.Prepared.count));
-                    var best = options.OrderBy(o => o.Error != null)
+                    var ranked = options.OrderBy(o => o.Error != null)
+                        .ThenBy(o => planner.StationBlocker(o.Original) != null)
                         .ThenBy(o => o.Prepared.ingredients.Any(part =>
                         {
                             if (!stock.TryGetValue((part.itemValue.type, o.Original.materialBasedRecipe), out long left))
@@ -94,16 +96,57 @@ namespace Workshop
                         .ThenBy(o => Settings.Preference == RecipePreference.Fastest ?
                             o.Prepared.craftingTime * (double)o.Crafts :
                             o.Prepared.ingredients.Sum(p => (double)p.count) * o.Crafts)
-                        .FirstOrDefault();
-                    if (best.Original == null) continue;
-                    row.Blocked = best.Error != null;
-                    row.Action = best.Error ?? $"Make {missing:N0}";
-                    if (depth == 0 && !row.Blocked && best.Crafts <= short.MaxValue &&
-                        !best.Original.materialBasedRecipe && string.IsNullOrEmpty(best.Original.craftingArea) &&
-                        best.Prepared.craftingTime >= 0 && !best.Prepared.GetOutputItemClass().HasQuality)
-                        row.Step = new RecipeOption(best.Original, best.Prepared, (int)best.Crafts);
-                    Visit(best.Original, best.Prepared, best.Crafts, depth + 1);
-                    stock[key] += (best.Prepared.count - missing % best.Prepared.count) % best.Prepared.count;
+                        .ToList();
+                    // Try other routes if a preferred branch hits a locked recipe, cycle or missing input.
+                    // Each attempt sees the same stock. Keep the first explanation if none can run.
+                    int start = rows.Count;
+                    var initial = stock;
+                    List<IngredientRow> fallback = null;
+                    Dictionary<(int, bool), long> fallbackStock = null;
+                    foreach (var choice in ranked)
+                    {
+                        if (++explored > 512) { row.Action = "Recipe search limit"; break; }
+                        stock = new Dictionary<(int, bool), long>(initial);
+                        var error = choice.Error;
+                        if (choice.Crafts > short.MaxValue) error ??= "Reduce batch size";
+                        if (choice.Prepared.craftingTime < 0 || choice.Prepared.GetOutputItemClass().HasQuality)
+                            error ??= "Craft manually";
+                        error ??= planner.StationBlocker(choice.Original);
+                        row.Blocked = error != null;
+                        row.Action = error ?? $"Make {missing:N0}";
+                        row.Step = error == null ? new RecipeOption(choice.Original, choice.Prepared, (int)choice.Crafts) : null;
+                        Visit(choice.Original, choice.Prepared, choice.Crafts, depth + 1);
+                        stock[key] += (choice.Prepared.count - missing % choice.Prepared.count) % choice.Prepared.count;
+                        if (!row.Blocked && !rows.Skip(start).Any(child => child.Blocked))
+                        {
+                            // A ready alternative can still lack fuel or tray space.
+                            string unavailable = rows.Skip(start).Any(child => child.Step != null)
+                                ? null : planner.CheckStep(row.Step);
+                            if (unavailable == null)
+                            {
+                                fallback = null;
+                                break;
+                            }
+                            row.Blocked = true;
+                            row.Action = unavailable;
+                            row.Step = null;
+                        }
+                        if (fallback == null)
+                        {
+                            fallback = rows.GetRange(start - 1, rows.Count - start + 1);
+                            fallbackStock = stock;
+                        }
+                        rows.RemoveRange(start - 1, rows.Count - start + 1);
+                        row = new IngredientRow { Name = item.GetLocalizedItemName(), Icon = item.GetIconName(),
+                            Depth = depth, Have = have, Need = need, Blocked = true };
+                        rows.Add(row);
+                    }
+                    if (fallback != null)
+                    {
+                        rows.RemoveAt(start - 1);
+                        rows.AddRange(fallback);
+                        stock = fallbackStock;
+                    }
                 }
                 path.Remove(original.itemValueType);
             }

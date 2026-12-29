@@ -8,23 +8,27 @@ namespace Workshop
     internal static class Settings
     {
         const string Prefix = "Workshop.";
+        public static RecipePreference Preference { get; private set; }
         public static int Radius { get; private set; } = 15;
         public static Delivery Pickup { get; private set; } = Delivery.Local;
         public static Ingredients Sources { get; private set; } = Ingredients.StorageFirst;
 
         public static void Load() => Set(PlayerPrefs.GetInt(Prefix + "Radius", 15),
-            PlayerPrefs.GetInt(Prefix + "Delivery", 1), PlayerPrefs.GetInt(Prefix + "Ingredients", 0));
+            PlayerPrefs.GetInt(Prefix + "Delivery", 1), PlayerPrefs.GetInt(Prefix + "Ingredients", 0),
+            PlayerPrefs.GetInt(Prefix + "RecipePreference", 0));
 
-        internal static void Set(int radius, int delivery, int sources)
+        internal static void Set(int radius, int delivery, int sources, int preference = 0)
         {
+            Preference = preference >= 0 && preference <= 2 ? (RecipePreference)preference : RecipePreference.Selected;
             Radius = radius >= 5 && radius <= 30 && radius % 5 == 0 ? radius : 15;
             Pickup = delivery >= 0 && delivery <= 2 ? (Delivery)delivery : Delivery.Local;
             Sources = sources >= 0 && sources <= 2 ? (Ingredients)sources : Ingredients.StorageFirst;
         }
 
-        public static void Save(int radius, Delivery delivery, Ingredients sources)
+        public static void Save(int radius, Delivery delivery, Ingredients sources, RecipePreference preference)
         {
-            Set(radius, (int)delivery, (int)sources);
+            Set(radius, (int)delivery, (int)sources, (int)preference);
+            PlayerPrefs.SetInt(Prefix + "RecipePreference", (int)Preference);
             PlayerPrefs.SetInt(Prefix + "Radius", Radius);
             PlayerPrefs.SetInt(Prefix + "Delivery", (int)Pickup);
             PlayerPrefs.SetInt(Prefix + "Ingredients", (int)Sources);

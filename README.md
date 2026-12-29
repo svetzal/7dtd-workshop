@@ -30,6 +30,10 @@ Workshop saves these choices on this computer across worlds and restarts.
 - **Job ingredients** defaults to Storage first. Workshop uses unlocked backpack
   slots for any shortfall. Backpack first reverses that order. Storage only protects
   the whole backpack. The toolbelt is always excluded. Fuel and forge Auto use boxes.
+- **Recipe preference** defaults to As selected. Fewer inputs minimizes the total
+  number of direct ingredient units, including smelted units. It counts each unit
+  equally. Fastest minimizes the estimated finish time across the assigned stations,
+  including work already queued. Ties use the other measure, then the selected recipe.
 - **Finished items** defaults to At base. Each station delivers its finished batch
   to unlocked backpack slots when you are within the scan radius. With a pin, you
   must be inside the base radius. Remote also delivers while you are away from a
@@ -55,8 +59,19 @@ reloading new code ends tracking. Collect any remaining outputs manually.
 4. Click **Submit plan**. Check the result for each job. Queued jobs leave the plan.
    Fix shortages and click again to retry only the remaining jobs.
 
-The number counts crafts. A single craft can produce multiple items. Workshop
-rescans for each job and uses the ingredient priority in Settings. Submitted jobs can use unlocked ingredients and fuel below
+The number you enter counts crafts of the recipe you selected. Workshop compares
+unlocked recipes that produce the exact same quantity and tier in whole crafts.
+For example, two campfire paint batches yield 500 paint. A chemistry station
+can make that quantity in one batch. If you ask for just 250 paint, Workshop
+keeps the campfire recipe. Progress counts the actual crafts queued.
+
+The comparison uses one recipe per job. Workshop checks fuel separately and skips
+recipes that lack stock, tools, queue slots or output space. Craft shows the best
+two feasible choices when available. Each job reserves its inputs and station
+capacity for the preview. Submission checks live conditions again, so the winner
+can change. Workshop does not craft missing ingredients automatically.
+
+Workshop rescans for each job and uses the ingredient priority in Settings. Submitted jobs can use unlocked ingredients and fuel below
 the forge Auto reserve. Lock slots to protect them. Forge recipes spend the assigned forge's smelted units.
 Workshop loads coal then wood as needed and lights fuelled stations. Check fires after crafting.
 
@@ -242,3 +257,7 @@ transfers and rollback. The checks do not launch Unity or open a save.
     meat with no meat in storage. Check delivery with Workshop closed. Repeat with
     a full pack and make room to check the retry. Pin the base, leave its radius
     and compare At base and Remote. Check the saved options after restarting.
+11. With a cooking pot at a campfire and a chemistry station nearby, add two
+    campfire paint crafts. Compare As selected and Fewer inputs. Queue work at
+    the chemistry station and check the Fastest estimate. Verify that the tray
+    or backpack receives exactly 500 paint.

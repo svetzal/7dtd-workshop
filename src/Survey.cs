@@ -37,7 +37,12 @@ namespace Workshop
 
         public static (List<CraftRow> Jobs, ForgeBoard Forges, int Skipped) Read(World world, EntityPlayerLocal player, int reservePercent, bool includeCraftPlan)
         {
-            var requested = includeCraftPlan ? XUiC_WorkshopPlan.Jobs.Select(job => job.Recipe).Distinct().ToList() : null;
+            var requests = includeCraftPlan ? XUiC_WorkshopPlan.Jobs
+                .Select(job => CraftRequest.Read(job.Recipe, player, job.Count, job.Tier)).ToList() : new List<CraftRequest>();
+            var options = requests.SelectMany(r => r.Options).ToList();
+            var requested = options.Select(o => o.Original).Distinct().ToList();
+            var names = CraftRequest.IngredientsFor(options);
+            var bins = new Dictionary<string, List<Source>>();
             int skipped = 0;
             var forges = new List<Forge>();
             var stations = new List<CraftStation>();
@@ -60,7 +65,7 @@ namespace Workshop
                                 .Where(j => j?.Recipe != null && j.Multiplier > 0);
                             forges.Add(ReadForge(station, QueueSeconds(queue), MeltSeconds(station)));
                         }
-                        if (requested == null || requested.Count == 0 || !station.IsPlayerPlaced ||
+                        if (requested.Count == 0 || !station.IsPlayerPlaced ||
                             (station.isModuleUsed[(int)TileEntityWorkstation.Module.Fuel] && station.IsBesideWater))
                             continue;
                         var matches = XUiM_Recipes.FilterRecipesByWorkstation(
@@ -73,6 +78,7 @@ namespace Workshop
                     {
                         var grid = box.GetFeature<TEFeatureStorage>()?.ItemGrid;
                         if (grid == null) continue;
+                        if (requested.Count > 0) AddSupplies(bins, CraftSupplies(box, grid, names));
                         foreach (var source in Supplies(box, grid, reservePercent))
                         {
                             string item = grid[source.Index].itemValue.ItemClass.GetItemName();
@@ -91,7 +97,9 @@ namespace Workshop
             }
             int wood = ItemClass.GetFuelValue(ItemClass.GetItem("resourceWood", false));
             int coal = ItemClass.GetFuelValue(ItemClass.GetItem("resourceCoal", false));
-            return (includeCraftPlan ? CraftPlan.Preview(stations, player) : null,
+            if (names.Count > 0 && player.bag?.ItemGrid is ItemStackGrid backpack)
+                IncludeBackpack(bins, backpack, names);
+            return (includeCraftPlan ? CraftPlan.Preview(new CraftPlanner(stations, bins), requests) : null,
                 SmallBatches.Preview(forges, stock, wood, coal, availableWood, availableCoal), skipped);
         }
 

@@ -11,12 +11,13 @@ namespace Workshop
         public double Seconds;
         public int FreeSlots;
         public Func<Recipe, bool> Accepts;
+        public CraftStation Copy() => (CraftStation)MemberwiseClone();
     }
 
     internal sealed class CraftRow
     {
-        public string Name, Icon, Warning;
-        public int Count;
+        public string Name, Icon, Warning, Summary, Comparison;
+        public int Count, ActualCrafts;
         public readonly List<(string Icon, string Name, long Total)> Ingredients =
             new List<(string, string, long)>();
         public readonly List<(string Name, int Count)> Assignments = new List<(string, int)>();
@@ -53,48 +54,34 @@ namespace Workshop
             return result;
         }
 
-        public static List<CraftRow> Preview(List<CraftStation> stations, EntityPlayerLocal player)
+        public static List<CraftRow> Preview(CraftPlanner planner, List<CraftRequest> requests)
         {
             var rows = new List<CraftRow>();
-            var spent = new Dictionary<(CraftStation, int), int>();
-            foreach (var job in XUiC_WorkshopPlan.Jobs)
+            for (int i = 0; i < requests.Count; i++)
             {
-                var recipe = job.Recipe;
-                var product = recipe.GetOutputItemClass();
+                var job = XUiC_WorkshopPlan.Jobs[i];
+                var product = job.Recipe.GetOutputItemClass();
                 var row = new CraftRow {
                     Name = product.GetLocalizedItemName() + (product.HasQuality ? $"  T{job.Tier}" : ""),
                     Icon = product.GetIconName(), Count = job.Count
                 };
                 rows.Add(row);
-                if (!recipe.IsUnlocked(player)) { row.Warning = "Recipe locked"; continue; }
-                var prepared = Survey.Prepare(recipe, player, job.Tier);
-                if (prepared == null) { row.Warning = "Check recipe costs"; continue; }
-                foreach (var ingredient in prepared.ingredients)
+                var quote = planner.Choose(requests[i], out row.Warning);
+                var option = quote?.Option ?? requests[i].Options.FirstOrDefault();
+                if (option == null) continue;
+                foreach (var ingredient in option.Prepared.ingredients)
                 {
                     var item = ingredient.itemValue.ItemClass;
-                    row.Ingredients.Add((item.GetIconName(), item.GetLocalizedItemName(), (long)ingredient.count * job.Count));
+                    row.Ingredients.Add((item.GetIconName(), item.GetLocalizedItemName(), (long)ingredient.count * option.Crafts));
                 }
-                int Limit(CraftStation s)
-                {
-                    int room = Survey.OutputCapacity(s.Tile, prepared, prepared.count);
-                    if (!recipe.materialBasedRecipe) return room;
-                    return Math.Min(room, Survey.SmeltedCapacity(s.Tile, prepared, type =>
-                        spent.TryGetValue((s, type), out var used) ? used : 0));
-                }
-                var split = Split(stations, recipe, job.Count, prepared.craftingTime, Limit);
-                if (split.Count == 0) row.Warning = recipe.materialBasedRecipe
-                    ? "Check smelted units, tools and forge space" : "Check station, tools and queue space";
-                foreach (var part in split)
-                {
+                if (quote == null) continue;
+                row.ActualCrafts = option.Crafts;
+                row.Summary = option.Crafts != job.Count
+                    ? $"{job.Count:N0} requested  /  {option.Crafts:N0} crafts for {(long)option.Crafts * option.Prepared.count:N0} items"
+                    : $"{(long)option.Crafts * option.Prepared.count:N0} items  /  {quote.Summary}";
+                row.Comparison = quote.Comparison;
+                foreach (var part in quote.Parts)
                     row.Assignments.Add((part.Key.Name, part.Value));
-                    if (!recipe.materialBasedRecipe) continue;
-                    foreach (var item in prepared.ingredients)
-                    {
-                        var key = (part.Key, item.itemValue.type);
-                        spent.TryGetValue(key, out int previous);
-                        spent[key] = previous + item.count * part.Value;
-                    }
-                }
             }
             return rows;
         }

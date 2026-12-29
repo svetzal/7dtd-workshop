@@ -27,6 +27,74 @@ class Jobs : ICraftSubmission
         return recipe;
     }
 
+    static void CheckRecipeChoices()
+    {
+        ItemStack Stack(int type, int count) => new ItemStack(new ItemValue(0, false) { type = type }, count);
+        Recipe Route(int yield, float seconds)
+        {
+            var recipe = Make(seconds);
+            recipe.itemValueType = 3;
+            recipe.count = yield;
+            recipe.ingredients = new List<ItemStack> { Stack(2, 2) };
+            return recipe;
+        }
+        var small = Route(1, 3);
+        var large = Route(2, 4);
+        CraftRequest Request(int count)
+        {
+            var request = new CraftRequest { Options = { new RecipeOption(small, small, count) } };
+            request.AddAlternative(large, large);
+            return request;
+        }
+        CraftStation Station(string name, Recipe recipe, double wait)
+        {
+            var tile = (TileEntityWorkstation)FormatterServices.GetUninitializedObject(typeof(TileEntityWorkstation));
+            tile.isModuleUsed = new bool[(int)TileEntityWorkstation.Module.Count];
+            tile.output = new[] { ItemStack.Empty };
+            tile.queue = new RecipeQueueItem[4];
+            tile.bDisableModifiedCheck = true;
+            tile.isBurning = true;
+            return new CraftStation { Name = name, Tile = tile, Seconds = wait, FreeSlots = 4, Accepts = r => r == recipe };
+        }
+        var pack = new ItemStackGrid { items = new[] { Stack(2, 6) } };
+        pack.SetSlotLocks(new PackedBoolArray(1));
+        var bins = new Dictionary<string, List<Survey.Source>>();
+        var order = Request(2);
+        Survey.IncludeBackpack(bins, pack, CraftRequest.IngredientsFor(order.Options));
+        var a = Station("Campfire", small, 0);
+        var b = Station("Chemistry station", large, 12);
+        List<CraftStation> Both() => new List<CraftStation> { a.Copy(), b.Copy() };
+        CraftQuote Best(int count) => new CraftPlanner(Both(), bins).Choose(Request(count), out _);
+        Settings.Set(15, 1, 0, (int)RecipePreference.FewestIngredients);
+        var cheap = Best(2);
+        Check(cheap.Option.Original == large && cheap.Option.Crafts == 1 && cheap.Finish == 16 &&
+            cheap.Option.Units == 2 && cheap.Comparison.Contains("4 inputs"), "Did not compare equal yields");
+        Check(Best(1).Option.Original == small, "Alternative overproduced");
+        Settings.Set(15, 1, 0, (int)RecipePreference.Fastest);
+        Check(Best(2).Option.Original == small && Best(2).Finish == 6, "Ignored work ahead");
+        b.Seconds = 0;
+        Check(Best(2).Option.Original == large, "Ignored higher yield on idle station");
+        b.Tile.output[0] = Stack(3, 9);
+        Check(Best(2).Option.Original == small, "Selected a station without output room");
+        b.Tile.output[0] = ItemStack.Empty;
+        b.Seconds = 12;
+        var planner = new CraftPlanner(Both(), bins);
+        Check(planner.Choose(order, out _).Option.Original == small &&
+            planner.Choose(order, out _).Option.Original == large &&
+            planner.Choose(order, out string missing) == null && missing.Contains("Short"),
+            "Did not reserve only the winning recipe's inputs across jobs");
+        Check(pack[0].count == 6 && a.Tile.Queue.All(q => q == null) && b.Tile.Queue.All(q => q == null),
+            "Preview changed inventory or queued work");
+        pack[0].count = 2;
+        var world = (World)FormatterServices.GetUninitializedObject(typeof(World));
+        Check(Survey.Dispatch(world, 42, order, Both(), bins, 1) == null && pack[0].IsEmpty() &&
+            a.Tile.Queue.All(q => q == null) && b.Tile.Queue.Last().Recipe == large &&
+            b.Tile.Queue.Last().Multiplier == 1 && CraftHistory.For(world).Jobs.Single().Total == 1,
+            "Submission did not switch to the affordable recipe and track its actual craft count");
+        Settings.Set(15, 1, 0);
+        Console.WriteLine("Recipe choice passed queue time, equal output, stock, station capacity and dispatch.");
+    }
+
     static void Main()
     {
         var world = (World)FormatterServices.GetUninitializedObject(typeof(World));
@@ -142,7 +210,9 @@ class Jobs : ICraftSubmission
         List<CraftStation> Available() => new List<CraftStation> {
             new CraftStation { Tile = tile, Name = "Mixer", FreeSlots = 3, Accepts = r => r == mix }
         };
-        Check(Survey.Dispatch(world, 42, mix, mix, 3, Available(), bins, 1).Contains("Short") &&
+        CraftRequest Order(Recipe selected, int count) =>
+            new CraftRequest { Options = { new RecipeOption(selected, selected, count) } };
+        Check(Survey.Dispatch(world, 42, Order(mix, 3), Available(), bins, 1).Contains("Short") &&
             grid[0].count == 3 && grid[2].count == 2 && tile.queue[2].Multiplier == 0,
             "Short job spent inventory or entered the queue");
         var pack = new ItemStackGrid { items = new[] {
@@ -191,10 +261,10 @@ class Jobs : ICraftSubmission
         mix.materialBasedRecipe = true;
         Check(Survey.SmeltedCapacity(tile, mix) == 2 && Survey.SmeltedCapacity(tile, mix, type => 2) == 1,
             "Earlier planned crafts must reduce available smelted units");
-        Check(Survey.Dispatch(world, 42, mix, mix, 2, Available(), bins, 1) == null &&
+        Check(Survey.Dispatch(world, 42, Order(mix, 2), Available(), bins, 1) == null &&
             tile.queue[2].Multiplier == 2 && tile.input[0].count == 1 && grid[1].count == 25,
             "Smelted job did not debit the station");
-        Check(Survey.Dispatch(world, 42, mix, mix, 1, Available(), bins, 1) != null &&
+        Check(Survey.Dispatch(world, 42, Order(mix, 1), Available(), bins, 1) != null &&
             tile.input[0].count == 1, "Spent smelted units twice");
         var history = CraftHistory.For(world);
         Check(history.Jobs.Single().Total == 2 && history.NextPlan == 2 &&
@@ -305,7 +375,7 @@ class Jobs : ICraftSubmission
         first.fuel = new[] { ItemStack.Empty };
         first.currentBurnTimeLeft = 600;
         var kitchen = (World)FormatterServices.GetUninitializedObject(typeof(World));
-        Check(Survey.Dispatch(kitchen, 42, meat, meat, 1,
+        Check(Survey.Dispatch(kitchen, 42, Order(meat, 1),
             new List<CraftStation> { mixers[0] }, cooking, 1) == null &&
             first.Queue.Last().Recipe == meat && pack[0].IsEmpty(), "Backpack-only charred meat submission failed");
         first.queue = new RecipeQueueItem[4];
@@ -318,6 +388,7 @@ class Jobs : ICraftSubmission
         orders.Collect(local, pack);
         Check(pack[0].itemValue.type == 3 && pack[0].count == 1 && first.output[0].IsEmpty(),
             "Charred meat did not return to the empty backpack slot");
+        CheckRecipeChoices();
         Console.WriteLine("Backpack sources, priority, locks, delivery modes, overflow and repeated pickup passed.");
         Check(XUiC_WorkshopPlan.SetQuantity(1, "32767") && XUiC_WorkshopPlan.SetQuantity(1, "125"),
             "Bulk count entry failed");

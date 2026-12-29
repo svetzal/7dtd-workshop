@@ -175,6 +175,24 @@ namespace Workshop
 
             public ForgeTransfer(Dictionary<string, List<Source>> bins) => this.bins = bins;
 
+            public ForgeTransfer Copy()
+            {
+                var trial = new ForgeTransfer(bins);
+                foreach (var entry in taken) trial.taken.Add(entry.Key, entry.Value);
+                foreach (var entry in deposits) trial.deposits.Add(entry.Key, entry.Value);
+                return trial;
+            }
+
+            public double PlannedFuel(ItemStack[] fuel)
+            {
+                double seconds = 0;
+                foreach (var entry in deposits)
+                    if (entry.Key.Slots == fuel)
+                        seconds += (entry.Value.count - (fuel[entry.Key.Index]?.count ?? 0)) *
+                            (double)ItemClass.GetFuelValue(entry.Value.itemValue);
+                return seconds;
+            }
+
             public bool Take(ItemStack ingredient, int crafts)
             {
                 int need = checked(ingredient.count * crafts);

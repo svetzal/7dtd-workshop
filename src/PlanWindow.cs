@@ -171,7 +171,7 @@ namespace Workshop
                     if (i == selected) Fill(new Rect(3, y, 4, 60), Gold);
                     Icon(new Rect(11, y + 5, 50, 50), job.Icon);
                     Text(new Rect(68, y + 2, 254, 29), job.Name, 18, Color.white, TextAnchor.MiddleLeft, true);
-                    Text(new Rect(68, y + 29, 250, 25), $"{job.Count:N0} crafts    /    " +
+                    Text(new Rect(68, y + 29, 250, 25), $"{(job.ActualCrafts > 0 ? job.ActualCrafts : job.Count):N0} crafts    /    " +
                         (job.Warning == null ? $"{job.Assignments.Count} stations" : "Check job"), 15, job.Warning == null ? Gold : Warn);
                     if (GUI.Button(rect, GUIContent.none, GUIStyle.none)) SelectJob(i);
                 }
@@ -184,6 +184,8 @@ namespace Workshop
                 if (results.Count > 1 && Button(new Rect(754, 523, 175, 36), $"Result {resultIndex + 1}/{results.Count}  >"))
                     resultIndex = (resultIndex + 1) % results.Count;
             }
+            else if (jobs.Count > 0 && jobs[selected].Comparison != null)
+                Text(new Rect(16, 518, 910, 48), jobs[selected].Comparison, 15, Gold);
             else Text(new Rect(16, 518, 910, 48), "Add jobs with the recipe hammer. Right-click it to undo the last job. Submit checks stock and fuel.", 16);
         }
 
@@ -234,13 +236,13 @@ namespace Workshop
                 if (i < row.Assignments.Count)
                 {
                     var part = row.Assignments[i];
-                    Fill(new Rect(620, y + 33, 315f * part.Count / row.Count, 4), Gold);
+                    Fill(new Rect(620, y + 33, 315f * part.Count / row.ActualCrafts, 4), Gold);
                     Text(new Rect(626, y, 241, 33), part.Name, 15);
                     Text(new Rect(864, y, 67, 33), part.Count.ToString("N0"), 16, Gold, TextAnchor.MiddleRight, true);
                 }
             }
             int pages = Math.Max(1, (Math.Max(row.Ingredients.Count, row.Assignments.Count) + 5) / 6);
-            Text(new Rect(349, 466, 421, 42), row.Warning ?? $"{row.Count:N0} crafts   /   {row.Assignments.Count} stations", 16, row.Warning == null ? Gold : Warn);
+            Text(new Rect(349, 466, 421, 42), row.Warning ?? row.Summary, 15, row.Warning == null ? Gold : Warn);
             if (pages > 1 && Button(new Rect(771, 467, 157, 39), $"More {detailPage + 1}/{pages}  >"))
                 detailPage = (detailPage + 1) % pages;
         }

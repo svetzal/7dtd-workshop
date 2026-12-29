@@ -7,7 +7,7 @@ namespace Workshop
     internal static partial class Survey
     {
         // Reserve tray space for pending outputs before admitting another multiplier.
-        internal static int OutputCapacity(TileEntityWorkstation station, Recipe recipe, int yieldCount)
+        internal static int OutputCapacity(TileEntityWorkstation station, Recipe recipe, int yieldCount, List<RecipeQueueItem> planned = null)
         {
             if (station.Output == null || yieldCount <= 0) return 0;
             int empty = 0;
@@ -20,7 +20,9 @@ namespace Workshop
                 room.TryGetValue(item.type, out long left);
                 room[item.type] = left + Math.Max(0, item.ItemClass.MaxCount - stack.count);
             }
-            foreach (var entry in station.Queue ?? Array.Empty<RecipeQueueItem>())
+            IEnumerable<RecipeQueueItem> queue = station.Queue ?? Array.Empty<RecipeQueueItem>();
+            if (planned != null) queue = queue.Concat(planned);
+            foreach (var entry in queue)
             {
                 if (entry?.Recipe == null || entry.Multiplier <= 0) continue;
                 int type = entry.Recipe.itemValueType;
@@ -101,18 +103,12 @@ namespace Workshop
             if (!ConnectionManager.Instance.IsSinglePlayer || player == null || player.IsDead() ||
                 GameManager.Instance.IsPaused() || LocalPlayerUI.AnyCursorWindowOpen()) return "Unavailable";
             if (!WorkshopBase.Ready(world)) return "Base chunks loading";
-            if (!original.IsUnlocked(player)) return "Recipe locked";
-            if (original.IsScrap || original.isQuest || original.isChallenge || original.wildcardCampfireCategory ||
-                original.wildcardForgeCategory || original.ingredients.Any(i => i.itemValue.HasQuality))
-                return "Requires manual crafting";
-            if (original.GetOutputItemClass().HasQuality && (tier < 1 || tier > original.GetCraftingTier(player)))
-                return "Tier unavailable";
-            var recipe = Prepare(original, player, tier);
-            if (recipe == null || recipe.ingredients.Count == 0 || recipe.count <= 0 || recipe.craftingTime < 0)
-                return "Check recipe costs";
+            var request = CraftRequest.Read(original, player, count, tier);
+            if (request.Error != null) return request.Error;
+            var candidates = request.Options.Select(o => o.Original).ToList();
             var stations = new List<CraftStation>();
             var bins = new Dictionary<string, List<Source>>();
-            var names = new HashSet<string>(recipe.ingredients.Select(i => i.itemValue.ItemClass.GetItemName()));
+            var names = CraftRequest.IngredientsFor(request.Options);
             foreach (var tile in InOrder(world, player))
             {
                 if (tile.IsUserAccessing()) continue;
@@ -120,7 +116,7 @@ namespace Workshop
                 {
                     if (station.isModuleUsed[(int)TileEntityWorkstation.Module.Fuel] && station.IsBesideWater) continue;
                     var matches = XUiM_Recipes.FilterRecipesByWorkstation(station.blockValue.Block.GetBlockName(),
-                        new[] { original });
+                        candidates);
                     if (matches.Count > 0)
                         stations.Add(Candidate(station, matches, station.Tools ?? Array.Empty<ItemStack>()));
                 }
@@ -131,9 +127,9 @@ namespace Workshop
                     AddSupplies(bins, CraftSupplies(box, grid, names));
                 }
             }
-            if (!original.materialBasedRecipe && player.bag?.ItemGrid is ItemStackGrid backpack)
+            if (names.Count > 0 && player.bag?.ItemGrid is ItemStackGrid backpack)
                 IncludeBackpack(bins, backpack, names);
-            return Dispatch(world, player.entityId, original, recipe, count, stations, bins, plan);
+            return Dispatch(world, player.entityId, request, stations, bins, plan);
         }
 
         internal static void IncludeBackpack(Dictionary<string, List<Source>> bins, ItemStackGrid backpack,
@@ -157,28 +153,36 @@ namespace Workshop
             }
         }
 
-        internal static string Dispatch(World world, int owner, Recipe original, Recipe recipe, int count,
+        internal static bool ReserveFuel(CraftStation part, ForgeTransfer transfer)
+        {
+            var station = part.Tile;
+            if (!station.isModuleUsed[(int)TileEntityWorkstation.Module.Fuel]) return true;
+            double need = Math.Max(part.Seconds, MeltSeconds(station)) - station.BurnTotalTimeLeft
+                - transfer.PlannedFuel(station.Fuel);
+            foreach (var name in new[] { "resourceCoal", "resourceWood" })
+            {
+                if (need <= 0) break;
+                int seconds = ItemClass.GetFuelValue(ItemClass.GetItem(name, false));
+                int requested = LoadOrder.FuelItems(need, seconds, int.MaxValue);
+                need -= transfer.Move(name, requested, station.Fuel) * seconds;
+            }
+            return need <= 0;
+        }
+
+        internal static string Dispatch(World world, int owner, CraftRequest request,
             List<CraftStation> stations, Dictionary<string, List<Source>> bins, int plan)
         {
-            int Capacity(CraftStation s)
-            {
-                int room = OutputCapacity(s.Tile, recipe, recipe.count);
-                return original.materialBasedRecipe ? Math.Min(room, SmeltedCapacity(s.Tile, recipe)) : room;
-            }
-            var parts = CraftPlan.Split(stations, original, count, recipe.craftingTime, Capacity);
-            if (parts.Count == 0) return "Check station, tools, queue, output or smelted units";
-            var transfer = new ForgeTransfer(bins);
-            if (!original.materialBasedRecipe)
-                foreach (var item in recipe.ingredients)
-                    if (!transfer.Take(item, count)) return "Short of " + item.itemValue.ItemClass.GetLocalizedItemName();
-
+            var quote = new CraftPlanner(stations, bins).Choose(request, out string reason);
+            if (quote == null) return reason;
+            var parts = quote.Parts;
+            var recipe = quote.Option.Prepared;
             var changes = new List<(Action, Action)>();
             var lit = new List<TileEntityWorkstation>();
             foreach (var part in parts)
             {
                 var station = part.Key.Tile;
                 if (station.IsUserAccessing()) return "Station in use";
-                if (original.materialBasedRecipe)
+                if (quote.Option.Original.materialBasedRecipe)
                 {
                     foreach (var group in recipe.ingredients.GroupBy(i => i.itemValue.type))
                     {
@@ -190,18 +194,6 @@ namespace Workshop
                     }
                 }
                 bool burns = station.isModuleUsed[(int)TileEntityWorkstation.Module.Fuel];
-                if (burns)
-                {
-                    double need = Math.Max(part.Key.Seconds, MeltSeconds(station)) - station.BurnTotalTimeLeft;
-                    foreach (var name in new[] { "resourceCoal", "resourceWood" })
-                    {
-                        if (need <= 0) break;
-                        int seconds = ItemClass.GetFuelValue(ItemClass.GetItem(name, false));
-                        int requested = LoadOrder.FuelItems(need, seconds, int.MaxValue);
-                        need -= transfer.Move(name, requested, station.Fuel) * seconds;
-                    }
-                    if (need > 0) return "Check fuel supply and fuel slots";
-                }
                 var beforeQueue = station.Queue;
                 var next = Append(beforeQueue, recipe, part.Value, owner);
                 if (!station.IsBurning && (burns || !beforeQueue.Any(q => q?.Multiplier > 0)))
@@ -216,7 +208,7 @@ namespace Workshop
                     lit.Add(station);
                 }
             }
-            var writes = transfer.StorageChanges();
+            var writes = quote.Transfer.StorageChanges();
             writes.AddRange(changes);
             var history = CraftHistory.For(world);
             var job = new SubmittedJob(plan, recipe, parts);

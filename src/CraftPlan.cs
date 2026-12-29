@@ -26,6 +26,17 @@ namespace Workshop
 
     internal static class CraftPlan
     {
+        public static bool RemoveProposal(int index, int displayedCount)
+        {
+            // The installed loader exposes the pending list as IReadOnlyList. Keep the
+            // edit in the reloadable view and refuse stale or immutable snapshots.
+            if (!(XUiC_WorkshopPlan.Jobs is IList<(Recipe Recipe, int Count, int Tier)> pending) ||
+                pending.IsReadOnly || pending.Count != displayedCount || index < 0 || index >= pending.Count)
+                return false;
+            pending.RemoveAt(index);
+            return true;
+        }
+
         // One proposed entry costs one queue slot, regardless of its multiplier.
         public static Dictionary<CraftStation, int> Split(List<CraftStation> stations, Recipe recipe,
             int count, double seconds, Func<CraftStation, int> capacity)

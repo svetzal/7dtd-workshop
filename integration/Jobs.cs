@@ -732,15 +732,24 @@ class Jobs : ICraftSubmission
             Check(!XUiC_WorkshopPlan.SetQuantity(1, value) && jobs[1].Count == 125, "Invalid quantity changed job");
         Check(jobs[0].Count == 6 && jobs[1].Tier == 1 && jobs[1].Recipe == dinner,
             "Editing an order changed another job, recipe or tier");
+        XUiC_WorkshopPlan.Edit(true, false, dinner, 2, 1);
+        Check(!CraftPlan.RemoveProposal(1, 2) && !CraftPlan.RemoveProposal(-1, 3) &&
+            !CraftPlan.RemoveProposal(3, 3) && jobs.Count == 3, "Stale removal changed the plan");
+        Check(CraftPlan.RemoveProposal(1, 3) && jobs.Count == 2 && jobs[0].Recipe == mix &&
+            jobs[1].Recipe == dinner && jobs[1].Count == 2 && jobs[1].Tier == 1, "Removed wrong duplicate");
         var target = new Jobs();
         var results = XUiC_WorkshopPlan.SubmitPlan(target);
         Check(results.Count == 2 && results[0].Contains("Out of cement") && results[1].Contains("Queued"),
             "Blocked job prevented next job");
         XUiC_WorkshopPlan.SubmitPlan(target);
-        Check(jobs.Count == 1 && jobs[0].Recipe == mix && target.successful == 1 && target.submitted == 125, "Duplicate dispatch on retry");
+        Check(jobs.Count == 1 && jobs[0].Recipe == mix && target.successful == 1 && target.submitted == 2, "Duplicate dispatch on retry");
         XUiC_WorkshopPlan.Edit(true, false, dinner, 3, 1);
         XUiC_WorkshopPlan.Edit(true, true, null, 0, 0);
         Check(jobs.Count == 1 && jobs[0].Recipe == mix, "Undo removed wrong job");
+        Check(CraftPlan.RemoveProposal(0, 1) && jobs.Count == 0 && XUiC_WorkshopPlan.SubmitPlan(target).Count == 0 &&
+            target.successful == 1, "Removing the last blocked proposal changed submitted work");
+        XUiC_WorkshopPlan.Edit(true, false, dinner, 3, 1);
+        Console.WriteLine("Removing duplicate and blocked proposals, stale requests and empty plan passed.");
         var shutdown = new ModEvents.SWorldShuttingDownData();
         XUiC_WorkshopPlan.ResetPlan(ref shutdown);
         Check(jobs.Count == 0, "Jobs crossed worlds");

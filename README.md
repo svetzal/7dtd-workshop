@@ -56,6 +56,8 @@ reloading new code ends tracking. Collect any remaining outputs manually.
    station split. The [Forged Iron example](docs/ui/crafting-forged-iron.png) shows
    the game counter stuck at one. Workshop can use smelted units in nearby forges.
    Press **Option+Down** to recalculate as station queues change.
+   Click **×** on any planned job to remove it. Workshop recalculates the
+   remaining jobs. Orders already in Progress keep running.
 4. Click **Submit plan**. Check the result for each job. Queued jobs leave the plan.
    Fix shortages and click again to retry only the remaining jobs.
 

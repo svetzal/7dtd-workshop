@@ -150,6 +150,23 @@ namespace Workshop
             results = null;
         }
 
+        void RemoveProposal(int index)
+        {
+            if (!CraftPlan.RemoveProposal(index, jobs.Count)) return;
+            jobs.RemoveAt(index);
+            results = null;
+            resultIndex = 0;
+            Changed = true;
+            if (index < selected) selected--;
+            else if (index == selected)
+            {
+                Typing = InvalidQuantity = false;
+                GUI.FocusControl(null);
+                if (jobs.Count == 0) selected = -1;
+                else SelectJob(Math.Min(index, jobs.Count - 1));
+            }
+        }
+
         void DrawJobs(int offset, int rows)
         {
             Fill(new Rect(2, 96, 330, 418), Slate);
@@ -164,6 +181,8 @@ namespace Workshop
             }
             else
             {
+                // The loader clamps the page on the update after the last row is removed.
+                if (offset >= jobs.Count) return;
                 if (selected < offset || selected >= offset + rows || selected >= jobs.Count) SelectJob(offset);
                 for (int i = offset; i < Math.Min(offset + rows, jobs.Count); i++)
                 {
@@ -171,13 +190,22 @@ namespace Workshop
                     int y = 138 + (i - offset) * 62;
                     var rect = new Rect(3, y, 328, 60);
                     Fill(rect, i == selected ? Selected : rect.Contains(Event.current.mousePosition) ? Cell : Ink);
-                    if (job.Warning != null) Fill(new Rect(65, y + 30, 262, 27), Blocked);
+                    if (job.Warning != null) Fill(new Rect(65, y + 30, 219, 27), Blocked);
                     if (i == selected || job.Warning != null) Fill(new Rect(3, y, 4, 60), job.Warning == null ? Gold : Red);
                     Icon(new Rect(11, y + 5, 50, 50), job.Icon);
-                    Text(new Rect(68, y + 2, 254, 29), job.Name, 18, Color.white, TextAnchor.MiddleLeft, true);
-                    Text(new Rect(68, y + 29, 250, 25), $"{(job.ActualCrafts > 0 ? job.ActualCrafts : job.Count):N0} crafts    /    " +
-                        (job.Warning != null ? "Blocked" : job.Tree != null ? "Ingredients first" : $"{job.Assignments.Count} stations"), 15, job.Warning == null ? Gold : Color.white);
-                    if (GUI.Button(rect, GUIContent.none, GUIStyle.none)) SelectJob(i);
+                    Text(new Rect(68, y + 2, 216, 29), job.Name, 17, Color.white, TextAnchor.MiddleLeft, true);
+                    Text(new Rect(68, y + 29, 216, 25), $"{(job.ActualCrafts > 0 ? job.ActualCrafts : job.Count):N0} crafts    /    " +
+                        (job.Warning != null ? "Blocked" : job.Tree != null ? "Ingredients first" : $"{job.Assignments.Count} stations"), 14, job.Warning == null ? Gold : Color.white);
+                    var remove = new Rect(289, y + 11, 37, 38);
+                    bool hover = remove.Contains(Event.current.mousePosition);
+                    Fill(remove, hover ? Blocked : Ink);
+                    Text(remove, "×", 24, hover ? Color.white : Gold, TextAnchor.MiddleCenter, true);
+                    if (GUI.Button(remove, GUIContent.none, GUIStyle.none))
+                    {
+                        RemoveProposal(i);
+                        return;
+                    }
+                    if (GUI.Button(new Rect(3, y, 282, 60), GUIContent.none, GUIStyle.none)) SelectJob(i);
                 }
                 DrawJob(jobs[selected]);
             }
@@ -192,7 +220,7 @@ namespace Workshop
             }
             else if (jobs.Count > 0 && jobs[selected].Comparison != null)
                 Text(new Rect(16, 518, 910, 48), jobs[selected].Comparison, 15, Gold);
-            else Text(new Rect(16, 518, 910, 48), "Add jobs with the recipe hammer. Right-click it to undo the last job. Submit checks stock and fuel.", 16);
+            else Text(new Rect(16, 518, 910, 48), "Add jobs with the recipe hammer. Click × to remove a planned job. Submit checks stock and fuel.", 16);
         }
 
         void DrawJob(CraftRow row)

@@ -30,7 +30,6 @@ namespace Workshop
         readonly ForgeRun run = new ForgeRun();
         bool open;
         bool stale, submit;
-        int? craftReserveIndex;
         int tab, offset;
         const int Rows = 18;
 
@@ -70,7 +69,6 @@ namespace Workshop
             }
             if (blocked || (toggle && open))
             {
-                craftReserveIndex = null;
                 open = false;
                 return;
             }
@@ -82,8 +80,7 @@ namespace Workshop
                 try
                 {
                     var results = dispatch
-                        ? XUiC_WorkshopPlan.SubmitPlan((ICraftSubmission)view.Current,
-                            ForgeRun.Reserves[craftReserveIndex ?? run.ReserveIndex])
+                        ? XUiC_WorkshopPlan.SubmitPlan((ICraftSubmission)view.Current)
                         : null;
                     bool changed = view.Refresh(Payload, reserve);
                     if (results != null && view.Current is ICraftSubmission updated) updated.ShowResults(results);
@@ -123,10 +120,6 @@ namespace Workshop
             {
                 GUI.enabled = enabled && captured != null && !stale && XUiC_WorkshopPlan.Jobs.Count > 0;
                 var style = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(19 * scale), fontStyle = FontStyle.Bold };
-                int index = craftReserveIndex ?? run.ReserveIndex;
-                if (GUI.Button(new Rect(Screen.width / 2f + 20 * scale, Screen.height / 2f - 258 * scale,
-                    225 * scale, 40 * scale), $"Keep / box   {ForgeRun.Reserves[index]}%", style))
-                    craftReserveIndex = (index + 1) % ForgeRun.Reserves.Length;
                 if (GUI.Button(new Rect(Screen.width / 2f + 256 * scale, Screen.height / 2f - 258 * scale,
                     186 * scale, 40 * scale), "Submit plan", style)) submit = true;
             }

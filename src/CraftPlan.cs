@@ -47,7 +47,7 @@ namespace Workshop
         public static Page Preview(List<CraftStation> stations, EntityPlayerLocal player)
         {
             var page = new Page("Craft plan");
-            page.Lines.Add("Keep / box applies to ingredients and fuel. Click to change it for this plan.");
+            page.Lines.Add("Submit uses unlocked ingredients and fuel, including the forge Auto reserve.");
             page.Lines.Add("Click the recipe header hammer to add a job. Right-click to undo the last job.");
             foreach (var job in XUiC_WorkshopPlan.Jobs)
             {

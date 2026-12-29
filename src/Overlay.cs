@@ -19,10 +19,10 @@ namespace Workshop
 
         public void ShowResults(List<string> results) => pages[pages.Count - 1].Lines.InsertRange(0, results);
 
-        public string Submit(Recipe recipe, int count, int tier, int reservePercent)
+        public string Submit(Recipe recipe, int count, int tier)
         {
             var world = GameManager.Instance.World;
-            return Survey.Submit(world, world.GetPrimaryPlayer(), recipe, count, tier, reservePercent);
+            return Survey.Submit(world, world.GetPrimaryPlayer(), recipe, count, tier);
         }
 
         public Func<string> CreatePass(int reservePercent)

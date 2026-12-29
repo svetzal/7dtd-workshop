@@ -6,7 +6,7 @@ namespace Workshop
 {
     internal static partial class Survey
     {
-        internal static IEnumerable<Source> Supplies(TileEntityComposite box, ItemStackGrid grid, int reservePercent, HashSet<string> ingredients = null)
+        internal static IEnumerable<Source> Supplies(TileEntityComposite box, ItemStackGrid grid, int reservePercent)
         {
             // Count locked stacks toward this box's floor first. Never withdraw from them.
             var remaining = new Dictionary<string, int>();
@@ -17,12 +17,7 @@ namespace Workshop
                 if (stack == null || stack.IsEmpty() || stack.itemValue.HasMods()) continue;
                 var item = stack.itemValue.ItemClass;
                 var name = item.GetItemName();
-                if (ingredients != null)
-                {
-                    if (!ingredients.Contains(name) && name != "resourceCoal" && name != "resourceWood") continue;
-                    if (stack.itemValue.HasQuality || stack.itemValue.Metadata?.Count > 0) continue;
-                }
-                else if (!RawItems.ContainsKey(name) && name != "resourceCoal" && name != "resourceWood") continue;
+                if (!RawItems.ContainsKey(name) && name != "resourceCoal" && name != "resourceWood") continue;
                 if (!remaining.ContainsKey(name))
                     remaining[name] = (int)Math.Ceiling(item.MaxCount * (reservePercent / 100d));
                 if (grid.IsSlotLocked(i)) remaining[name] = Math.Max(0, remaining[name] - stack.count);
@@ -35,6 +30,21 @@ namespace Workshop
                 int keep = Math.Min(stack.count, remaining[name]);
                 remaining[name] -= keep;
                 if (stack.count > keep) yield return new Source(box, grid, i, keep);
+            }
+        }
+
+        internal static IEnumerable<Source> CraftSupplies(TileEntityComposite box, ItemStackGrid grid,
+            HashSet<string> ingredients)
+        {
+            for (int i = 0; i < grid.Length; i++)
+            {
+                var stack = grid[i];
+                if (stack == null || stack.IsEmpty() || grid.IsSlotLocked(i)) continue;
+                var value = stack.itemValue;
+                var name = value.ItemClass.GetItemName();
+                if (!ingredients.Contains(name) && name != "resourceCoal" && name != "resourceWood") continue;
+                if (value.HasMods() || value.HasQuality || value.Metadata?.Count > 0) continue;
+                yield return new Source(box, grid, i, 0);
             }
         }
 

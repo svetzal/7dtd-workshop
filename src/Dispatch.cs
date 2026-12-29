@@ -95,7 +95,7 @@ namespace Workshop
             return capacity;
         }
 
-        internal static string Submit(World world, EntityPlayerLocal player, Recipe original, int count, int tier, int reserve)
+        internal static string Submit(World world, EntityPlayerLocal player, Recipe original, int count, int tier)
         {
             if (!ConnectionManager.Instance.IsSinglePlayer || player == null || player.IsDead() ||
                 GameManager.Instance.IsPaused() || LocalPlayerUI.AnyCursorWindowOpen()) return "Unavailable";
@@ -126,7 +126,7 @@ namespace Workshop
                 {
                     var grid = box.GetFeature<TEFeatureStorage>()?.ItemGrid;
                     if (grid == null) continue;
-                    foreach (var source in Supplies(box, grid, reserve, names))
+                    foreach (var source in CraftSupplies(box, grid, names))
                     {
                         var name = grid[source.Index].itemValue.ItemClass.GetItemName();
                         if (!bins.TryGetValue(name, out var list)) bins[name] = list = new List<Source>();

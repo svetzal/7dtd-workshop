@@ -5,7 +5,7 @@ namespace Workshop
     public interface ICraftSubmission
     {
         void ShowResults(List<string> results);
-        string Submit(Recipe recipe, int count, int tier, int reservePercent);
+        string Submit(Recipe recipe, int count, int tier);
     }
 
     public sealed class XUiC_WorkshopPlan : XUiController
@@ -14,14 +14,14 @@ namespace Workshop
         public static IReadOnlyList<(Recipe Recipe, int Count, int Tier)> Jobs => jobs;
         internal static void ResetPlan(ref ModEvents.SWorldShuttingDownData data) => jobs.Clear();
 
-        internal static List<string> SubmitPlan(ICraftSubmission target, int reservePercent)
+        internal static List<string> SubmitPlan(ICraftSubmission target)
         {
             var results = new List<string>();
             for (int i = 0; i < jobs.Count;)
             {
                 var job = jobs[i];
                 var name = job.Recipe.GetOutputItemClass().GetLocalizedItemName();
-                var error = target.Submit(job.Recipe, job.Count, job.Tier, reservePercent);
+                var error = target.Submit(job.Recipe, job.Count, job.Tier);
                 if (error == null) jobs.RemoveAt(i);
                 else i++;
                 results.Add($"{name} x{job.Count}    " + (error ?? "Queued"));

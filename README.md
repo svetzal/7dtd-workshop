@@ -39,17 +39,13 @@ ingredients, fuel or output space.
 2. Add another recipe. Each click adds an independent job for this solo world session.
 3. Close crafting. Open Workshop with **Option+J** and press **Left** once for Craft plan.
    Press **Option+Down** to recalculate as station queues change.
-
-4. Check **Keep / box**. It starts at the forge reserve. Click to cycle through
-   percentages for this submission without changing forge Auto. At 0%, a job can
-   use all eligible unlocked stock. Closing Workshop resets this override.
-5. Click **Submit plan**. Check the result for each job. Queued jobs leave the plan.
+4. Click **Submit plan**. Check the result for each job. Queued jobs leave the plan.
    Fix shortages and click again to retry only the remaining jobs.
 
 The number counts crafts. A single craft can produce multiple items. Workshop
 rescans within 15 m for each job and draws ingredients from unlocked slots in
-your own available boxes. The reserve applies separately to each ingredient and
-fuel in each box. Forge recipes spend the assigned forge's smelted units.
+your own available boxes. Submitted jobs can use unlocked ingredients and fuel below
+the forge Auto reserve. Lock slots to protect them. Forge recipes spend the assigned forge's smelted units.
 Workshop loads coal then wood as needed and lights fuelled stations. It leaves
 finished goods in station output trays. Check fires after crafting.
 

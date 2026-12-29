@@ -8,7 +8,7 @@ class Jobs : ICraftSubmission
 {
     public void ShowResults(List<string> results) {}
     public int successful;
-    public string Submit(Recipe recipe, int count, int tier, int reserve)
+    public string Submit(Recipe recipe, int count, int tier)
     {
         if (recipe.craftingTime == 2) return "Out of cement";
         successful++;
@@ -74,10 +74,12 @@ class Jobs : ICraftSubmission
         tile.output = new[] { new ItemStack(new ItemValue(0, false) { type = 1 }, 94) };
         Check(Survey.OutputCapacity(tile, mix, 2) == 2, "Pending outputs not reserved");
         var grid = new ItemStackGrid { items = new[] {
-            new ItemStack(new ItemValue(0, false) { type = 1 }, 28),
+            new ItemStack(new ItemValue(0, false) { type = 1 }, 3),
+            new ItemStack(new ItemValue(0, false) { type = 1 }, 25),
             new ItemStack(new ItemValue(0, false) { type = 1 }, 2) } };
-        grid.SetSlotLocks(new PackedBoolArray(2));
-        var sources = Survey.Supplies(null, grid, 25, new HashSet<string> { item.pName }).ToList();
+        grid.SetSlotLocks(new PackedBoolArray(3));
+        grid.SetLocked(1, true);
+        var sources = Survey.CraftSupplies(null, grid, new HashSet<string> { item.pName }).ToList();
         var bins = new Dictionary<string, List<Survey.Source>> { [item.pName] = sources };
         var cost = new ItemStack(new ItemValue(0, false) { type = 1 }, 2);
         mix.ingredients = new List<ItemStack> { cost };
@@ -85,29 +87,29 @@ class Jobs : ICraftSubmission
             new CraftStation { Tile = tile, Name = "Mixer", FreeSlots = 3, Accepts = r => r == mix }
         };
         Check(Survey.Dispatch(null, 42, mix, mix, 3, Available(), bins).Contains("Short") &&
-            grid[0].count == 28 && grid[1].count == 2 && tile.queue[2].Multiplier == 0,
+            grid[0].count == 3 && grid[2].count == 2 && tile.queue[2].Multiplier == 0,
             "Short job spent inventory or entered the queue");
         var draw = new Survey.ForgeTransfer(bins);
         Check(draw.Take(cost, 2) && !draw.Take(cost, 1), "Ingredient reservation double spent");
         draw = new Survey.ForgeTransfer(bins);
         Check(draw.Take(cost, 2), "Could not draw across stacks");
         Transfers.Commit(draw.SlotChanges());
-        Check(grid[0].count == 25 && grid[1].count == 1, "Ingredient reserve incorrect");
+        Check(grid[0].IsEmpty() && grid[1].count == 25 && grid[2].count == 1, "Explicit jobs must spend below Auto limits and skip locks");
 
         tile.bDisableModifiedCheck = true;
         tile.isModuleUsed[(int)TileEntityWorkstation.Module.Material_Input] = true;
         tile.input = new[] { new ItemStack(new ItemValue(0, false) { type = 1 }, 5) };
         mix.materialBasedRecipe = true;
         Check(Survey.Dispatch(null, 42, mix, mix, 2, Available(), bins) == null &&
-            tile.queue[2].Multiplier == 2 && tile.input[0].count == 1 && grid[0].count == 25,
+            tile.queue[2].Multiplier == 2 && tile.input[0].count == 1 && grid[1].count == 25,
             "Smelted job did not debit the station");
         Check(Survey.Dispatch(null, 42, mix, mix, 1, Available(), bins) != null &&
             tile.input[0].count == 1, "Spent smelted units twice");
         var target = new Jobs();
-        var results = XUiC_WorkshopPlan.SubmitPlan(target, 25);
+        var results = XUiC_WorkshopPlan.SubmitPlan(target);
         Check(results.Count == 2 && results[0].Contains("Out of cement") && results[1].Contains("Queued"),
             "Blocked job prevented next job");
-        XUiC_WorkshopPlan.SubmitPlan(target, 25);
+        XUiC_WorkshopPlan.SubmitPlan(target);
         Check(jobs.Count == 1 && jobs[0].Recipe == mix && target.successful == 1, "Duplicate dispatch on retry");
         XUiC_WorkshopPlan.Edit(true, false, dinner, 3, 1);
         XUiC_WorkshopPlan.Edit(true, true, null, 0, 0);

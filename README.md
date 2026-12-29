@@ -149,4 +149,4 @@ transfers and rollback. The checks do not launch Unity or open a save.
 9. Check the Auto switch with the mouse and shortcut. Confirm that the switch,
    header and actual transfers agree. Check that clicking does not attack or turn
    the camera. Switch tabs and check that the camera stays still. Close each page with Esc
-   and check that camera control returns. Check that Option+J still works.
+   and check that camera control returns without pausing. Press Esc again to pause. Check that Option+J still works.

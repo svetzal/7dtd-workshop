@@ -25,5 +25,5 @@ module="$PWD/bin/$target/Workshop.Diagnostics.dll"
 compile -out:"$work/ForgeInventory.exe" -r:"$managed/System.dll" -r:"$managed/System.Core.dll" \
     -r:"$managed/netstandard.dll" -r:"$managed/Assembly-CSharp.dll" -r:"$managed/UnityEngine.CoreModule.dll" \
     -r:"$managed/UnityEngine.IMGUIModule.dll" -r:"$managed/UnityEngine.InputLegacyModule.dll" \
-    -r:"$managed/UnityEngine.TextRenderingModule.dll" src/*.cs integration/ForgeInventory.cs
+    -r:"$managed/UnityEngine.TextRenderingModule.dll" -r:"$managed/InControl.dll" host/MenuInput.cs src/*.cs integration/ForgeInventory.cs
 (cd "$work" && ./mono "$runtime/libmonobdwgc-2.0.dylib" "$managed" "$runtime/libmono-native.dylib" "$work/ForgeInventory.exe")

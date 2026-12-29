@@ -16,6 +16,19 @@ class ForgeInventory
 
     static void Main()
     {
+        var menu = new InControl.OneAxisInputControl();
+        menu.CommitWithState(true, 1, .016f);
+        Check(menu.WasPressed, "Menu binding did not fire");
+        MenuInput.ConsumeEscape(menu, true);
+        Check(!menu.WasPressed && !menu.IsPressed, "Workshop Escape also paused the game");
+        menu.CommitWithState(true, 2, .016f);
+        Check(!menu.WasPressed, "Holding Escape reopened the pause menu");
+        menu.CommitWithState(false, 3, .016f);
+        menu.CommitWithState(true, 4, .016f);
+        MenuInput.ConsumeEscape(menu, false);
+        Check(menu.WasPressed, "Next menu press was lost");
+        Console.WriteLine("InControl Escape, held key and next menu press passed.");
+
         // The game normally fills this registry from XML during world startup.
         string[] names = { "", "resourceScrapIron", "resourceCoal", "resourceWood", "resourceForgedIron" };
         ItemClass.list = new ItemClass[names.Length];

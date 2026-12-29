@@ -24,8 +24,17 @@ namespace Workshop
             var player = game.World?.GetPrimaryPlayer();
             if (player == null || player.MoveController == null || !player.MoveController.bCanControlOverride) return;
             captured = player.MoveController;
+            InControl.InputManager.OnUpdate += ConsumeEscape;
             captured.SetControllableOverride(false);
             game.SetCursorEnabledOverride(true, true);
+        }
+
+        // InControl has sampled Menu here, before the game dispatches global hotkeys.
+        // Keep Unity's Escape press for Overlay.Update, even if it runs later.
+        void ConsumeEscape(ulong tick, float delta)
+        {
+            if (captured != null)
+                MenuInput.ConsumeEscape(captured.playerInput?.Menu, Input.GetKeyDown(KeyCode.Escape));
         }
 
         void OnDisable() => ReleasePointer();
@@ -35,6 +44,7 @@ namespace Workshop
             clicked = false;
             selectedButton = null;
             if (ReferenceEquals(captured, null)) return;
+            InControl.InputManager.OnUpdate -= ConsumeEscape;
             if (captured != null) captured.SetControllableOverride(true);
             captured = null;
             var game = GameManager.Instance;

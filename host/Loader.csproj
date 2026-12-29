@@ -4,6 +4,7 @@
     <AssemblyName>Workshop</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="$(Managed)/InControl.dll" Private="false" />
     <Compile Include="*.cs"/>
   </ItemGroup>
   <!-- Planner commits must not change the loader's version or embedded Source Link data. -->

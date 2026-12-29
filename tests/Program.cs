@@ -35,8 +35,10 @@ Check(batches.All(b => b.Seconds <= 120 && b.Count == (b.Material == MaterialKin
 Check(batches.Where(b => b.Forge == bank[0]).Select(b => b.Material)
     .SequenceEqual(new[] { MaterialKind.Iron, MaterialKind.Clay }), "Pair iron and clay on equal balances");
 var small = SmallBatches.Preview(bank, supply, 50, 100, 3, 1);
-Check(small.Lines[2].Contains("3 wood, 1 coal") && small.Lines.Count == 18 && small.Lines[0].Contains("2:00") &&
-    small.Lines[4].Contains("Clay +24 (~2:00)") && small.Lines[5].Contains("3 wood or 2 coal"),
+Check(small.Totals.Values.Sum() == batches.Sum(b => b.Count) &&
+    small.Rows[0].Proposed[1] == MaterialKind.Clay, "Forge material strip and slot icons reflect the plan");
+Check(small.Fuel.Contains("3 wood, 1 coal") && small.Rows.Count == 5 && small.Summary.Contains("2:00") &&
+    small.Rows[0].Slots[1].Contains("Clay +24 (~2:00)") && small.Rows[0].Fuel.Contains("3 wood or 2 coal"),
     "Show per-slot times and shared fire");
 Check(supply.Values.All(x => x == 1000) && bank.All(f => f.Slots.All(s => s == null)),
     "Preview leaves stock and forge slots untouched");
@@ -53,8 +55,8 @@ rotating.Feeds[MaterialKind.Lead].Committed = 20;
 var next = SmallBatches.Plan(new() { rotating, busy }, supply).Single();
 Check(next.Slot == 1 && next.Material == MaterialKind.Sand, "Skip occupied, busy, capped and too slow");
 var partial = SmallBatches.Preview(new() { rotating, busy }, supply, 50, 100, 3, 1);
-Check(partial.Lines[4].Contains("Iron x200 (in place)") && partial.Lines[5].Contains("Extra 1:00")
-    && partial.Lines.Last().Contains("In use"), "Keep current loads and fuel the longer queue");
+Check(partial.Rows[0].Slots[0] == "Iron x200" && partial.Rows[0].Fuel.Contains("Extra 1:00")
+    && partial.Rows.Last().Forge.Unavailable == "In use", "Keep current loads and fuel the longer queue");
 rotating.Slots[1] = "Sand x10";
 Check(!SmallBatches.Plan(new() { rotating }, supply).Any(), "Wait for a free slot");
 
@@ -70,7 +72,7 @@ nearCap.Feeds[MaterialKind.Iron].Room = 6000;
 scarce[MaterialKind.Iron] = 200;
 Check(SmallBatches.Plan(new() { nearCap }, scarce).All(b => b.Count == 49), "Round fractional loads down");
 scarce[MaterialKind.Iron] = 0;
-Check(SmallBatches.Preview(bank, scarce, 50, 100, 0, 0).Lines[4].Contains("No eligible stock"),
+Check(SmallBatches.Preview(bank, scarce, 50, 100, 0, 0).Rows[0].Slots[0] == "No eligible stock",
     "Empty boxes leave slots unassigned");
 
 var liveStock = SmallBatches.Materials.ToDictionary(m => m, m => 1000L);

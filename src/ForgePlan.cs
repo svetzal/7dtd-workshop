@@ -15,6 +15,7 @@ namespace Workshop
         public string Name, Unavailable;
         public readonly Dictionary<MaterialKind, Feed> Feeds = new Dictionary<MaterialKind, Feed>();
         public readonly string[] Slots = new string[2];
+        public readonly string[] Icons = new string[2];
         public double Melt, Queue, Fuel;
     }
 

@@ -45,7 +45,7 @@ namespace Workshop
         bool open, pinClicked;
         bool stale, submit;
         int tab, offset;
-        const int Rows = 18;
+        const int Rows = 6;
 
         void Update()
         {
@@ -68,7 +68,8 @@ namespace Workshop
             if (planner && !selection.HasValue && alt && Input.GetKeyDown(KeyCode.UpArrow))
                 selection = (run.ReserveIndex + 1) % ForgeRun.Reserves.Length;
             bool changeReserve = planner && selection.HasValue && selection.Value != run.ReserveIndex;
-            bool dispatch = request && open && !toggle && !blocked && !stale && captured != null &&
+            var editor = view.Current as IPlanEditor;
+            bool dispatch = editor?.InvalidQuantity != true && request && open && !toggle && !blocked && !stale && captured != null &&
                 tab == 0 && view.Current is ICraftSubmission && Application.isFocused &&
                 !player.IsDead() && !GameManager.Instance.IsPaused();
             bool changeBase = pin && open && tab == 0 && !blocked && !toggle && !stale &&
@@ -143,15 +144,33 @@ namespace Workshop
                 return;
             }
             if (view.Count == 0) return;
+            if (editor?.Changed == true && !stale)
+            {
+                try { view.Current.Scan(run.Reserve); }
+                catch (Exception failure)
+                {
+                    Debug.LogException(failure);
+                    run.Stop();
+                    stale = true;
+                }
+            }
             int step = (Input.GetKeyDown(KeyCode.RightArrow) ? 1 : 0) -
                        (Input.GetKeyDown(KeyCode.LeftArrow) ? 1 : 0);
+            if (editor?.Typing == true) step = 0;
+            if (editor?.RequestedTab != null)
+            {
+                step = editor.RequestedTab.Value - tab;
+                editor.RequestedTab = null;
+            }
             if (step != 0)
             {
                 tab = (tab + step + view.Count) % view.Count;
                 offset = 0;
             }
-            if (Input.GetKeyDown(KeyCode.DownArrow) && offset + Rows < view.Current.LineCount(tab)) offset += Rows;
-            if (Input.GetKeyDown(KeyCode.UpArrow)) offset = Math.Max(0, offset - Rows);
+            int page = editor?.PageStep ?? 0;
+            if (editor != null) editor.PageStep = 0;
+            if ((page > 0 || Input.GetKeyDown(KeyCode.DownArrow)) && offset + Rows < view.Current.LineCount(tab)) offset += Rows;
+            if (page < 0 || Input.GetKeyDown(KeyCode.UpArrow)) offset = Math.Max(0, offset - Rows);
         }
 
         void DrawBase()
@@ -177,7 +196,8 @@ namespace Workshop
             bool enabled = GUI.enabled;
             try
             {
-                GUI.enabled = enabled && captured != null && !stale && XUiC_WorkshopPlan.Jobs.Count > 0;
+                GUI.enabled = enabled && captured != null && !stale && XUiC_WorkshopPlan.Jobs.Count > 0 &&
+                    (view.Current as IPlanEditor)?.InvalidQuantity != true;
                 var style = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(19 * scale), fontStyle = FontStyle.Bold };
                 if (GUI.Button(new Rect(Screen.width / 2f + 256 * scale, Screen.height / 2f - 258 * scale,
                     186 * scale, 40 * scale), "Submit plan", style)) submit = true;
@@ -188,13 +208,6 @@ namespace Workshop
         void OnGUI()
         {
             if (!open) return;
-            if (Event.current.type != EventType.Repaint)
-            {
-                DrawBase();
-                DrawSubmit();
-                if (tab == 1 && view.Count > 1) DrawForgeControls();
-                return;
-            }
             if (view.Count == 0)
             {
                 GUI.Box(new Rect(30, 60, 490, 36), "Workshop failed to load. Check the log and press Alt+Down to retry.");
@@ -202,7 +215,13 @@ namespace Workshop
             }
             string status = stale ? "Update failed - stale data" : WorkshopBase.Pinned ? $"Base {WorkshopBase.ActiveChunks}/9 chunks" : $"Revision {view.Revision}";
             if (run.Active || tab == 1) status += "     Auto " + run.Status;
-            view.Current.Draw(tab, offset, Rows, status);
+            bool enabled = GUI.enabled;
+            try
+            {
+                GUI.enabled = enabled && captured != null && !stale;
+                view.Current.Draw(tab, offset, Rows, status);
+            }
+            finally { GUI.enabled = enabled; }
             DrawBase();
             DrawSubmit();
             if (tab == 1) DrawForgeControls();

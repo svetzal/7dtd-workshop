@@ -1,0 +1,271 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Workshop
+{
+    public sealed partial class Diagnostics
+    {
+        static readonly Color Gold = new Color(.92f, .84f, .63f);
+        static readonly Color Ink = new Color(.045f, .045f, .045f, .97f);
+        static readonly Color Slate = new Color(.22f, .22f, .22f, .97f);
+        static readonly Color Cell = new Color(.34f, .34f, .34f, .96f);
+        static readonly Color Selected = new Color(.42f, .38f, .26f);
+        static readonly Color Warn = new Color(1f, .65f, .36f);
+        readonly Dictionary<string, (Texture Texture, Rect UV)> icons = new Dictionary<string, (Texture, Rect)>();
+        readonly Dictionary<MaterialKind, string> materialIcons = new Dictionary<MaterialKind, string>();
+        string MaterialIcon(MaterialKind material)
+        {
+            if (!materialIcons.TryGetValue(material, out string name))
+                materialIcons[material] = name = Survey.MaterialIcon(material);
+            return name;
+        }
+
+        GUIStyle label, number;
+        int selected = -1, detailPage, resultIndex;
+        string quantity;
+
+        static void Fill(Rect rect, Color color)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            GUI.color = color;
+            GUI.DrawTexture(rect, Texture2D.whiteTexture);
+            GUI.color = Color.white;
+        }
+
+        void Text(Rect rect, string value, int size = 17, Color? color = null,
+            TextAnchor align = TextAnchor.MiddleLeft, bool bold = false)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            label ??= new GUIStyle(GUI.skin.label) { wordWrap = false, richText = false, clipping = TextClipping.Clip };
+            label.normal.textColor = color ?? Color.white;
+            label.fontSize = size;
+            label.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
+            label.alignment = align;
+            GUI.Label(rect, value, label);
+        }
+
+        bool Button(Rect rect, string value, bool active = false)
+        {
+            bool over = GUI.enabled && rect.Contains(Event.current.mousePosition);
+            Fill(rect, active ? Gold : over ? Selected : Cell);
+            Text(rect, value, 17, active ? Ink : Color.white, TextAnchor.MiddleCenter, true);
+            return GUI.Button(rect, GUIContent.none, GUIStyle.none);
+        }
+
+        void Icon(Rect box, string name)
+        {
+            if (Event.current.type != EventType.Repaint || string.IsNullOrEmpty(name)) return;
+            if (!icons.TryGetValue(name, out var icon))
+            {
+                var atlas = ui.GetAtlasByName("ItemIconAtlas", name);
+                var sprite = atlas?.GetSprite(name);
+                var texture = atlas?.texture;
+                if (sprite == null || !texture || sprite.height <= 0 || sprite.width <= 0) return;
+                float w = texture.width, h = texture.height;
+                icon = (texture, new Rect(sprite.x / w, 1 - (sprite.y + sprite.height) / h,
+                    sprite.width / w, sprite.height / h));
+                icons[name] = icon;
+            }
+            if (!icon.Texture) return;
+            float aspect = icon.UV.width * icon.Texture.width / (icon.UV.height * icon.Texture.height);
+            var center = box.center;
+            if (aspect > 1) box.height /= aspect;
+            else box.width *= aspect;
+            box.center = center;
+            GUI.DrawTextureWithTexCoords(box, icon.Texture, icon.UV);
+        }
+
+        public void Draw(int tab, int offset, int rows, string status)
+        {
+            float scale = Mathf.Min(Screen.width / 1000f, Screen.height / 680f);
+            var matrix = GUI.matrix;
+            var color = GUI.color;
+            GUI.matrix = Matrix4x4.TRS(new Vector3((Screen.width - 940 * scale) / 2,
+                (Screen.height - 614 * scale) / 2, 0), Quaternion.identity, Vector3.one * scale);
+            try
+            {
+                GUI.color = Color.white;
+                Fill(new Rect(0, 0, 940, 614), Ink);
+                Text(new Rect(16, 1, 153, 40), "WORKSHOP", 21, Color.white, TextAnchor.MiddleLeft, true);
+                if (Button(new Rect(175, 4, 110, 34), "CRAFT", tab == 0)) RequestedTab = 0;
+                if (Button(new Rect(288, 4, 110, 34), "FORGES", tab == 1)) RequestedTab = 1;
+                Text(new Rect(407, 1, 514, 40), status, 16, Gold, TextAnchor.MiddleRight);
+                Fill(new Rect(2, 44, 936, 48), Slate);
+                Text(new Rect(17, 44, 350, 48), tab == 0 ? $"Craft plan   /   {jobs.Count}" : "Forge plan",
+                    23, Color.white, TextAnchor.MiddleLeft, true);
+                if (tab == 1) Typing = false;
+                if (tab == 0) DrawJobs(offset, rows);
+                else DrawForges(offset, rows);
+                int count = LineCount(tab);
+                int last = Math.Max(1, (count + rows - 1) / rows);
+                if (offset > 0 && Button(new Rect(10, 575, 40, 31), "<")) PageStep = -1;
+                Text(new Rect(52, 575, 74, 31), $"{offset / rows + 1} / {last}", 16, Gold, TextAnchor.MiddleCenter);
+                if (offset + rows < count && Button(new Rect(128, 575, 40, 31), ">")) PageStep = 1;
+                string hint = skipped > 0 ? $"Skipped {skipped} unreadable stations or boxes" :
+                    tab == 0 ? "Unlocked stock includes Auto reserves" : "Alt+Up reserve     Alt+\\ Auto";
+                Text(new Rect(180, 574, 410, 32), hint, 15, skipped > 0 ? Warn : Gold);
+                Text(new Rect(594, 574, 330, 32), "Alt+Down refresh      Esc close", 16, Gold, TextAnchor.MiddleRight);
+            }
+            finally { GUI.color = color; GUI.matrix = matrix; }
+        }
+
+        void SelectJob(int index)
+        {
+            selected = index;
+            quantity = jobs[index].Count.ToString();
+            InvalidQuantity = false;
+            detailPage = 0;
+            GUI.FocusControl(null);
+        }
+
+        void SetCount(string value)
+        {
+            quantity = value;
+            InvalidQuantity = !XUiC_WorkshopPlan.SetQuantity(selected, value);
+            if (InvalidQuantity) return;
+            Changed = true;
+            detailPage = 0;
+            results = null;
+        }
+
+        void DrawJobs(int offset, int rows)
+        {
+            Fill(new Rect(2, 96, 330, 418), Slate);
+            Fill(new Rect(337, 96, 601, 418), Slate);
+            Text(new Rect(16, 98, 292, 36), "PLANNED JOBS", 16, Gold, TextAnchor.MiddleLeft, true);
+            if (jobs.Count == 0)
+            {
+                Text(new Rect(16, 146, 300, 42), "No pending jobs", 21);
+                Text(new Rect(362, 227, 547, 50), "Choose a recipe in Crafting", 24, Gold, TextAnchor.MiddleCenter, true);
+                Text(new Rect(349, 278, 577, 38), "Click the hammer at the right of the recipe title.", 18, Color.white, TextAnchor.MiddleCenter);
+                Text(new Rect(349, 315, 577, 36), "Set the quantity here before submitting.", 17, Color.white, TextAnchor.MiddleCenter);
+            }
+            else
+            {
+                if (selected < offset || selected >= offset + rows || selected >= jobs.Count) SelectJob(offset);
+                for (int i = offset; i < Math.Min(offset + rows, jobs.Count); i++)
+                {
+                    var job = jobs[i];
+                    int y = 138 + (i - offset) * 62;
+                    var rect = new Rect(3, y, 328, 60);
+                    Fill(rect, i == selected ? Selected : rect.Contains(Event.current.mousePosition) ? Cell : Ink);
+                    if (i == selected) Fill(new Rect(3, y, 4, 60), Gold);
+                    Icon(new Rect(11, y + 5, 50, 50), job.Icon);
+                    Text(new Rect(68, y + 2, 254, 29), job.Name, 18, Color.white, TextAnchor.MiddleLeft, true);
+                    Text(new Rect(68, y + 29, 250, 25), $"{job.Count:N0} crafts    /    " +
+                        (job.Warning == null ? $"{job.Assignments.Count} stations" : "Check job"), 15, job.Warning == null ? Gold : Warn);
+                    if (GUI.Button(rect, GUIContent.none, GUIStyle.none)) SelectJob(i);
+                }
+                DrawJob(jobs[selected]);
+            }
+            Fill(new Rect(2, 518, 936, 48), Cell);
+            if (results != null && results.Count > 0)
+            {
+                Text(new Rect(16, 520, 728, 44), results[resultIndex], 17, Color.white, TextAnchor.MiddleLeft, true);
+                if (results.Count > 1 && Button(new Rect(754, 523, 175, 36), $"Result {resultIndex + 1}/{results.Count}  >"))
+                    resultIndex = (resultIndex + 1) % results.Count;
+            }
+            else Text(new Rect(16, 518, 910, 48), "Add jobs with the recipe hammer. Right-click it to undo the last job. Submit checks stock and fuel.", 16);
+        }
+
+        void DrawJob(CraftRow row)
+        {
+            Fill(new Rect(339, 98, 90, 91), Cell);
+            Icon(new Rect(343, 102, 82, 82), row.Icon);
+            Text(new Rect(441, 96, 484, 45), row.Name, 22, Color.white, TextAnchor.MiddleLeft, true);
+            Text(new Rect(441, 141, 80, 40), "Crafts", 17, Gold);
+            int count = row.Count;
+            if (Button(new Rect(517, 140, 54, 42), "-10")) SetCount(Math.Max(1, count - 10).ToString());
+            if (Button(new Rect(574, 140, 42, 42), "-")) SetCount(Math.Max(1, count - 1).ToString());
+            number ??= new GUIStyle(GUI.skin.textField) { fontSize = 21, alignment = TextAnchor.MiddleCenter };
+            if (Typing && Event.current.type == EventType.KeyDown &&
+                (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter))
+            {
+                GUI.FocusControl(null);
+                Event.current.Use();
+            }
+            GUI.SetNextControlName("WorkshopQuantity");
+            var typed = GUI.TextField(new Rect(619, 140, 104, 42), quantity, number);
+            Typing = GUI.GetNameOfFocusedControl() == "WorkshopQuantity";
+            if (typed != quantity) SetCount(typed);
+            if (Button(new Rect(726, 140, 43, 42), "+")) SetCount(Math.Min(short.MaxValue, count + 1).ToString());
+            if (Button(new Rect(772, 140, 62, 42), "+10")) SetCount(Math.Min(short.MaxValue, count + 10).ToString());
+            if (Button(new Rect(837, 140, 91, 42), "+100")) SetCount(Math.Min(short.MaxValue, count + 100).ToString());
+            Fill(new Rect(338, 192, 599, 35), Ink);
+            Text(new Rect(349, 192, 278, 35), "INGREDIENTS", 15, Gold, TextAnchor.MiddleLeft, true);
+            Text(new Rect(629, 192, 301, 35), "STATION SPLIT", 15, Gold, TextAnchor.MiddleLeft, true);
+            if (InvalidQuantity)
+            {
+                Text(new Rect(356, 278, 555, 40), "Enter a whole number of crafts from 1 to 32,767.", 18, Warn);
+                return;
+            }
+            for (int j = 0; j < 6; j++)
+            {
+                int i = detailPage * 6 + j;
+                int y = 229 + j * 39;
+                Fill(new Rect(339, y, 277, 37), Cell);
+                Fill(new Rect(619, y, 317, 37), Cell);
+                if (i < row.Ingredients.Count)
+                {
+                    var item = row.Ingredients[i];
+                    Icon(new Rect(342, y + 1, 35, 35), item.Icon);
+                    Text(new Rect(381, y, 152, 37), item.Name, 15);
+                    Text(new Rect(531, y, 79, 37), item.Total.ToString("N0"), 15, Gold, TextAnchor.MiddleRight, true);
+                }
+                if (i < row.Assignments.Count)
+                {
+                    var part = row.Assignments[i];
+                    Fill(new Rect(620, y + 33, 315f * part.Count / row.Count, 4), Gold);
+                    Text(new Rect(626, y, 241, 33), part.Name, 15);
+                    Text(new Rect(864, y, 67, 33), part.Count.ToString("N0"), 16, Gold, TextAnchor.MiddleRight, true);
+                }
+            }
+            int pages = Math.Max(1, (Math.Max(row.Ingredients.Count, row.Assignments.Count) + 5) / 6);
+            Text(new Rect(349, 466, 421, 42), row.Warning ?? $"{row.Count:N0} crafts   /   {row.Assignments.Count} stations", 16, row.Warning == null ? Gold : Warn);
+            if (pages > 1 && Button(new Rect(771, 467, 157, 39), $"More {detailPage + 1}/{pages}  >"))
+                detailPage = (detailPage + 1) % pages;
+        }
+
+        void DrawForges(int offset, int rows)
+        {
+            int index = 0;
+            foreach (var material in SmallBatches.Materials)
+            {
+                int x = 3 + index++ * 156;
+                Fill(new Rect(x, 97, 153, 59), Cell);
+                Icon(new Rect(x + 3, 100, 53, 53), MaterialIcon(material));
+                Text(new Rect(x + 59, 99, 91, 26), material.ToString(), 16);
+                Text(new Rect(x + 59, 123, 91, 31), $"+{board.Totals[material]:N0}", 20, Gold, TextAnchor.MiddleLeft, true);
+            }
+            Text(new Rect(12, 156, 920, 31), board.Summary, 16, Gold);
+            Text(new Rect(12, 184, 920, 30), board.Fuel, 16);
+            if (board.Rows.Count == 0)
+                Text(new Rect(15, 325, 910, 48), "No forges within 15 m", 22, Gold, TextAnchor.MiddleCenter);
+            for (int i = offset; i < Math.Min(board.Rows.Count, offset + rows); i++)
+            {
+                var row = board.Rows[i];
+                int y = 218 + (i - offset) * 58;
+                Fill(new Rect(3, y, 416, 55), Slate);
+                Text(new Rect(11, y, 303, 28), row.Forge.Name, 16, Color.white, TextAnchor.MiddleLeft, true);
+                if (row.Forge.Unavailable != null)
+                {
+                    Text(new Rect(12, y + 26, 397, 27), row.Forge.Unavailable, 15, Warn);
+                    continue;
+                }
+                Text(new Rect(311, y, 101, 28), "~" + row.Melt, 16, Gold, TextAnchor.MiddleRight);
+                Text(new Rect(11, y + 26, 403, 27), row.Fuel, 14);
+                for (int slot = 0; slot < 2; slot++)
+                {
+                    int x = 422 + slot * 259;
+                    var next = row.Proposed[slot];
+                    Fill(new Rect(x, y, 256, 55), next.HasValue ? Selected : Cell);
+                    Icon(new Rect(x + 4, y + 3, 49, 49), next.HasValue ? MaterialIcon(next.Value) : row.Forge.Icons[slot]);
+                    Text(new Rect(x + 56, y + 1, 196, 23), next.HasValue ? "NEXT" :
+                        row.Forge.Slots[slot] == null ? "EMPTY" : "LOADED", 13, Gold, TextAnchor.MiddleLeft, true);
+                    Text(new Rect(x + 56, y + 22, 196, 30), row.Slots[slot], 15);
+                }
+            }
+        }
+    }
+}

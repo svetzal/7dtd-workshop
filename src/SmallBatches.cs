@@ -6,6 +6,21 @@ namespace Workshop
 {
     internal enum MaterialKind { Iron, Clay, Brass, Lead, Sand, Stone }
 
+    internal sealed class ForgeBoard
+    {
+        public string Summary, Fuel;
+        public readonly Dictionary<MaterialKind, int> Totals = new Dictionary<MaterialKind, int>();
+        public readonly List<ForgeRow> Rows = new List<ForgeRow>();
+    }
+
+    internal sealed class ForgeRow
+    {
+        public Forge Forge;
+        public string Melt, Fuel;
+        public readonly string[] Slots = new string[2];
+        public readonly MaterialKind?[] Proposed = new MaterialKind?[2];
+    }
+
     internal static class SmallBatches
     {
         internal static readonly MaterialKind[] Materials = (MaterialKind[])Enum.GetValues(typeof(MaterialKind));
@@ -81,39 +96,36 @@ namespace Workshop
             return batches;
         }
 
-        public static Page Preview(List<Forge> forges, Dictionary<MaterialKind, long> stock,
+        public static ForgeBoard Preview(List<Forge> forges, Dictionary<MaterialKind, long> stock,
             int wood, int coal, long availableWood, long availableCoal)
         {
-            var page = new Page("Forge plan");
+            var board = new ForgeBoard();
             var plan = Plan(forges, stock);
             var byForge = plan.ToLookup(b => b.Forge);
             var active = forges.Where(f => f.Unavailable == null).ToList();
             double Finish(Forge f) => Math.Max(f.Melt, byForge[f].Select(b => b.Seconds).DefaultIfEmpty().Max());
             double Extra(Forge f) => Math.Max(0, Math.Max(Finish(f), f.Queue) - f.Fuel);
             string Fuel(IEnumerable<Forge> set) => ForgePlan.ExtraFuel(set.Select(Extra), wood, coal);
-            page.Lines.Add($"{forges.Count} forges    /    50 items or 2:00 per free slot    /    Parallel melt ~{Report.Duration(active.Select(Finish).DefaultIfEmpty().Max())}");
-            page.Lines.Add("Planned    " + string.Join("     ", Materials.Select(m =>
-                $"{m} +{plan.Where(b => b.Material == m).Sum(b => b.Count)}")));
-            page.Lines.Add($"Extra fuel   {Fuel(active)}    /    Above reserve   {availableWood:N0} wood, {availableCoal:N0} coal");
+            board.Summary = $"{forges.Count} forges    /    50 items or 2:00 per slot    /    Melt ~{Report.Duration(active.Select(Finish).DefaultIfEmpty().Max())}";
+            foreach (var material in Materials)
+                board.Totals[material] = plan.Where(b => b.Material == material).Sum(b => b.Count);
+            board.Fuel = $"Extra   {Fuel(active)}    /    Available   {availableWood:N0} wood, {availableCoal:N0} coal";
             foreach (var f in forges)
             {
-                if (f.Unavailable != null)
+                var row = new ForgeRow { Forge = f };
+                board.Rows.Add(row);
+                if (f.Unavailable != null) continue;
+                row.Melt = Report.Duration(Finish(f));
+                row.Fuel = $"Fuel {Report.Duration(f.Fuel)}    Extra {Report.Duration(Extra(f))}    {Fuel(new[] { f })}";
+                for (int i = 0; i < 2; i++)
                 {
-                    page.Lines.Add($"{f.Name}    {f.Unavailable}");
-                    continue;
-                }
-                string Slot(int i)
-                {
-                    if (f.Slots[i] != null) return f.Slots[i] + " (in place)";
                     var b = byForge[f].FirstOrDefault(x => x.Slot == i);
-                    if (b == null) return "No eligible stock";
-                    return $"{b.Material} +{b.Count} (~{Report.Duration(b.Seconds)})";
+                    row.Proposed[i] = b?.Material;
+                    row.Slots[i] = f.Slots[i] ?? (b == null ? "No eligible stock" :
+                        $"{b.Material} +{b.Count} (~{Report.Duration(b.Seconds)})");
                 }
-                page.Lines.Add($"{f.Name}     Melt ~{Report.Duration(Finish(f))}");
-                page.Lines.Add($"     1   {Slot(0)}          2   {Slot(1)}");
-                page.Lines.Add($"     Fuel on hand {Report.Duration(f.Fuel)}     Extra {Report.Duration(Extra(f))}     {Fuel(new[] { f })}");
             }
-            return page;
+            return board;
         }
     }
 }

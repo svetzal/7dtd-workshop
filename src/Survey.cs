@@ -35,7 +35,7 @@ namespace Workshop
             return $"{tile.blockValue.Block.GetLocalizedBlockName()}   ({p.x}, {p.y}, {p.z})";
         }
 
-        public static List<Page> Read(World world, EntityPlayerLocal player, int reservePercent)
+        public static (List<CraftRow> Jobs, ForgeBoard Forges, int Skipped) Read(World world, EntityPlayerLocal player, int reservePercent)
         {
             var requested = XUiC_WorkshopPlan.Jobs.Select(job => job.Recipe).Distinct().ToList();
             int skipped = 0;
@@ -91,14 +91,12 @@ namespace Workshop
             }
             int wood = ItemClass.GetFuelValue(ItemClass.GetItem("resourceWood", false));
             int coal = ItemClass.GetFuelValue(ItemClass.GetItem("resourceCoal", false));
-            var pages = new List<Page> {
-                CraftPlan.Preview(stations, player),
-                SmallBatches.Preview(forges, stock, wood, coal, availableWood, availableCoal)
-            };
-            if (skipped > 0)
-                foreach (var page in pages) page.Lines.Insert(0, $"Skipped {skipped} unreadable stations or boxes. Check game log.");
-            return pages;
+            return (CraftPlan.Preview(stations, player),
+                SmallBatches.Preview(forges, stock, wood, coal, availableWood, availableCoal), skipped);
         }
+
+        internal static string MaterialIcon(MaterialKind kind) =>
+            ItemClass.GetItem(ItemNames[kind], false).ItemClass.GetIconName();
 
         static readonly Dictionary<string, MaterialKind> RawItems = new Dictionary<string, MaterialKind>
         {
@@ -152,6 +150,7 @@ namespace Workshop
             {
                 var slot = visible[i];
                 if (slot == null || slot.IsEmpty()) continue;
+                forge.Icons[i] = slot.itemValue.ItemClass.GetIconName();
                 forge.Slots[i] = $"{slot.itemValue.ItemClass.GetLocalizedItemName()} x{slot.count}";
             }
             Feed Read(string category, string raw)

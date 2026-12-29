@@ -13,6 +13,15 @@ namespace Workshop
         public Func<Recipe, bool> Accepts;
     }
 
+    internal sealed class CraftRow
+    {
+        public string Name, Icon, Warning;
+        public int Count;
+        public readonly List<(string Icon, string Name, long Total)> Ingredients =
+            new List<(string, string, long)>();
+        public readonly List<(string Name, int Count)> Assignments = new List<(string, int)>();
+    }
+
     internal static class CraftPlan
     {
         // One proposed entry costs one queue slot, regardless of its multiplier.
@@ -44,27 +53,50 @@ namespace Workshop
             return result;
         }
 
-        public static Page Preview(List<CraftStation> stations, EntityPlayerLocal player)
+        public static List<CraftRow> Preview(List<CraftStation> stations, EntityPlayerLocal player)
         {
-            var page = new Page("Craft plan");
-            page.Lines.Add("Submit uses unlocked ingredients and fuel, including the forge Auto reserve.");
-            page.Lines.Add("Click the recipe header hammer to add a job. Right-click to undo the last job.");
+            var rows = new List<CraftRow>();
+            var spent = new Dictionary<(CraftStation, int), int>();
             foreach (var job in XUiC_WorkshopPlan.Jobs)
             {
                 var recipe = job.Recipe;
-                string tier = job.Tier > 0 ? $"    Tier {job.Tier}" : "";
-                page.Lines.Add($"{recipe.GetOutputItemClass().GetLocalizedItemName()}    x{job.Count} crafts{tier}");
-                if (!recipe.IsUnlocked(player)) page.Lines.Add("     Recipe locked");
-                else
+                var product = recipe.GetOutputItemClass();
+                var row = new CraftRow {
+                    Name = product.GetLocalizedItemName() + (product.HasQuality ? $"  T{job.Tier}" : ""),
+                    Icon = product.GetIconName(), Count = job.Count
+                };
+                rows.Add(row);
+                if (!recipe.IsUnlocked(player)) { row.Warning = "Recipe locked"; continue; }
+                var prepared = Survey.Prepare(recipe, player, job.Tier);
+                if (prepared == null) { row.Warning = "Check recipe costs"; continue; }
+                foreach (var ingredient in prepared.ingredients)
                 {
-                    var ui = LocalPlayerUI.GetUIForPlayer(player).xui;
-                    var split = Split(stations, recipe, job.Count, XUiM_Recipes.GetRecipeCraftTime(ui, recipe),
-                        s => Survey.OutputCapacity(s.Tile, recipe, XUiM_Recipes.GetRecipeCraftOutputCount(ui, recipe)));
-                    if (split.Count == 0) page.Lines.Add("     No matching station with tools, queue and output space");
-                    foreach (var part in split) page.Lines.Add($"     {part.Key.Name}    x{part.Value}");
+                    var item = ingredient.itemValue.ItemClass;
+                    row.Ingredients.Add((item.GetIconName(), item.GetLocalizedItemName(), (long)ingredient.count * job.Count));
+                }
+                int Limit(CraftStation s)
+                {
+                    int room = Survey.OutputCapacity(s.Tile, prepared, prepared.count);
+                    if (!recipe.materialBasedRecipe) return room;
+                    return Math.Min(room, Survey.SmeltedCapacity(s.Tile, prepared, type =>
+                        spent.TryGetValue((s, type), out var used) ? used : 0));
+                }
+                var split = Split(stations, recipe, job.Count, prepared.craftingTime, Limit);
+                if (split.Count == 0) row.Warning = recipe.materialBasedRecipe
+                    ? "Check smelted units, tools and forge space" : "Check station, tools and queue space";
+                foreach (var part in split)
+                {
+                    row.Assignments.Add((part.Key.Name, part.Value));
+                    if (!recipe.materialBasedRecipe) continue;
+                    foreach (var item in prepared.ingredients)
+                    {
+                        var key = (part.Key, item.itemValue.type);
+                        spent.TryGetValue(key, out int previous);
+                        spent[key] = previous + item.count * part.Value;
+                    }
                 }
             }
-            return page;
+            return rows;
         }
     }
 }

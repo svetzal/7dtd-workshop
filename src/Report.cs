@@ -1,15 +1,7 @@
 using System;
-using System.Collections.Generic;
 
 namespace Workshop
 {
-    internal sealed class Page
-    {
-        public readonly string Title;
-        public readonly List<string> Lines = new List<string>();
-        public Page(string title) => Title = title;
-    }
-
     internal static class Report
     {
         public const int Radius = 15;

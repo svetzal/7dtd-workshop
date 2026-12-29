@@ -40,7 +40,7 @@ namespace Workshop
             return (int)Math.Min(short.MaxValue, (space + (long)empty * max) / yieldCount);
         }
 
-        static Recipe Prepare(Recipe original, EntityPlayerLocal player, int tier)
+        internal static Recipe Prepare(Recipe original, EntityPlayerLocal player, int tier)
         {
             var ui = LocalPlayerUI.GetUIForPlayer(player).xui;
             var recipe = new Recipe {
@@ -83,14 +83,15 @@ namespace Workshop
             return next;
         }
 
-        static int SmeltedCapacity(TileEntityWorkstation station, Recipe recipe)
+        internal static int SmeltedCapacity(TileEntityWorkstation station, Recipe recipe, Func<int, int> spent = null)
         {
             if (!IsForge(station) || XUiM_Recipes.DisableSmelter) return 0;
             int capacity = short.MaxValue;
             foreach (var item in recipe.ingredients)
             {
                 var stack = station.Input.FirstOrDefault(s => s?.itemValue?.type == item.itemValue.type);
-                capacity = Math.Min(capacity, (stack?.count ?? 0) / item.count);
+                int available = (stack?.count ?? 0) - (spent?.Invoke(item.itemValue.type) ?? 0);
+                capacity = Math.Min(capacity, Math.Max(0, available) / item.count);
             }
             return capacity;
         }

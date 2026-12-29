@@ -2,6 +2,15 @@ using System.Collections.Generic;
 
 namespace Workshop
 {
+    public interface IPlanEditor
+    {
+        bool InvalidQuantity { get; }
+        bool Changed { get; }
+        int? RequestedTab { get; set; }
+        int PageStep { get; set; }
+        bool Typing { get; }
+    }
+
     public interface ICraftSubmission
     {
         void ShowResults(List<string> results);
@@ -12,6 +21,15 @@ namespace Workshop
     {
         static readonly List<(Recipe Recipe, int Count, int Tier)> jobs = new List<(Recipe, int, int)>();
         public static IReadOnlyList<(Recipe Recipe, int Count, int Tier)> Jobs => jobs;
+        public static bool SetQuantity(int index, string text)
+        {
+            if (index < 0 || index >= jobs.Count || !int.TryParse(text, out int count) ||
+                count < 1 || count > short.MaxValue) return false;
+            var job = jobs[index];
+            jobs[index] = (job.Recipe, count, job.Tier);
+            return true;
+        }
+
         internal static void ResetPlan(ref ModEvents.SWorldShuttingDownData data) => jobs.Clear();
 
         internal static List<string> SubmitPlan(ICraftSubmission target)
@@ -42,7 +60,7 @@ namespace Workshop
             if (player == null) return;
             var panel = GetParentByType<XUiC_CraftingInfoWindow>();
             string message = Edit(ConnectionManager.Instance.IsSinglePlayer, undo, panel?.recipe,
-                panel?.recipeCraftCount?.Count ?? 0, panel?.SelectedCraftingTier ?? 0);
+                System.Math.Max(1, panel?.recipeCraftCount?.Count ?? 1), panel?.SelectedCraftingTier ?? 0);
             GameManager.ShowTooltip(player, message, false, false, 3f);
         }
 

@@ -10,7 +10,7 @@ Close other windows and press **Option+J** (Alt+J). The game keeps running.
 
 | Keys | Action |
 | --- | --- |
-| Left / Right | Switch between Craft plan and Forge plan |
+| Left / Right | Switch between Craft plan and Forge plan, or click either tab |
 | Up / Down | Move one page within the current view |
 | Option+Up | On the forge plan, rescan and cycle through reserve percentages |
 | Option+Backslash | On the forge plan, start or stop automatic loading, fuelling and ignition |
@@ -23,10 +23,13 @@ vehicle cargo and drones. Opening Workshop always starts on Craft plan.
 
 ## Plan and submit crafting jobs
 
-1. Select a recipe and quantity on the crafting screen. Click the hammer at the far
+1. Select a recipe on the crafting screen. Click the hammer at the far
    right of the recipe title. Right-click that hammer to undo the last addition.
 2. Add another recipe. Each click adds an independent job for this solo world session.
-3. Close crafting. Press **Option+J** to open Craft plan.
+3. Close crafting. Press **Option+J** and select a job on the left. Type 1 to 32,767
+   crafts or use the step buttons. Workshop recalculates the ingredient totals and
+   station split. The [Forged Iron example](docs/ui/crafting-forged-iron.png) shows
+   the game counter stuck at one. Workshop can use smelted units in nearby forges.
    Press **Option+Down** to recalculate as station queues change.
 4. Click **Submit plan**. Check the result for each job. Queued jobs leave the plan.
    Fix shortages and click again to retry only the remaining jobs.

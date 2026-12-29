@@ -7,10 +7,11 @@ using Workshop;
 class Jobs : ICraftSubmission
 {
     public void ShowResults(List<string> results) {}
-    public int successful;
+    public int successful, submitted;
     public string Submit(Recipe recipe, int count, int tier)
     {
         if (recipe.craftingTime == 2) return "Out of cement";
+        submitted = count;
         successful++;
         return null;
     }
@@ -78,7 +79,8 @@ class Jobs : ICraftSubmission
         XUiC_WorkshopPlan.Edit(true, false, null, 1, 0);
         XUiC_WorkshopPlan.Edit(true, false, mix, 0, 0);
         Check(jobs.Count == 0, "Accepted multiplayer or missing selection");
-        XUiC_WorkshopPlan.Edit(true, false, mix, 6, 0);
+        XUiC_WorkshopPlan.Edit(true, false, mix, 1, 0);
+        Check(XUiC_WorkshopPlan.SetQuantity(0, "6"), "Cannot raise a single craft without inventory");
         XUiC_WorkshopPlan.Edit(true, false, dinner, 3, 1);
         Check(jobs.Count == 2 && jobs[0].Recipe == mix && jobs[1].Tier == 1, "Lost selection");
         var stations = new List<CraftStation> {
@@ -135,17 +137,25 @@ class Jobs : ICraftSubmission
         tile.isModuleUsed[(int)TileEntityWorkstation.Module.Material_Input] = true;
         tile.input = new[] { new ItemStack(new ItemValue(0, false) { type = 1 }, 5) };
         mix.materialBasedRecipe = true;
+        Check(Survey.SmeltedCapacity(tile, mix) == 2 && Survey.SmeltedCapacity(tile, mix, type => 2) == 1,
+            "Earlier planned crafts must reduce available smelted units");
         Check(Survey.Dispatch(null, 42, mix, mix, 2, Available(), bins) == null &&
             tile.queue[2].Multiplier == 2 && tile.input[0].count == 1 && grid[1].count == 25,
             "Smelted job did not debit the station");
         Check(Survey.Dispatch(null, 42, mix, mix, 1, Available(), bins) != null &&
             tile.input[0].count == 1, "Spent smelted units twice");
+        Check(XUiC_WorkshopPlan.SetQuantity(1, "32767") && XUiC_WorkshopPlan.SetQuantity(1, "125"),
+            "Bulk count entry failed");
+        foreach (var value in new[] { "0", "-1", "3.5", "", "32768", "xyz", "999999999999" })
+            Check(!XUiC_WorkshopPlan.SetQuantity(1, value) && jobs[1].Count == 125, "Invalid quantity changed job");
+        Check(jobs[0].Count == 6 && jobs[1].Tier == 1 && jobs[1].Recipe == dinner,
+            "Editing an order changed another job, recipe or tier");
         var target = new Jobs();
         var results = XUiC_WorkshopPlan.SubmitPlan(target);
         Check(results.Count == 2 && results[0].Contains("Out of cement") && results[1].Contains("Queued"),
             "Blocked job prevented next job");
         XUiC_WorkshopPlan.SubmitPlan(target);
-        Check(jobs.Count == 1 && jobs[0].Recipe == mix && target.successful == 1, "Duplicate dispatch on retry");
+        Check(jobs.Count == 1 && jobs[0].Recipe == mix && target.successful == 1 && target.submitted == 125, "Duplicate dispatch on retry");
         XUiC_WorkshopPlan.Edit(true, false, dinner, 3, 1);
         XUiC_WorkshopPlan.Edit(true, true, null, 0, 0);
         Check(jobs.Count == 1 && jobs[0].Recipe == mix, "Undo removed wrong job");

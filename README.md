@@ -114,10 +114,17 @@ the recipe header so the existing toolbar stays clear. The Inspect panel has no 
 
 ## Watch a submitted plan
 
-Click **Progress** after submitting. Select a job on the left to see each station's
-count and estimated time, including jobs ahead of it. The top bar counts crafts
-across all jobs that entered queues in that submission. Jobs that could not start
-stay in Craft. You can submit another plan while the first runs.
+Click **Progress** after submitting. The left list keeps one row for each
+order you submitted. Select an order to see its ingredient tree. Use **+**
+or **-** to expand or collapse a branch. Click a crafting step to see its
+station queues. **Tree** returns to the same page. **Final stations** shows
+the assembly queues. Orders without intermediate steps open on their stations.
+
+Percentages weight completed crafts by recipe time. A shared ingredient job
+counts once. Estimates use the longest active station queue, including work
+ahead, plus the time for later steps run in sequence. Parallel work in later
+steps can shorten the estimate. The plan header counts completed orders.
+Jobs that could not start stay in Craft.
 
 Progress reads queues once a second while the tab is open. **Unavailable** keeps
 the last count when a station is busy, outside the scan area or unloaded. Pin the

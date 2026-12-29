@@ -98,7 +98,7 @@ namespace Workshop
             return capacity;
         }
 
-        internal static string Submit(World world, EntityPlayerLocal player, Recipe original, int count, int tier, int plan, Dictionary<int, long> allowed = null)
+        internal static string Submit(World world, EntityPlayerLocal player, Recipe original, int count, int tier, int plan, CraftContinuation continuation = null)
         {
             if (!ConnectionManager.Instance.IsSinglePlayer || player == null || player.IsDead() ||
                 GameManager.Instance.IsPaused() || LocalPlayerUI.AnyCursorWindowOpen()) return "Unavailable";
@@ -136,7 +136,7 @@ namespace Workshop
             }
             if (names.Count > 0 && player.bag?.ItemGrid is ItemStackGrid backpack)
                 IncludeBackpack(bins, backpack, names);
-            return Dispatch(world, player.entityId, request, stations, bins, plan, tree, tier, allowed);
+            return Dispatch(world, player.entityId, request, stations, bins, plan, tree, tier, continuation);
         }
 
         internal static void IncludeBackpack(Dictionary<string, List<Source>> bins, ItemStackGrid backpack,
@@ -178,21 +178,22 @@ namespace Workshop
 
         internal static string Dispatch(World world, int owner, CraftRequest request,
             List<CraftStation> stations, Dictionary<string, List<Source>> bins, int plan, IngredientTree tree = null, int tier = 1,
-            Dictionary<int, long> allowed = null)
+            CraftContinuation continuation = null)
         {
             var planner = new CraftPlanner(stations, bins);
             var quote = planner.Choose(request, out string reason);
             if (quote == null && request.Error == null && tree != null && request.Options.Count > 0)
             {
                 var root = request.Options[0];
-                var steps = planner.Components(root, tree.Describe(root, planner), ref reason, allowed, out var remaining);
-                if (steps != null) return Enqueue(world, owner, steps, plan, root, tier, remaining);
+                var rows = tree.Describe(root, planner);
+                var steps = planner.Components(root, rows, ref reason, continuation?.Remaining, out var remaining);
+                if (steps != null) return Enqueue(world, owner, steps, plan, continuation, root, tier, remaining, rows);
             }
-            return quote == null ? reason : Enqueue(world, owner, new List<CraftQuote> { quote }, plan);
+            return quote == null ? reason : Enqueue(world, owner, new List<CraftQuote> { quote }, plan, continuation);
         }
 
-        static string Enqueue(World world, int owner, List<CraftQuote> steps, int plan,
-            RecipeOption root = null, int tier = 1, Dictionary<int, long> remaining = null)
+        static string Enqueue(World world, int owner, List<CraftQuote> steps, int plan, CraftContinuation continuation,
+            RecipeOption root = null, int tier = 1, Dictionary<int, long> remaining = null, List<IngredientRow> rows = null)
         {
             // Each quote includes all earlier withdrawals in this stage. Apply each queue,
             // fuel slot and smelted stack only once, even when two recipes share a forge.
@@ -246,11 +247,13 @@ namespace Workshop
                 }
             }
             var history = CraftHistory.For(world);
-            var final = root == null ? null :
-                new SubmittedJob(plan, root.Prepared, new Dictionary<CraftStation, int>(), root.Crafts);
+            var final = continuation?.Root ?? (root == null ? jobs.Single() :
+                new SubmittedJob(plan, root.Prepared, new Dictionary<CraftStation, int>(), root.Crafts));
+            if (continuation == null) final.CaptureTree(rows, root?.Prepared ?? steps[0].Option.Prepared);
             Transfers.Commit(writes);
-            foreach (var job in jobs) history.Record(job);
-            if (final != null) history.WaitFor(final, root.Original, tier, jobs, remaining);
+            if (continuation == null) history.Record(final);
+            if (root != null) history.WaitFor(final, root.Original, tier, jobs, remaining);
+            else if (continuation != null) history.Assemble(final, jobs.Single());
             foreach (var station in lit)
             {
                 WorkshopBase.TrackFire(station);

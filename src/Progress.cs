@@ -5,6 +5,18 @@ using System.Runtime.CompilerServices;
 
 namespace Workshop
 {
+    internal sealed class CraftContinuation
+    {
+        public readonly SubmittedJob Root;
+        public readonly Dictionary<int, long> Remaining;
+
+        public CraftContinuation(SubmittedJob root, Dictionary<int, long> remaining)
+        {
+            Root = root;
+            Remaining = remaining;
+        }
+    }
+
     internal sealed class CraftHistory
     {
         static readonly ConditionalWeakTable<World, CraftHistory> histories = new ConditionalWeakTable<World, CraftHistory>();
@@ -19,13 +31,21 @@ namespace Workshop
 
         public void WaitFor(SubmittedJob final, Recipe recipe, int tier, List<SubmittedJob> jobs, Dictionary<int, long> remaining)
         {
+            final.Stopped = false;
             final.Status = remaining.Count == 0 ? "Waiting for ingredient pickup" :
                 $"Waiting for pickup. {remaining.Count} more ingredient types to craft before assembly.";
-            Record(final);
+            final.Attach(jobs, remaining);
+            foreach (var job in jobs) deliveries.AddRange(job.Stations);
             waiting.Add((final, recipe, tier, jobs.SelectMany(j => j.Stations).ToList(), remaining));
         }
 
-        public void FinishIngredients(Func<Recipe, int, int, int, Dictionary<int, long>, string> submit)
+        public void Assemble(SubmittedJob final, SubmittedJob assembly)
+        {
+            final.StartAssembly(assembly);
+            deliveries.AddRange(assembly.Stations);
+        }
+
+        public void FinishIngredients(Func<Recipe, int, int, int, CraftContinuation, string> submit)
         {
             foreach (var pending in waiting.ToArray())
             {
@@ -33,12 +53,12 @@ namespace Workshop
                 bool lost = pending.Parts.Any(p => p.PickupFinished && !p.Delivered);
                 if (!lost && pending.Parts.Any(p => !p.Delivered)) continue;
                 waiting.Remove(pending);
+                final.Stopped = true;
                 final.Status = "Ingredient pickup unconfirmed. Check trays and replan.";
                 if (lost) continue;
                 // Never repeat a withdrawal after a failed or interrupted handoff.
-                string error = submit(pending.Recipe, final.Total, pending.Tier, final.Plan, pending.Remaining);
-                if (error == null) Jobs.Remove(final);
-                else final.Status = "Replan   /   " + error;
+                string error = submit(pending.Recipe, final.Total, pending.Tier, final.Plan, new CraftContinuation(final, pending.Remaining));
+                if (error != null) final.Status = "Replan   /   " + error;
             }
         }
         public int NextPlan => Jobs.Count == 0 ? 1 : Jobs[0].Plan + 1;
@@ -66,7 +86,8 @@ namespace Workshop
 
         public void Update(HashSet<TileEntityWorkstation> nearby)
         {
-            foreach (var job in Jobs)
+            foreach (var root in Jobs)
+                foreach (var job in root.Components.Append(root))
                 foreach (var part in job.Stations)
                     part.Update(nearby);
         }
@@ -74,7 +95,70 @@ namespace Workshop
 
     internal sealed class SubmittedJob
     {
-        public readonly int Plan, Total;
+        public readonly int Plan, Product;
+        public int Total { get; private set; }
+        double secondsPerCraft;
+        public readonly List<SubmittedJob> Components = new List<SubmittedJob>();
+        public readonly List<ProgressBranch> Branches = new List<ProgressBranch>();
+        public bool Stopped;
+        public double Work => secondsPerCraft * Total;
+        public double DoneWork => secondsPerCraft * Done;
+        public double PlannedWork => Work + Components.Sum(j => j.Work) + Branches.Sum(b => b.PendingWork);
+        public double FinishedWork => DoneWork + Components.Sum(j => j.DoneWork);
+        public double? Estimate
+        {
+            get
+            {
+                if (Stopped) return null;
+                var active = Components.Append(this).SelectMany(j => j.Stations).Where(s => s.Done < s.Total).ToList();
+                if (active.Any(s => !s.Seconds.HasValue)) return null;
+                if (active.Count == 0) return Done == Total ? 0 : (double?)null;
+                return active.Max(s => s.Seconds.Value) + (Stations.Count == 0 ? Work : 0) + Branches.Sum(b => b.PendingWork);
+            }
+        }
+
+        public IEnumerable<int> VisibleBranches(HashSet<int> collapsed)
+        {
+            int hiddenBelow = int.MaxValue;
+            for (int i = 0; i < Branches.Count; i++)
+            {
+                int depth = Branches[i].Depth;
+                if (depth > hiddenBelow) continue;
+                yield return i;
+                hiddenBelow = collapsed.Contains(i) ? depth : int.MaxValue;
+            }
+        }
+
+        public void CaptureTree(List<IngredientRow> rows, Recipe recipe)
+        {
+            if (rows != null)
+                foreach (var row in rows) Branches.Add(new ProgressBranch(row));
+            else
+                foreach (var item in recipe.ingredients)
+                    Branches.Add(new ProgressBranch(new IngredientRow {
+                        Name = item.itemValue.ItemClass.GetLocalizedItemName(), Icon = item.itemValue.ItemClass.GetIconName(),
+                        Need = (long)item.count * Total }));
+        }
+
+        public void Attach(List<SubmittedJob> jobs, Dictionary<int, long> remaining)
+        {
+            Components.AddRange(jobs);
+            foreach (var branch in Branches.Where(b => b.Waiting))
+            {
+                branch.Jobs.AddRange(jobs.Where(j => j.Product == branch.Product));
+                if (!remaining.ContainsKey(branch.Product)) branch.Waiting = false;
+            }
+        }
+
+        public void StartAssembly(SubmittedJob assembly)
+        {
+            foreach (var branch in Branches) branch.Waiting = false;
+            Stopped = false;
+            Status = null;
+            Total = assembly.Total;
+            secondsPerCraft = assembly.secondsPerCraft;
+            Stations.AddRange(assembly.Stations);
+        }
         public readonly string Name, Icon;
         public string Status;
         public readonly List<StationProgress> Stations;
@@ -83,11 +167,38 @@ namespace Workshop
         public SubmittedJob(int plan, Recipe recipe, Dictionary<CraftStation, int> parts, int? waitingCount = null)
         {
             Plan = plan;
+            Product = recipe.itemValueType;
+            secondsPerCraft = Math.Max(.01, recipe.craftingTime);
             var product = recipe.GetOutputItemClass();
             Name = product.GetLocalizedItemName() + (product.HasQuality ? $"  T{recipe.craftingTier}" : "");
             Icon = product.GetIconName();
             Stations = parts.Select(p => new StationProgress(p.Key, recipe, p.Value)).ToList();
             Total = waitingCount ?? parts.Values.Sum();
+        }
+    }
+
+    // Preserve the submitted tree even as pickups change the next stock survey.
+    // Shared branches refer to the same queued job. Only the root counts its work.
+    internal sealed class ProgressBranch
+    {
+        public readonly string Name, Icon;
+        public readonly long Need;
+        public readonly int Depth, Product;
+        public readonly List<SubmittedJob> Jobs = new List<SubmittedJob>();
+        public bool Waiting;
+        readonly double planned;
+        public double PendingWork => Waiting ? planned : 0;
+
+        public ProgressBranch(IngredientRow row)
+        {
+            Name = row.Name;
+            Icon = row.Icon;
+            Depth = row.Depth;
+            Need = row.Need;
+            if (row.Step == null) return;
+            Product = row.Step.Prepared.itemValueType;
+            planned = Math.Max(.01, row.Step.Prepared.craftingTime) * row.Step.Crafts;
+            Waiting = true;
         }
     }
 

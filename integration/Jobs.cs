@@ -182,12 +182,12 @@ class Jobs : ICraftSubmission
         order.Options[0] = new RecipeOption(firstAid, firstAid, 12);
         var treeForSubmit = new IngredientTree(new List<Recipe>{firstAid}, new[]{cream, bandage}, r => r, r => null);
         int slots = 4;
-        string Submit(bool steps)
+        string Submit(bool steps, CraftContinuation continuation = null)
         {
             var bins = new Dictionary<string, List<Survey.Source>>();
             Survey.IncludeBackpack(bins, grid, new HashSet<string>(names));
             var bench = new CraftStation { Tile = tile, Name = "Workbench", FreeSlots = slots, Accepts = r => true };
-            return Survey.Dispatch(world, 42, order, new List<CraftStation>{bench}, bins, 1, steps ? treeForSubmit : null);
+            return Survey.Dispatch(world, 42, order, new List<CraftStation>{bench}, bins, 1, steps ? treeForSubmit : null, 1, continuation);
         }
         Settings.Set(15, 1, 0);
         Check(Submit(true) == reason, "Bypassed locked parent");
@@ -211,7 +211,7 @@ class Jobs : ICraftSubmission
         void Tick()
         {
             history.Collect(nearby, grid);
-            history.FinishIngredients((r, n, t, plan, remaining) => Submit(false));
+            history.FinishIngredients((r, n, t, plan, remaining) => Submit(false, remaining));
         }
         tile.queue = new RecipeQueueItem[4];
         tile.output = new[] { Stack(2, 12), Stack(3, 12) };
@@ -223,12 +223,12 @@ class Jobs : ICraftSubmission
         Tick();
         Check(tile.queue.Last()?.Recipe == firstAid && tile.queue.Last().Multiplier == 12 &&
             tile.queue.Count(q => q?.Multiplier > 0) == 1 && grid[2].IsEmpty() && grid[3].IsEmpty() &&
-            history.Jobs.Count == 3, "Final job missing or repeated");
+            history.Jobs.Single().Components.Count == 2, "Final job missing or repeated");
         tile.queue = new RecipeQueueItem[4];
         Check(Submit(true) == null, "Second plan failed");
         tile.queue = new RecipeQueueItem[4];
         Tick();
-        Check(history.Jobs.Last().Status?.Contains("unconfirmed") == true && tile.queue.Last() == null,
+        Check(history.Jobs.Count == 2 && history.Jobs.Last().Stopped && history.Jobs.Last().Status?.Contains("unconfirmed") == true && tile.queue.Last() == null,
             "Cancelled components triggered final job");
         Console.WriteLine("Two ingredient queues, atomic shortage, blocked pickup, final craft and cancellation passed.");
         var shutdown = new ModEvents.SWorldShuttingDownData();
@@ -258,6 +258,7 @@ class Jobs : ICraftSubmission
         var kit = Product(1, "", Stack(2, 1), Stack(3, 1));
         var tape = Product(3, "", Stack(4, 1), Stack(5, 7));
         var glue = Product(4, "chemistryStation", Stack(6, 4), Stack(7, 1));
+        glue.craftingTime = 2;
         var unavailable = Product(4, "campfire", Stack(6, 1));
         var cloth = Product(5, "", Stack(8, 1));
         var tree = new IngredientTree(new List<Recipe>{kit}, new[]{tape, glue, unavailable, cloth}, r => r, r => null);
@@ -282,7 +283,7 @@ class Jobs : ICraftSubmission
         var bag = new ItemStackGrid { items = new[] { Stack(2,434), Stack(3,2), Stack(4,6), Stack(5,82),
             Stack(6,772), Stack(7,93), Stack(8,43), ItemStack.Empty } };
         bag.SetSlotLocks(new PackedBoolArray(8));
-        string Submit(Dictionary<int, long> allowed, bool preview = false)
+        string Submit(CraftContinuation allowed, bool preview = false)
         {
             var bins = new Dictionary<string, List<Survey.Source>>();
             Survey.IncludeBackpack(bins, bag, new HashSet<string>(names));
@@ -320,16 +321,34 @@ class Jobs : ICraftSubmission
         Check(Submit(null, true) == null && bag[6].count == 44 && !history.Jobs.Any(), "Preview mutated stock");
         Check(Submit(null) == null && bag[4].count == 724 && bag[5].count == 81 && bag[6].IsEmpty(),
             "Parallel ingredient costs wrong");
+        var root = history.Jobs.Single();
+        var tapeBranch = root.Branches.Single(b => b.Name == "Tape");
+        var glueBranch = root.Branches.Single(b => b.Name == "Glue");
+        Check(root.Name == "Kit" && root.Components.Count == 2 && tapeBranch.Waiting &&
+            glueBranch.Jobs.Single().Stations.Single().Name == "Lab" && root.Branches.Count == 7,
+            "Ingredient jobs leaked into the root list or lost their station");
+        Check(root.VisibleBranches(new HashSet<int>{1}).SequenceEqual(new[]{0,1}) &&
+            root.VisibleBranches(new HashSet<int>{2}).SequenceEqual(new[]{0,1,2,5,6}) &&
+            root.VisibleBranches(new HashSet<int>()).Count() == 7, "Collapsing a branch hid siblings or lost children");
+        Tick();
+        Check(root.PlannedWork == 106 && root.FinishedWork == 0 && root.Estimate == 82,
+            "Wrong total work or parallel ETA");
         Complete(lab, glue, 12);
         Tick();
         Check(bag[2].count == 18 && bag[3].count == 82 && bench.queue.Count(q => q?.Multiplier > 0) == 1,
             "Advanced before cloth pickup");
+        Check(history.Jobs.Single() == root && root.FinishedWork == 24 &&
+            glueBranch.Jobs.Single().Done == 12 && root.Done == 0, "Ingredient work missing before assembly");
         Complete(bench, cloth, 44);
         Tick();
         Check(bag[2].IsEmpty() && bag[3].IsEmpty() && bag[0].count == 434, "Tape withdrawals wrong");
+        Check(history.Jobs.Single() == root && !tapeBranch.Waiting && tapeBranch.Jobs.Single().Total == 18 &&
+            root.PlannedWork == 106 && root.FinishedWork == 68, "Lost the tree at the second stage");
         Complete(bench, tape, 18);
         Tick();
-        Check(bag[0].count == 414 && bag[1].IsEmpty() && history.Jobs.Count == 4, "Kit costs or progress wrong");
+        Check(bag[0].count == 414 && bag[1].IsEmpty() && history.Jobs.Single().Components.Count == 3, "Kit costs or progress wrong");
+        Check(history.Jobs.Single() == root && root.FinishedWork == 86 && root.Stations.Single().Name == "Bench",
+            "Assembly replaced the submitted root");
         Complete(bench, kit, 20);
         Tick();
         Tick();
@@ -337,8 +356,10 @@ class Jobs : ICraftSubmission
             "Final pickup failed");
         bag[2] = Stack(4, 20);
         bag[3] = Stack(5, 140);
-        Check(Submit(new Dictionary<int,long>()) != null && bag[2].count == 20 && bench.queue.Last() == null,
+        Check(Submit(new CraftContinuation(history.Jobs.Single(), new Dictionary<int,long>())) != null && bag[2].count == 20 && bench.queue.Last() == null,
             "Lost intermediate triggered replacement");
+        Check(root.FinishedWork == root.PlannedWork && root.Estimate == 0 && root.Branches.Count == 7,
+            "Completed tree missing or total incorrect");
         // Two missing branches share cloth. The first route for cloth has a missing raw input.
         var cheaper = Product(5, "", Stack(9, 1));
         var alternate = Product(5, "", Stack(8, 2));
@@ -351,6 +372,12 @@ class Jobs : ICraftSubmission
         bag[6] = Stack(8, 6);
         Check(Submit(null) == null && bench.queue.Last()?.Recipe == alternate && bench.queue.Last().Multiplier == 3 &&
             bench.queue.Count(q => q?.Multiplier > 0) == 1 && bag[6].IsEmpty(), "Shared dependency was not combined");
+        var shared = history.Jobs.Last();
+        Check(history.Jobs.Count == 2 && history.Jobs.First() == root && shared != root &&
+            shared.Components.Count == 1 && shared.PlannedWork == 6 &&
+            shared.Branches.Count(b => b.Jobs.Contains(shared.Components.Single())) == 2,
+            "Same-plan orders merged or shared work counted twice");
+        Console.WriteLine("Progress passed stable roots, branch collapse, station links, weighted work and parallel ETA.");
         Console.WriteLine("Repair kits passed raw shortage, chemistry, parallel cloth, tape, assembly and pickup.");
     }
 

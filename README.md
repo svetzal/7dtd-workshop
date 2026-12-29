@@ -32,6 +32,27 @@ Station pages list queued work, fuel, tools, inputs, outputs and the game's work
 A recipe can require both an unlock and a missing tool. An unmarked recipe can still lack
 ingredients, fuel or output space. Workshop does not queue recipes.
 
+## Plan crafting jobs
+
+1. Select a recipe and quantity on the crafting screen. Click the hammer at the far
+   right of the recipe title. Right-click that hammer to undo the last addition.
+2. Add another recipe. Each click adds an independent job for this solo world session.
+3. Close crafting. Open Workshop with **Option+J** and press **Left** once for Craft plan.
+   Press **Option+Down** to recalculate as station queues change.
+
+This is a preview. It spends no ingredients and writes no queue entries. Forge Auto
+remains independent. The number is a count of crafts, which can produce multiple items.
+The plan uses the game's workstation recipe lists and checks unlocks, installed tools
+and free queue slots on nearby player-placed stations. It skips stations in use.
+Each craft goes to the matching station with the least work remaining, including
+earlier planned jobs. Estimates use base recipe time and assume uninterrupted work.
+Ingredients, fuel, output space and tier-specific requirements still need checking
+before dispatch. Leaving the world clears the plan.
+
+The [selected recipe](docs/ui/crafting-bandage.png) and [Inspect](docs/ui/crafting-inspect.png)
+screenshots show the original UI with Nearby Storage. Workshop adds its button to
+the recipe header so the existing toolbar stays clear. The Inspect panel has no button.
+
 ## Run nearby forges
 
 Automation starts off. Press **Option+J**, then **Right** to see the next proposed load.
@@ -92,7 +113,7 @@ unlocked fuel above the reserve. The preview assumes enough fuel for the full lo
 ## Build and install
 
 Use the .NET 8 SDK and the Steam installation on this Mac. Quit the game for the
-first install or when changing the loader or manifest. Run `./install.sh` to test,
+first install or when changing the loader, UI XML, localization or manifest. Run `./install.sh` to test,
 build and install. For another installation, set `GameDir` to the directory containing
 `7DaysToDie.app`. To uninstall, quit and move the Workshop directory out of Mods.
 
@@ -105,7 +126,7 @@ build and install. For another installation, set `GameDir` to the directory cont
    returns to the first row. An identical build only refreshes the snapshot.
 
 The loader in `host/` owns the game callbacks, keyboard controls and view contract.
-It reads the local `WorkshopPlan.bytes` assembly only on demand. The installer replaces
+It reads the local `WorkshopJobs.bytes` assembly only on demand. The installer replaces
 that file atomically. Install only trusted builds, since the code runs inside the game.
 A failed load or scan leaves the prior snapshot marked stale. Correct the build and
 refresh again. On a first-load failure, check the game log and retry with Option+Down.

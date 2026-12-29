@@ -1,0 +1,7 @@
+<configs>
+  <append xpath="/windows/window[@name='craftingInfoPanel']/rect[@name='header']">
+    <button name="workshopPlan" depth="5" pos="581,-22" pivot="center" style="icon30px, press"
+            sprite="ui_game_symbol_hammer" sound="[paging_click]" tooltip_key="workshopPlanTip"
+            controller="Workshop.XUiC_WorkshopPlan, Workshop" />
+  </append>
+</configs>

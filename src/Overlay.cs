@@ -13,7 +13,7 @@ namespace Workshop
         {
             var world = GameManager.Instance.World;
             pages = Survey.Read(world, world.GetPrimaryPlayer(), reservePercent);
-            Debug.Log($"[Workshop] Read {pages.Count - 4} stations and {pages[2].Lines.Count} item types.");
+            Debug.Log($"[Workshop] Read {pages.Count - 5} stations and {pages[2].Lines.Count} item types.");
             return pages.Count;
         }
 
@@ -35,8 +35,8 @@ namespace Workshop
         public void Draw(int tab, int offset, int rows, string status)
         {
             title ??= Text(24, Color.white);
-            body ??= Text(17, new Color(.9f, .94f, .96f));
-            hint ??= Text(16, new Color(.48f, .87f, .79f));
+            body ??= Text(17, Color.white);
+            hint ??= Text(16, new Color(.91f, .84f, .64f));
             float scale = Mathf.Min(Screen.width / 1000f, Screen.height / 680f);
             var matrix = GUI.matrix;
             var colour = GUI.color;
@@ -49,8 +49,13 @@ namespace Workshop
                     ? "Alt+\\ start / stop auto    Alt+Up reserve    Alt+Down refresh    Left / Right views    Esc close"
                     : "Left / Right views    Up / Down page    Alt+Down refresh    Esc close";
                 int n = page.Lines.Count;
-                GUI.color = new Color(.04f, .07f, .1f, .97f);
+                GUI.color = new Color(0, 0, 0, .95f);
                 GUI.DrawTexture(new Rect(0, 0, 940, 614), Texture2D.whiteTexture);
+                GUI.color = new Color(.36f, .36f, .36f, .92f);
+                GUI.DrawTexture(new Rect(2, 44, 936, 568), Texture2D.whiteTexture);
+                GUI.color = new Color(.23f, .23f, .23f, .86f);
+                for (int row = 0; row < rows; row += 2)
+                    GUI.DrawTexture(new Rect(2, 97 + row * 25, 936, 25), Texture2D.whiteTexture);
                 GUI.color = Color.white;
                 GUI.Label(new Rect(26, 18, 880, 26),
                     $"WORKSHOP    /    {Report.Radius} m snapshot      {tab + 1} of {pages.Count}       {status}       " +

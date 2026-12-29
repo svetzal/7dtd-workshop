@@ -62,10 +62,10 @@ namespace Workshop
             {
                 GUI.enabled = enabled && captured != null && !stale && view.Current is IForgeAutomation;
                 bool repaint = Event.current.type == EventType.Repaint;
-                var mint = new Color(.34f, .89f, .72f);
-                var grey = new Color(.65f, .73f, .79f);
-                var dark = new Color(.08f, .14f, .18f);
-                var hoverFill = new Color(.14f, .23f, .27f);
+                var gold = new Color(.91f, .84f, .64f);
+                var grey = new Color(.86f, .86f, .86f);
+                var dark = new Color(.16f, .16f, .16f);
+                var hoverFill = new Color(.42f, .38f, .28f);
                 void Fill(Rect area, Color tint)
                 {
                     GUI.color = tint;
@@ -91,7 +91,7 @@ namespace Workshop
                     if (!repaint) continue;
                     bool selected = run.ReserveIndex == i;
                     bool over = GUI.enabled && option.Contains(Event.current.mousePosition);
-                    Fill(option, selected ? mint : over ? hoverFill : dark);
+                    Fill(option, selected ? gold : over ? hoverFill : dark);
                     GUI.color = Color.white;
                     buttonText.normal.textColor = selected ? Color.black : over ? Color.white : grey;
                     GUI.Label(option, $"{percent}%", buttonText);
@@ -99,7 +99,7 @@ namespace Workshop
                 if (GUI.Button(rect, GUIContent.none, GUIStyle.none)) clicked = true;
                 if (!repaint) return;
                 bool hover = GUI.enabled && rect.Contains(Event.current.mousePosition);
-                var accent = run.Active ? mint : grey;
+                var accent = run.Active ? gold : grey;
                 Fill(rect, hover ? Color.white : accent);
                 var inner = new Rect(rect.x + scale, rect.y + scale, rect.width - 2 * scale, rect.height - 2 * scale);
                 Fill(inner, hover ? hoverFill : dark);

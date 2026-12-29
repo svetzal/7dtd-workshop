@@ -12,8 +12,11 @@ class Reload
 
     static void Main(string[] args)
     {
+        var controller = Type.GetType("Workshop.XUiC_WorkshopPlan, Workshop", true);
+        Check(controller.BaseType.Name == "XUiController" && controller.GetConstructor(Type.EmptyTypes) != null,
+            "Cannot resolve native Workshop button controller");
         var loader = new ReloadableView();
-        string file = "WorkshopPlan.bytes";
+        string file = "WorkshopJobs.bytes";
         bool Apply(string build, int percent = 0)
         {
             File.Copy(build + "/Workshop.Diagnostics.dll", file, true);

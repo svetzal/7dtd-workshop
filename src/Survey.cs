@@ -50,6 +50,7 @@ namespace Workshop
             var boxes = new Page("By container");
             var pages = new List<Page> { overview, storage, boxes };
             var forges = new List<Forge>();
+            var stations = new List<CraftStation>();
             var stock = SmallBatches.Materials.ToDictionary(m => m, m => 0L);
             long availableWood = 0, availableCoal = 0;
             var all = new List<(string name, int count)>();
@@ -65,7 +66,7 @@ namespace Workshop
                             overview.Lines.Add(Label(tile) + "   In use");
                             continue;
                         }
-                        pages.Add(Inspect(station, player, overview, forges));
+                        pages.Add(Inspect(station, player, overview, forges, stations));
                     }
                     else if (tile is TileEntityComposite box &&
                              Report.CanInspect(box.PlayerPlaced, box.LocalPlayerIsOwner, box.IsUserAccessing()))
@@ -97,6 +98,7 @@ namespace Workshop
             int wood = ItemClass.GetFuelValue(ItemClass.GetItem("resourceWood", false));
             int coal = ItemClass.GetFuelValue(ItemClass.GetItem("resourceCoal", false));
             pages.Insert(1, SmallBatches.Preview(forges, stock, wood, coal, availableWood, availableCoal));
+            pages.Add(CraftPlan.Preview(stations, player));
             return pages;
         }
 
@@ -206,7 +208,7 @@ namespace Workshop
         static double QueueSeconds(IEnumerable<RecipeQueueItem> queue) =>
             queue.Sum(j => Report.Remaining(j.Multiplier, j.CraftingTimeLeft, j.OneItemCraftTime));
 
-        static Page Inspect(TileEntityWorkstation station, EntityPlayerLocal player, Page overview, List<Forge> forges)
+        static Page Inspect(TileEntityWorkstation station, EntityPlayerLocal player, Page overview, List<Forge> forges, List<CraftStation> stations)
         {
             var page = new Page(Label(station));
             var queue = (station.Queue ?? Array.Empty<RecipeQueueItem>())
@@ -236,11 +238,18 @@ namespace Workshop
             Show("Tool", tools);
             Show("Input", station.Input);
             Show("Output", station.Output);
+            bool HasTool(Recipe recipe) => recipe.craftingToolType <= 0 ||
+                tools.Any(t => t != null && !t.IsEmpty() && t.itemValue.type == recipe.craftingToolType);
+            if (station.IsPlayerPlaced && !(burns && station.IsBesideWater))
+                stations.Add(new CraftStation {
+                    Name = page.Title, Seconds = seconds, FreeSlots = (station.Queue?.Length ?? 0) - queue.Count,
+                    Accepts = recipe => HasTool(recipe) && recipes.Any(r => ReferenceEquals(r, recipe))
+                });
             page.Lines.Add("RECIPES    /    Ingredients not checked");
             page.Lines.AddRange(recipes.Select(recipe =>
             {
                 int tool = recipe.craftingToolType;
-                bool missing = tool > 0 && !tools.Any(t => t != null && !t.IsEmpty() && t.itemValue.type == tool);
+                bool missing = !HasTool(recipe);
                 return Report.RecipeLine(recipe.GetOutputItemClass().GetLocalizedItemName(),
                     recipe.IsUnlocked(player), missing ? ItemClass.GetForId(tool)?.GetLocalizedItemName() : null);
             }).OrderBy(s => s));

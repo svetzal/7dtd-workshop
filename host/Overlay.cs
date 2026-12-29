@@ -10,8 +10,9 @@ namespace Workshop
 
         public void InitMod(Mod mod)
         {
-            payload = Path.Combine(mod.Path, "WorkshopPlan.bytes");
+            payload = Path.Combine(mod.Path, "WorkshopJobs.bytes");
             ModEvents.GameStartDone.RegisterHandler(Attach);
+            ModEvents.WorldShuttingDown.RegisterHandler(XUiC_WorkshopPlan.ResetPlan);
         }
 
         void Attach(ref ModEvents.SGameStartDoneData data)

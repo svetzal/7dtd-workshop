@@ -6,4 +6,14 @@
   <ItemGroup>
     <Compile Include="*.cs"/>
   </ItemGroup>
+  <!-- Planner commits must not change the loader's version or embedded Source Link data. -->
+  <Target Name="UseLoaderSourceRevision" AfterTargets="InitializeSourceControlInformation"
+          Condition="Exists('../.git')">
+    <Exec Command="git log -1 --format=%25H -- '*.cs' ../Game.props" ConsoleToMSBuild="true" StandardOutputImportance="Low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="SourceRevisionId"/>
+    </Exec>
+    <ItemGroup>
+      <SourceRoot Update="@(SourceRoot)" RevisionId="$(SourceRevisionId)" Condition="'%(SourceRoot.SourceControl)' == 'git'"/>
+    </ItemGroup>
+  </Target>
 </Project>

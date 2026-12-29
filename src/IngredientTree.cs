@@ -9,7 +9,7 @@ namespace Workshop
         public string Name, Icon, Action;
         public long Have, Need;
         public int Depth;
-        public bool Blocked;
+        public bool Blocked, WaitForStation;
         public RecipeOption Step;
     }
 
@@ -111,7 +111,11 @@ namespace Workshop
                         if (choice.Crafts > short.MaxValue) error ??= "Reduce batch size";
                         if (choice.Prepared.craftingTime < 0 || choice.Prepared.GetOutputItemClass().HasQuality)
                             error ??= "Craft manually";
-                        error ??= planner.StationBlocker(choice.Original);
+                        if (error == null)
+                        {
+                            error = planner.StationBlocker(choice.Original);
+                            row.WaitForStation = error != null;
+                        }
                         row.Blocked = error != null;
                         row.Action = error ?? $"Make {missing:N0}";
                         row.Step = error == null ? new RecipeOption(choice.Original, choice.Prepared, (int)choice.Crafts) : null;
@@ -121,7 +125,7 @@ namespace Workshop
                         {
                             // A ready alternative can still lack fuel or tray space.
                             string unavailable = rows.Skip(start).Any(child => child.Step != null)
-                                ? null : planner.CheckStep(row.Step);
+                                ? null : planner.CheckStep(row.Step, out row.WaitForStation);
                             if (unavailable == null)
                             {
                                 fallback = null;

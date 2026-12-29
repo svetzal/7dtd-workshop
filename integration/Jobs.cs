@@ -230,6 +230,19 @@ class Jobs : ICraftSubmission
         Tick();
         Check(history.Jobs.Count == 2 && history.Jobs.Last().Stopped && history.Jobs.Last().Status?.Contains("unconfirmed") == true && tile.queue.Last() == null,
             "Cancelled components triggered final job");
+        var cancelled = history.Jobs.Last();
+        Check(history.CanResume(cancelled), "Unconfirmed pickup has no manual recovery");
+        grid[2] = Stack(2, 12);
+        grid[3] = Stack(3, 12);
+        Tick();
+        Check(cancelled.Stopped && tile.queue.Last() == null, "Unconfirmed work restarted without consent");
+        history.Resume(cancelled);
+        history.Resume(cancelled);
+        Tick();
+        Tick();
+        Check(!history.CanResume(cancelled) && !cancelled.Stopped && cancelled.Stations.Count == 1 &&
+            tile.queue.Count(q => q?.Multiplier > 0) == 1 && tile.queue.Last().Recipe == firstAid,
+            "Manual recovery duplicated or lost the order");
         Console.WriteLine("Two ingredient queues, atomic shortage, blocked pickup, final craft and cancellation passed.");
         var shutdown = new ModEvents.SWorldShuttingDownData();
         XUiC_WorkshopPlan.ResetPlan(ref shutdown);
@@ -283,12 +296,14 @@ class Jobs : ICraftSubmission
         var bag = new ItemStackGrid { items = new[] { Stack(2,434), Stack(3,2), Stack(4,6), Stack(5,82),
             Stack(6,772), Stack(7,93), Stack(8,43), ItemStack.Empty } };
         bag.SetSlotLocks(new PackedBoolArray(8));
+        bool benchInRange = true, tapeAvailable = true;
+        int freeSlots = 4;
         string Submit(CraftContinuation allowed, bool preview = false)
         {
             var bins = new Dictionary<string, List<Survey.Source>>();
             Survey.IncludeBackpack(bins, bag, new HashSet<string>(names));
             var stations = new List<CraftStation> {
-                new CraftStation { Tile = bench, Name = "Bench", FreeSlots = 4, Accepts = r => r.craftingArea == "" },
+                new CraftStation { Tile = bench, Name = "Bench", FreeSlots = freeSlots, Accepts = r => benchInRange && (r != tape || tapeAvailable) && r.craftingArea == "" },
                 new CraftStation { Tile = lab, Name = "Lab", FreeSlots = 4, Accepts = r => r == glue }
             };
             if (preview)
@@ -340,12 +355,47 @@ class Jobs : ICraftSubmission
         Check(history.Jobs.Single() == root && root.FinishedWork == 24 &&
             glueBranch.Jobs.Single().Done == 12 && root.Done == 0, "Ingredient work missing before assembly");
         Complete(bench, cloth, 44);
+        benchInRange = false;
+        Tick();
+        Tick();
+        Check(!root.Stopped && !history.CanResume(root) && history.AwaitingPickup &&
+            root.Status.Contains("workbench") && root.Components.Count == 2 && bag[2].count == 18 &&
+            bag[3].count == 126 && bench.queue.Last() == null, "Missing bench lost the order or consumed stock");
+        benchInRange = true;
+        freeSlots = 0;
+        Tick();
+        Check(!root.Stopped && root.Status.Contains("full") && bench.queue.Last() == null,
+            "Full bench did not wait");
+        freeSlots = 4;
+        tapeAvailable = false;
+        Tick();
+        Check(!root.Stopped && root.Status.Contains("Tape") && root.Status.Contains("workbench"),
+            "Unavailable intermediate station stopped the order");
+        tapeAvailable = true;
+        Tick();
         Tick();
         Check(bag[2].IsEmpty() && bag[3].IsEmpty() && bag[0].count == 434, "Tape withdrawals wrong");
         Check(history.Jobs.Single() == root && !tapeBranch.Waiting && tapeBranch.Jobs.Single().Total == 18 &&
             root.PlannedWork == 106 && root.FinishedWork == 68, "Lost the tree at the second stage");
         Complete(bench, tape, 18);
+        freeSlots = 0;
         Tick();
+        Check(!root.Stopped && bench.queue.Last() == null && bag[1].count == 20, "Assembly did not wait");
+        freeSlots = 4;
+        bag.SetLocked(1, true);
+        Tick();
+        Check(root.Stopped && history.CanResume(root) && !history.AwaitingPickup && bag[0].count == 434,
+            "Stock failure should wait for manual resume");
+        bag.SetLocked(1, false);
+        Tick();
+        Check(bench.queue.Last() == null && root.Stopped, "Restored supplies restarted a stopped order");
+        history.Resume(root);
+        Check(history.AwaitingPickup && !history.CanResume(root), "Resume did not wake the scheduler");
+        Tick();
+        Tick();
+        Check(bench.queue.Count(q => q?.Multiplier > 0) == 1 && root.Status == null && !root.Stopped,
+            "Resume repeated the final job or retained the warning");
+        Console.WriteLine("Station loss, queue capacity, intermediate wait and manual stock recovery passed.");
         Check(bag[0].count == 414 && bag[1].IsEmpty() && history.Jobs.Single().Components.Count == 3, "Kit costs or progress wrong");
         Check(history.Jobs.Single() == root && root.FinishedWork == 86 && root.Stations.Single().Name == "Bench",
             "Assembly replaced the submitted root");

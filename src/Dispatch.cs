@@ -182,14 +182,16 @@ namespace Workshop
         {
             var planner = new CraftPlanner(stations, bins);
             var quote = planner.Choose(request, out string reason);
-            if (quote == null && request.Error == null && tree != null && request.Options.Count > 0)
+            if (quote == null && !planner.WaitForStation && request.Error == null && tree != null && request.Options.Count > 0)
             {
                 var root = request.Options[0];
                 var rows = tree.Describe(root, planner);
                 var steps = planner.Components(root, rows, ref reason, continuation?.Remaining, out var remaining);
                 if (steps != null) return Enqueue(world, owner, steps, plan, continuation, root, tier, remaining, rows);
             }
-            return quote == null ? reason : Enqueue(world, owner, new List<CraftQuote> { quote }, plan, continuation);
+            if (quote != null) return Enqueue(world, owner, new List<CraftQuote> { quote }, plan, continuation);
+            if (continuation != null) continuation.WaitForStation = planner.WaitForStation;
+            return reason;
         }
 
         static string Enqueue(World world, int owner, List<CraftQuote> steps, int plan, CraftContinuation continuation,
@@ -209,7 +211,11 @@ namespace Workshop
                 foreach (var part in step.Parts)
                 {
                     var tile = part.Key.Tile;
-                    if (tile.IsUserAccessing()) return $"{part.Key.Name} is in use";
+                    if (tile.IsUserAccessing())
+                    {
+                        if (continuation != null) continuation.WaitForStation = true;
+                        return $"{part.Key.Name} is in use";
+                    }
                     queues.TryGetValue(tile, out var queue);
                     queues[tile] = Append(queue ?? tile.Queue, recipe, part.Value, owner);
                     if (!step.Option.Original.materialBasedRecipe) continue;

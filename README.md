@@ -81,8 +81,7 @@ alternatives when an ingredient, tool or station is missing.
 Enable Local or Remote pickup and allow backpack ingredients. Leave space in
 unlocked slots. Follow the submitted jobs in Progress. Workshop checks fuel,
 output space, queue slots and live supplies again before each stage. Later
-stages do not reserve stock. If a check fails or a pickup cannot be confirmed,
-review Progress and replan. Leaving the world or loading changed code clears
+stages do not reserve stock. Leaving the world or loading changed code clears
 waiting steps. Jobs already in station queues continue.
 
 Forge recipes use existing smelted units. Use Forges to replenish those units.
@@ -125,6 +124,13 @@ counts once. Estimates use the longest active station queue, including work
 ahead, plus the time for later steps run in sequence. Parallel work in later
 steps can shorten the estimate. The plan header counts completed orders.
 Jobs that could not start stay in Craft.
+
+If a station becomes unavailable between stages, **Auto retry** keeps the order
+waiting. Return within range or free a queue slot or output space. Workshop
+checks again during active play when pickup is allowed. For a stopped order,
+check the warning and any unconfirmed trays. Restore the missing items, then
+select **Resume**. Workshop checks the remaining work against current stock.
+It will not automatically remake ingredients from a completed stage.
 
 Progress reads queues once a second while the tab is open. **Unavailable** keeps
 the last count when a station is busy, outside the scan area or unloaded. Pin the

@@ -123,9 +123,10 @@ namespace Workshop
             return total;
         }
 
-        string Evaluate(RecipeOption option, out CraftQuote quote, out bool shortage)
+        string Evaluate(RecipeOption option, out CraftQuote quote, out bool shortage, out bool waitForStation)
         {
             shortage = false;
+            waitForStation = false;
             quote = null;
             var recipe = option.Prepared;
             int Capacity(CraftStation s)
@@ -140,6 +141,7 @@ namespace Workshop
             var parts = CraftPlan.Split(trial, option.Original, option.Crafts, recipe.craftingTime, Capacity);
             if (parts.Count == 0)
             {
+                waitForStation = true;
                 var matches = stations.Where(s => s.Accepts(option.Original)).ToList();
                 if (matches.Count == 0) return StationRequirement(recipe);
                 var open = matches.Where(s => s.FreeSlots > 0).ToList();
@@ -162,7 +164,11 @@ namespace Workshop
                 }
             foreach (var station in parts.Keys)
             {
-                if (station.Tile.IsUserAccessing()) return $"{station.Name} is in use";
+                if (station.Tile.IsUserAccessing())
+                {
+                    waitForStation = true;
+                    return $"{station.Name} is in use";
+                }
                 if (!Survey.ReserveFuel(station, transfer)) return $"{station.Name} needs more fuel or a free fuel slot";
             }
             quote = new CraftQuote { Option = option, Parts = parts, Transfer = transfer,
@@ -176,9 +182,9 @@ namespace Workshop
             return stations.Any(s => s.Accepts(recipe)) ? "All matching station queues are full" : StationRequirement(recipe);
         }
 
-        public string CheckStep(RecipeOption option)
+        public string CheckStep(RecipeOption option, out bool waitForStation)
         {
-            var error = Evaluate(option, out _, out bool shortage);
+            var error = Evaluate(option, out _, out bool shortage, out waitForStation);
             return shortage ? null : error;
         }
 
@@ -190,6 +196,7 @@ namespace Workshop
         }
 
         bool missingInputs;
+        public bool WaitForStation { get; private set; }
 
         // Recheck the live tree after each pickup. Never replace lost inputs by silently
         // expanding the remaining work beyond the quantities the player submitted.
@@ -201,6 +208,7 @@ namespace Workshop
             var blocker = rows.FirstOrDefault(r => r.Blocked);
             if (blocker != null)
             {
+                WaitForStation = blocker.WaitForStation;
                 reason = blocker.Name + "   /   " + blocker.Action;
                 return null;
             }
@@ -213,10 +221,17 @@ namespace Workshop
             }
             var amounts = missing.GroupBy(r => r.Step.Original.itemValueType)
                 .ToDictionary(g => g.Key, g => g.Sum(r => r.Need - r.Have));
-            if (allowed != null && amounts.Any(a => !allowed.TryGetValue(a.Key, out long limit) || a.Value > limit))
+            if (allowed != null)
             {
-                reason = "Stock changed. Check the ingredient tree and submit again.";
-                return null;
+                foreach (var row in missing)
+                {
+                    int type = row.Step.Original.itemValueType;
+                    allowed.TryGetValue(type, out long limit);
+                    long gap = amounts[type] - limit;
+                    if (gap <= 0) continue;
+                    reason = $"Restore {gap:N0} {row.Name} before resuming.";
+                    return null;
+                }
             }
 
             // Schedule every independent branch whose inputs are ready in this pass.
@@ -236,6 +251,7 @@ namespace Workshop
                 var quote = trial.Choose(new CraftRequest { Options = { option } }, out var error);
                 if (quote == null)
                 {
+                    WaitForStation = trial.WaitForStation;
                     reason = row.Name + "   /   " + error;
                     return null;
                 }
@@ -258,13 +274,18 @@ namespace Workshop
         public CraftQuote Choose(CraftRequest request, out string error)
         {
             missingInputs = false;
+            WaitForStation = false;
             error = request.Error;
             if (error != null) return null;
             var available = new List<CraftQuote>();
             foreach (var option in request.Options)
             {
-                var reason = Evaluate(option, out var quote, out bool shortage);
-                if (option == request.Options[0]) missingInputs = shortage;
+                var reason = Evaluate(option, out var quote, out bool shortage, out bool wait);
+                if (option == request.Options[0])
+                {
+                    missingInputs = shortage;
+                    WaitForStation = wait;
+                }
                 if (reason == null) available.Add(quote);
                 else error ??= reason;
             }

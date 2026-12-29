@@ -77,7 +77,10 @@ namespace Workshop
             if (selectedJob.Stopped)
             {
                 Fill(new Rect(342, 130, 590, 42), Blocked);
-                Text(new Rect(350, 130, 575, 42), selectedJob.Status, 14, Color.white, bold: true, wrap: true);
+                bool resume = history.CanResume(selectedJob);
+                Text(new Rect(350, 130, resume ? 458 : 575, 42), selectedJob.Status, 14, Color.white, bold: true, wrap: true);
+                if (resume && Button(new Rect(816, 134, 111, 34), "Resume", true))
+                    history.Resume(selectedJob);
             }
             else
             {

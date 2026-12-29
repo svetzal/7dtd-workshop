@@ -8,6 +8,7 @@ namespace Workshop
     internal sealed class CraftContinuation
     {
         public readonly SubmittedJob Root;
+        public bool WaitForStation;
         public readonly Dictionary<int, long> Remaining;
 
         public CraftContinuation(SubmittedJob root, Dictionary<int, long> remaining)
@@ -27,7 +28,19 @@ namespace Workshop
         readonly List<StationProgress> deliveries = new List<StationProgress>();
         readonly List<(SubmittedJob Final, Recipe Recipe, int Tier, List<StationProgress> Parts, Dictionary<int, long> Remaining)> waiting =
             new List<(SubmittedJob, Recipe, int, List<StationProgress>, Dictionary<int, long>)>();
-        public bool AwaitingPickup => deliveries.Count > 0 || waiting.Count > 0;
+        public bool AwaitingPickup => deliveries.Count > 0 || waiting.Any(w => !w.Final.Stopped);
+
+        public bool CanResume(SubmittedJob job) => job.Stopped && waiting.Any(w => w.Final == job);
+
+        public void Resume(SubmittedJob job)
+        {
+            if (!CanResume(job)) return;
+            // Only a deliberate retry may use stock the player recovered from an unconfirmed tray.
+            var pending = waiting.Single(w => w.Final == job);
+            pending.Parts.RemoveAll(p => p.PickupFinished && !p.Delivered);
+            job.Stopped = false;
+            job.Status = "Waiting for pickup and a fresh stock check";
+        }
 
         public void WaitFor(SubmittedJob final, Recipe recipe, int tier, List<SubmittedJob> jobs, Dictionary<int, long> remaining)
         {
@@ -50,15 +63,24 @@ namespace Workshop
             foreach (var pending in waiting.ToArray())
             {
                 var final = pending.Final;
+                if (final.Stopped) continue;
                 bool lost = pending.Parts.Any(p => p.PickupFinished && !p.Delivered);
                 if (!lost && pending.Parts.Any(p => !p.Delivered)) continue;
-                waiting.Remove(pending);
                 final.Stopped = true;
-                final.Status = "Ingredient pickup unconfirmed. Check trays and replan.";
-                if (lost) continue;
-                // Never repeat a withdrawal after a failed or interrupted handoff.
-                string error = submit(pending.Recipe, final.Total, pending.Tier, final.Plan, new CraftContinuation(final, pending.Remaining));
-                if (error != null) final.Status = "Replan   /   " + error;
+                if (lost)
+                {
+                    final.Status = "Ingredient pickup unconfirmed. Check trays before resuming.";
+                    continue;
+                }
+                // Remove before dispatch. An exception after a write must never replay that write.
+                waiting.Remove(pending);
+                final.Status = "Check station queues before submitting again.";
+                var continuation = new CraftContinuation(final, pending.Remaining);
+                string error = submit(pending.Recipe, final.Total, pending.Tier, final.Plan, continuation);
+                if (error == null) continue;
+                waiting.Add(pending);
+                final.Stopped = !continuation.WaitForStation;
+                final.Status = continuation.WaitForStation ? "Auto retry   /   " + error : error;
             }
         }
         public int NextPlan => Jobs.Count == 0 ? 1 : Jobs[0].Plan + 1;

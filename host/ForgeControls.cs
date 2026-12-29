@@ -6,6 +6,7 @@ namespace Workshop
     {
         PlayerMoveController captured;
         bool clicked;
+        int? selectedButton;
         GUIStyle buttonText;
 
         // Give the planner the pointer only while its tab is visible. Leave the
@@ -32,6 +33,7 @@ namespace Workshop
         void ReleasePointer()
         {
             clicked = false;
+            selectedButton = null;
             if (ReferenceEquals(captured, null)) return;
             if (captured != null) captured.SetControllableOverride(true);
             captured = null;
@@ -39,7 +41,7 @@ namespace Workshop
             if (game != null) game.SetCursorEnabledOverride(false, LocalPlayerUI.AnyCursorWindowOpen());
         }
 
-        void DrawAutoButton()
+        void DrawForgeControls()
         {
             float scale = Mathf.Min(Screen.width / 1000f, Screen.height / 680f);
             var rect = new Rect(Screen.width / 2f + 280 * scale, Screen.height / 2f - 263 * scale,
@@ -49,22 +51,44 @@ namespace Workshop
             try
             {
                 GUI.enabled = enabled && captured != null && !stale && view.Current is IForgeAutomation;
-                if (GUI.Button(rect, GUIContent.none, GUIStyle.none)) clicked = true;
-                if (Event.current.type != EventType.Repaint) return;
-                bool hover = GUI.enabled && rect.Contains(Event.current.mousePosition);
-                var accent = run.Active ? new Color(.34f, .89f, .72f) : new Color(.65f, .73f, .79f);
+                bool repaint = Event.current.type == EventType.Repaint;
+                var mint = new Color(.34f, .89f, .72f);
+                var grey = new Color(.65f, .73f, .79f);
+                var dark = new Color(.08f, .14f, .18f);
+                var hoverFill = new Color(.14f, .23f, .27f);
                 void Fill(Rect area, Color tint)
                 {
                     GUI.color = tint;
                     GUI.DrawTexture(area, Texture2D.whiteTexture);
                 }
-                Fill(rect, hover ? Color.white : accent);
-                var inner = new Rect(rect.x + scale, rect.y + scale, rect.width - 2 * scale, rect.height - 2 * scale);
-                Fill(inner, hover ? new Color(.14f, .23f, .27f) : new Color(.08f, .14f, .18f));
-                Fill(new Rect(rect.x + 12 * scale, rect.y + 11 * scale, 42 * scale, 21 * scale), accent);
-                Fill(new Rect(rect.x + (run.Active ? 36 : 15) * scale, rect.y + 14 * scale, 15 * scale, 15 * scale), Color.black);
                 buttonText ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
                 buttonText.fontSize = Mathf.RoundToInt(17 * scale);
+                float left = Screen.width / 2f - 286 * scale;
+                for (int i = 0; i < ForgeRun.Strategies.Length; i++)
+                {
+                    int? percent = ForgeRun.Strategies[i];
+                    float width = (percent.HasValue ? 93 : 154) * scale;
+                    var option = new Rect(left, rect.y, width, rect.height);
+                    left += width + 4 * scale;
+                    if (GUI.Button(option, GUIContent.none, GUIStyle.none)) selectedButton = i;
+                    if (!repaint) continue;
+                    bool selected = run.StrategyIndex == i;
+                    bool over = GUI.enabled && option.Contains(Event.current.mousePosition);
+                    Fill(option, selected ? mint : over ? hoverFill : dark);
+                    GUI.color = Color.white;
+                    buttonText.normal.textColor = selected ? Color.black : over ? Color.white : grey;
+                    GUI.Label(option, percent.HasValue ? $"{percent}%" : "Small batches", buttonText);
+                }
+                if (GUI.Button(rect, GUIContent.none, GUIStyle.none)) clicked = true;
+                if (!repaint) return;
+                bool hover = GUI.enabled && rect.Contains(Event.current.mousePosition);
+                var accent = run.Active ? mint : grey;
+                Fill(rect, hover ? Color.white : accent);
+                var inner = new Rect(rect.x + scale, rect.y + scale, rect.width - 2 * scale, rect.height - 2 * scale);
+                Fill(inner, hover ? hoverFill : dark);
+                Fill(new Rect(rect.x + 12 * scale, rect.y + 11 * scale, 42 * scale, 21 * scale), accent);
+                Fill(new Rect(rect.x + (run.Active ? 36 : 15) * scale, rect.y + 14 * scale, 15 * scale, 15 * scale), Color.black);
+                buttonText.normal.textColor = Color.white;
                 GUI.color = Color.white;
                 GUI.Label(new Rect(rect.x + 56 * scale, rect.y, 103 * scale, rect.height), run.ButtonLabel, buttonText);
             }

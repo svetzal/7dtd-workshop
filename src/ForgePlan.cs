@@ -97,7 +97,7 @@ namespace Workshop
         public static Page Preview(List<Forge> forges, long iron, long clay, int percent,
             int ironStack, int clayStack, int wood, int coal)
         {
-            var page = new Page($"Forge plan  /  {percent}% of a stack  /  Next load at last scan");
+            var page = new Page("Forge plan");
             int it = (int)Math.Ceiling(ironStack * percent / 100d);
             int ct = (int)Math.Ceiling(clayStack * percent / 100d);
             var rows = Distribute(forges, iron, clay, it, ct);

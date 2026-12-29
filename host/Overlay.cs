@@ -30,13 +30,14 @@ namespace Workshop
         bool open;
         bool stale;
         int tab, offset;
-        int? stockpilePercent;
         const int Rows = 18;
 
         void Update()
         {
             bool click = clicked;
             clicked = false;
+            int? selection = selectedButton;
+            selectedButton = null;
             bool alt = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
             bool toggle = alt && Input.GetKeyDown(KeyCode.J);
             if (!open && !toggle && !run.Active) return;
@@ -44,11 +45,13 @@ namespace Workshop
             var player = world?.GetPrimaryPlayer();
             bool solo = player != null && ConnectionManager.Instance.IsSinglePlayer;
             bool blocked = !solo || LocalPlayerUI.AnyCursorWindowOpen();
-            bool configure = !blocked && open && tab == 1 && !toggle &&
-                (click || (alt && Input.GetKeyDown(KeyCode.Backslash)));
-            if (configure) run.Toggle(world, view.Current as IForgeAutomation, stockpilePercent, stale);
+            bool planner = !blocked && open && tab == 1 && !toggle;
+            if (planner && !selection.HasValue && alt && Input.GetKeyDown(KeyCode.UpArrow))
+                selection = (run.StrategyIndex + 1) % ForgeRun.Strategies.Length;
+            bool changeTarget = planner && selection.HasValue && selection.Value != run.StrategyIndex;
             bool refresh = toggle || (open && alt && Input.GetKeyDown(KeyCode.DownArrow));
-            bool changeTarget = open && alt && tab == 1 && Input.GetKeyDown(KeyCode.UpArrow);
+            if (planner && !changeTarget && (click || (alt && Input.GetKeyDown(KeyCode.Backslash))))
+                run.Toggle(world, view.Current as IForgeAutomation, stale);
             if (run.Active)
             {
                 try
@@ -67,13 +70,13 @@ namespace Workshop
             if (changeTarget || refresh)
             {
                 open = true;
-                int? target = changeTarget ? (stockpilePercent == 100 ? (int?)null : (stockpilePercent ?? 0) + 25) : stockpilePercent;
+                int? target = changeTarget ? ForgeRun.Strategies[selection.Value] : run.Target;
                 try
                 {
                     bool changed = view.Refresh(Payload, target);
-                    if (changed || changeTarget) run.Stop();
+                    if (changeTarget) run.Select(selection.Value);
+                    if (changed) run.Stop();
                     if (changed) Debug.Log($"[Workshop] Loaded diagnostics revision {view.Revision}.");
-                    stockpilePercent = target;
                     stale = false;
                 }
                 catch (Exception failure)
@@ -103,7 +106,7 @@ namespace Workshop
             if (!open) return;
             if (Event.current.type != EventType.Repaint)
             {
-                if (tab == 1 && view.Count > 1) DrawAutoButton();
+                if (tab == 1 && view.Count > 1) DrawForgeControls();
                 return;
             }
             if (view.Count == 0)
@@ -114,7 +117,7 @@ namespace Workshop
             string status = stale ? "Update failed - stale data" : $"Revision {view.Revision}";
             if (run.Active || tab == 1) status += "     Auto " + run.Status;
             view.Current.Draw(tab, offset, Rows, status);
-            if (tab == 1) DrawAutoButton();
+            if (tab == 1) DrawForgeControls();
         }
     }
 }

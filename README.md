@@ -35,7 +35,10 @@ ingredients, fuel or output space. Workshop does not queue recipes.
 ## Run nearby forges
 
 Automation starts off. Press **Option+J**, then **Right** to see the next proposed load.
-Choose a strategy with **Option+Up**. Click **Auto OFF** at the top right to start. The switch moves right and reads **Auto ON**.
+Click **Small batches** or an iron and clay stockpile target (**25%**, **50%**, **75%** or **100%**).
+The highlighted button shows the current strategy. Choosing another strategy refreshes
+the preview and stops Auto. Clicking the selected button leaves Auto alone.
+Click **Auto OFF** at the top right to start. The switch moves right and reads **Auto ON**.
 The forge page captures the mouse. Switch pages or close Workshop to resume character control.
 **Option+Backslash** also toggles Auto.
 The header shows the live run status. The rows show the last scan. Refresh with **Option+Down**.
@@ -76,7 +79,7 @@ Existing loads and crafting queues can keep a forge busy longer.
 
 ### Iron and clay stockpiles
 
-Press **Option+Up** to select a percentage of a raw stack per material per forge.
+Click a percentage to set the raw stack target per material per forge. **Option+Up** cycles through the same choices.
 After 100%, the next press returns to Small batches.
 
 - Read each line as the raw count now plus the proposed addition. The planner uses

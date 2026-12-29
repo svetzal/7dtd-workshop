@@ -16,12 +16,23 @@ namespace Workshop
         public bool Active => pass != null;
         public string Status { get; private set; } = "Off";
 
+        public static readonly int?[] Strategies = { null, 25, 50, 75, 100 };
+        public int StrategyIndex { get; private set; }
+        public int? Target => Strategies[StrategyIndex];
+
+        public void Select(int index)
+        {
+            if (index == StrategyIndex) return;
+            Stop();
+            StrategyIndex = index;
+        }
+
         public string ButtonLabel => Active ? "Auto ON" : "Auto OFF";
 
-        public void Toggle(object session, IForgeAutomation automation, int? target, bool stale)
+        public void Toggle(object session, IForgeAutomation automation, bool stale)
         {
             if (Active) Stop();
-            else if (!stale && automation != null) Start(session, automation.CreatePass(target));
+            else if (!stale && automation != null) Start(session, automation.CreatePass(Target));
         }
 
         public void Start(object session, Func<string> replenish)

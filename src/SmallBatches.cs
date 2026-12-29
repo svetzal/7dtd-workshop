@@ -83,7 +83,7 @@ namespace Workshop
 
         public static Page Preview(List<Forge> forges, Dictionary<MaterialKind, long> stock, int wood, int coal)
         {
-            var page = new Page("Forge plan  /  Small batches  /  Next load at last scan");
+            var page = new Page("Forge plan");
             var plan = Plan(forges, stock);
             var byForge = plan.ToLookup(b => b.Forge);
             var active = forges.Where(f => f.Unavailable == null).ToList();

@@ -233,19 +233,32 @@ Check(mixed.Any(b => b.Forge == lowLead && b.Material == MaterialKind.Lead) &&
 var button = new ForgeRun();
 var factory = new SelectedStrategy();
 Check(button.ButtonLabel == "Auto OFF", "Start with a visible off state");
-button.Toggle(session, factory, 75, true);
+button.Select(3);
+button.Toggle(session, factory, true);
 Check(!button.Active, "Stale scans cannot start a run");
-button.Toggle(session, null, 75, false);
+button.Toggle(session, null, false);
 Check(!button.Active, "A view without automation cannot start a run");
-button.Toggle(session, factory, 75, false);
+button.Toggle(session, factory, false);
 button.Tick(session, true, false, 20);
 Check(button.ButtonLabel == "Auto ON" && button.Status == "On   75%", "Click starts selected stockpile");
-button.Toggle(session, factory, 75, false);
+button.Toggle(session, factory, false);
 button.Tick(session, true, false, 25);
 Check(button.ButtonLabel == "Auto OFF" && button.Status == "Off", "Second click stops replenishment");
-button.Toggle(session, factory, null, false);
+button.Select(0);
+button.Toggle(session, factory, false);
 button.Tick(session, true, false, 30);
 Check(button.Status == "On   Small batches", "Restart with the newly selected strategy");
+
+foreach (var (index, expected) in new[] { (4, "100%"), (1, "25%"), (3, "75%"), (2, "50%"), (0, "Small batches") })
+{
+    button.Select(index);
+    Check(!button.Active, "Changing strategy stops automatic loading");
+    button.Toggle(session, factory, false);
+    button.Select(index);
+    button.Tick(session, true, false, 40);
+    Check(button.Active && button.Status == "On   " + expected,
+        "A direct choice starts the requested strategy and reselecting it keeps it running");
+}
 
 sealed class SelectedStrategy : IForgeAutomation
 {

@@ -28,7 +28,7 @@ Check(Report.RecipeLine("Glue", true, null) == "Glue", "No known lock or missing
 
 static Forge EmptyForge(int n) => new Forge
 {
-    Name = $"Forge {n}", EmptySlots = 2,
+    Name = $"Forge {n}",
     Iron = new Feed { Room = 30000, SecondsEach = .5 },
     Clay = new Feed { Room = 6000, SecondsEach = 2 }
 };
@@ -50,7 +50,7 @@ Check(preview.Lines.Count == 18 && preview.Lines.Count(l =>
 Check(preview.Lines[0].Contains("50:00") && preview.Lines[1].Contains("2,500 left") &&
     preview.Lines[2].Contains("300 wood or 150 coal"), "Parallel finish and total fuel");
 var loaded = EmptyForge(1);
-loaded.EmptySlots = 1;
+loaded.Slots[0] = "Iron x1000";
 loaded.Iron.Loaded = 1000;
 loaded.Iron.Remaining = 499.5;
 loaded.Queue = 600;
@@ -59,7 +59,7 @@ var pair = ForgePlan.Distribute(new[] { loaded, EmptyForge(2) }, 1200, 40, 1500,
 Check(pair[0].Iron == 100 && pair[1].Iron == 1100 && pair.All(r => r.Clay == 20),
     "Catch up the emptier forge without moving existing stock");
 Check(pair[0].Finish == 549.5 && pair[0].Shortfall == 90, "Partial melt, longer queue and fuel on hand");
-loaded.EmptySlots = 0;
+loaded.Slots[1] = "Lead x50";
 loaded.Iron.Room = 3;
 var busy = new Forge { Name = "Busy", Unavailable = "In use" };
 var blocked = ForgePlan.Preview(new() { loaded, busy, EmptyForge(3) }, 3000, 2100, 25, 6000, 6000, 50, 100);
@@ -67,7 +67,7 @@ Check(blocked.Lines.Any(l => l.Contains("1,000 + 3 (cap)") && l.Contains("Clay 0
     blocked.Lines.Any(l => l.Contains("In use")) && blocked.Lines[1].Contains("1,497 left"),
     "Reserve capacity and exclude busy or blocked slots");
 var single = EmptyForge(1);
-single.EmptySlots = 1;
+single.Slots[0] = "Lead x50";
 single.Melt = 780;
 var limited = ForgePlan.Distribute(new[] { single }, 100, 200, 1500, 1500).Single();
 Check(limited.Clay == 200 && limited.Iron == 0 && limited.Finish == 780, "One empty slot never takes both resources");
@@ -81,3 +81,59 @@ foreach (int target in new[] { 25, 50, 75, 100 })
     Check(view.Lines[4].Contains($"Iron 0 + {60 * target:N0} (target)") &&
         view.Lines[4].Contains($"Clay 0 + {40 * target:N0} (target)"), "Independent stack sizes");
 }
+
+static Forge BatchForge(int n)
+{
+    var f = EmptyForge(n);
+    foreach (var m in SmallBatches.Materials)
+        f.Feeds[m] = new Feed { Room = 6000, SecondsEach = m == MaterialKind.Clay ? 5 : 1 };
+    return f;
+}
+
+var supply = SmallBatches.Materials.ToDictionary(m => m, m => 1000L);
+var bank = Enumerable.Range(1, 5).Select(BatchForge).ToList();
+var batches = SmallBatches.Plan(bank, supply);
+Check(batches.Count == 10 && batches.Select(b => b.Material).Distinct().Count() == 6 &&
+    batches.GroupBy(b => b.Material).All(g => g.Count() <= 2), "Cover all six, share ten slots evenly");
+Check(batches.All(b => b.Seconds <= 120 && b.Count == (b.Material == MaterialKind.Clay ? 24 : 50)),
+    "Stop at either limit");
+Check(batches.Where(b => b.Forge == bank[0]).Select(b => b.Material)
+    .SequenceEqual(new[] { MaterialKind.Iron, MaterialKind.Clay }), "Pair iron and clay on equal balances");
+var small = SmallBatches.Preview(bank, supply, 50, 100);
+Check(small.Lines.Count == 18 && small.Lines[0].Contains("2:00") &&
+    small.Lines[4].Contains("Clay +24 (~2:00)") && small.Lines[5].Contains("3 wood or 2 coal"),
+    "Show per-slot times and shared fire");
+Check(supply.Values.All(x => x == 1000) && bank.All(f => f.Slots.All(s => s == null)),
+    "Preview leaves stock and forge slots untouched");
+
+var rotating = BatchForge(1);
+rotating.Slots[0] = "Iron x200";
+rotating.Iron.Committed = 200;
+rotating.Melt = 200;
+rotating.Queue = 230;
+rotating.Fuel = 170;
+rotating.Clay.SecondsEach = 121;
+rotating.Feeds[MaterialKind.Brass].Room = 0;
+rotating.Feeds[MaterialKind.Lead].Committed = 20;
+var next = SmallBatches.Plan(new() { rotating, busy }, supply).Single();
+Check(next.Slot == 1 && next.Material == MaterialKind.Sand, "Skip occupied, busy, capped and too slow");
+var partial = SmallBatches.Preview(new() { rotating, busy }, supply, 50, 100);
+Check(partial.Lines[4].Contains("Iron x200 (in place)") && partial.Lines[5].Contains("Extra 1:00")
+    && partial.Lines.Last().Contains("In use"), "Keep current loads and fuel the longer queue");
+rotating.Slots[1] = "Sand x10";
+Check(!SmallBatches.Plan(new() { rotating }, supply).Any(), "Wait for a free slot");
+
+var scarce = SmallBatches.Materials.ToDictionary(m => m, m => m == MaterialKind.Iron ? 17L : 0L);
+var shared = SmallBatches.Plan(bank, scarce);
+Check(shared.Sum(b => b.Count) == 17 && shared.All(b => b.Count == 1 || b.Count == 2),
+    "Share scarce supply without overspending");
+var nearCap = BatchForge(1);
+nearCap.Iron.Room = 3;
+Check(SmallBatches.Plan(new() { nearCap }, scarce).Sum(b => b.Count) == 3, "Slots share the forge cap");
+nearCap.Iron.SecondsEach = 2.41;
+nearCap.Iron.Room = 6000;
+scarce[MaterialKind.Iron] = 200;
+Check(SmallBatches.Plan(new() { nearCap }, scarce).All(b => b.Count == 49), "Round fractional loads down");
+scarce[MaterialKind.Iron] = 0;
+Check(SmallBatches.Preview(bank, scarce, 50, 100).Lines[4].Contains("No eligible stock"),
+    "Empty boxes leave slots unassigned");

@@ -7,5 +7,6 @@
   <ItemGroup>
     <Compile Include="../src/Report.cs"/>
     <Compile Include="../src/ForgePlan.cs"/>
+    <Compile Include="../src/SmallBatches.cs"/>
   </ItemGroup>
 </Project>

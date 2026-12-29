@@ -39,14 +39,14 @@ namespace Workshop
             return $"{tile.blockValue.Block.GetLocalizedBlockName()}   ({p.x}, {p.y}, {p.z})";
         }
 
-        public static List<Page> Read(World world, EntityPlayerLocal player, int percent)
+        public static List<Page> Read(World world, EntityPlayerLocal player, int? stockpilePercent)
         {
             var overview = new Page("Workstations");
             var storage = new Page("Storage totals");
             var boxes = new Page("By container");
             var pages = new List<Page> { overview, storage, boxes };
             var forges = new List<Forge>();
-            long iron = 0, clay = 0;
+            var stock = SmallBatches.Materials.ToDictionary(m => m, m => 0L);
             var all = new List<(string name, int count)>();
             foreach (var tile in Nearby(world, player.position).OrderBy(t => t.ToWorldPos().x)
                          .ThenBy(t => t.ToWorldPos().z).ThenBy(t => t.ToWorldPos().y))
@@ -76,11 +76,8 @@ namespace Workshop
                         foreach (var stack in grid.items)
                         {
                             if (stack == null || stack.IsEmpty()) continue;
-                            switch (stack.itemValue.ItemClass.GetItemName())
-                            {
-                                case "resourceScrapIron": iron += stack.count; break;
-                                case "resourceClayLump": clay += stack.count; break;
-                            }
+                            if (RawItems.TryGetValue(stack.itemValue.ItemClass.GetItemName(), out var material))
+                                stock[material] += stack.count;
                         }
                     }
                 }
@@ -91,13 +88,25 @@ namespace Workshop
                 }
             }
             storage.Lines.AddRange(Report.Totals(all));
-            pages.Insert(1, ForgePlan.Preview(forges, iron, clay, percent,
-                ItemClass.GetItem("resourceScrapIron", false).ItemClass.MaxCount,
-                ItemClass.GetItem("resourceClayLump", false).ItemClass.MaxCount,
-                ItemClass.GetFuelValue(ItemClass.GetItem("resourceWood", false)),
-                ItemClass.GetFuelValue(ItemClass.GetItem("resourceCoal", false))));
+            int wood = ItemClass.GetFuelValue(ItemClass.GetItem("resourceWood", false));
+            int coal = ItemClass.GetFuelValue(ItemClass.GetItem("resourceCoal", false));
+            pages.Insert(1, stockpilePercent.HasValue
+                ? ForgePlan.Preview(forges, stock[MaterialKind.Iron], stock[MaterialKind.Clay], stockpilePercent.Value,
+                    ItemClass.GetItem("resourceScrapIron", false).ItemClass.MaxCount,
+                    ItemClass.GetItem("resourceClayLump", false).ItemClass.MaxCount, wood, coal)
+                : SmallBatches.Preview(forges, stock, wood, coal));
             return pages;
         }
+
+        static readonly Dictionary<string, MaterialKind> RawItems = new Dictionary<string, MaterialKind>
+        {
+            ["resourceScrapIron"] = MaterialKind.Iron,
+            ["resourceClayLump"] = MaterialKind.Clay,
+            ["resourceScrapBrass"] = MaterialKind.Brass,
+            ["resourceScrapLead"] = MaterialKind.Lead,
+            ["resourceCrushedSand"] = MaterialKind.Sand,
+            ["resourceRockSmall"] = MaterialKind.Stone
+        };
 
         static bool IsForge(TileEntityWorkstation station) =>
             station.isModuleUsed[(int)TileEntityWorkstation.Module.Material_Input];
@@ -127,7 +136,12 @@ namespace Workshop
             var input = station.Input;
             // The vanilla panel exposes two slots even though the game reserves three.
             var visible = input.Take(2).ToArray();
-            forge.EmptySlots = visible.Count(s => s == null || s.IsEmpty());
+            for (int i = 0; i < visible.Length; i++)
+            {
+                var slot = visible[i];
+                if (slot == null || slot.IsEmpty()) continue;
+                forge.Slots[i] = $"{slot.itemValue.ItemClass.GetLocalizedItemName()} x{slot.count}";
+            }
             Feed Read(string category, string raw)
             {
                 var item = ItemClass.GetItem(raw, false).ItemClass;
@@ -151,11 +165,15 @@ namespace Workshop
                     feed.Remaining = Math.Max(feed.Remaining,
                         Report.Remaining(stack.count, current > 0 ? current : time, time));
                 }
+                feed.Committed = units;
                 feed.Room = ForgePlan.RawCapacity(unit.MaxCount, units, item.GetWeight());
                 return feed;
             }
-            forge.Iron = Read("iron", "resourceScrapIron");
-            forge.Clay = Read("clay", "resourceClayLump");
+            foreach (var raw in RawItems)
+            {
+                string category = raw.Value == MaterialKind.Sand ? "glass" : raw.Value.ToString().ToLowerInvariant();
+                forge.Feeds[raw.Value] = Read(category, raw.Key);
+            }
             return forge;
         }
 

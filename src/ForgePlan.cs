@@ -6,15 +6,18 @@ namespace Workshop
 {
     internal sealed class Feed
     {
-        public int Loaded, Room;
+        public int Loaded, Room, Committed;
         public double Remaining, SecondsEach;
     }
 
     internal sealed class Forge
     {
         public string Name, Unavailable;
-        public Feed Iron, Clay;
-        public int EmptySlots;
+        public readonly Dictionary<MaterialKind, Feed> Feeds = new Dictionary<MaterialKind, Feed>();
+        public Feed Iron { get => Feeds[MaterialKind.Iron]; set => Feeds[MaterialKind.Iron] = value; }
+        public Feed Clay { get => Feeds[MaterialKind.Clay]; set => Feeds[MaterialKind.Clay] = value; }
+        public readonly string[] Slots = new string[2];
+        public int EmptySlots => Slots.Count(s => s == null);
         public double Melt, Queue, Fuel;
     }
 
@@ -43,6 +46,13 @@ namespace Workshop
 
     internal static class ForgePlan
     {
+        public static string ExtraFuel(IEnumerable<double> deficits, int wood, int coal)
+        {
+            long Needed(int seconds) => deficits.Sum(d => (long)Math.Ceiling(d / seconds));
+            return wood <= 0 || coal <= 0 ? "fuel equivalents unavailable" :
+                $"{Needed(wood):N0} wood or {Needed(coal):N0} coal";
+        }
+
         public static int RawCapacity(int cap, int committedUnits, int weight) =>
             Math.Max(0, cap - committedUnits) / weight;
 
@@ -86,7 +96,7 @@ namespace Workshop
         public static Page Preview(List<Forge> forges, long iron, long clay, int percent,
             int ironStack, int clayStack, int wood, int coal)
         {
-            var page = new Page($"Forge plan    /    {percent}% of a stack    /    Alt+Up changes target");
+            var page = new Page($"Forge plan    /    {percent}% of a stack    /    Alt+Up changes strategy");
             int it = (int)Math.Ceiling(ironStack * percent / 100d);
             int ct = (int)Math.Ceiling(clayStack * percent / 100d);
             var rows = Distribute(forges, iron, clay, it, ct);
@@ -96,12 +106,7 @@ namespace Workshop
             long leftClay = clay - active.Sum(r => (long)r.Clay);
             page.Lines.Add($"{rows.Length} forges   /   Raw target per forge    Iron {it:N0}    Clay {ct:N0}    /    Parallel melt ~{Report.Duration(finish)}");
             page.Lines.Add($"Boxes    Iron {iron:N0}  ({leftIron:N0} left)      Clay {clay:N0}  ({leftClay:N0} left)");
-            string Extra(IEnumerable<Allocation> set)
-            {
-                long Count(int seconds) => set.Sum(r => (long)Math.Ceiling(r.Shortfall / seconds));
-                if (wood <= 0 || coal <= 0) return "fuel equivalents unavailable";
-                return $"{Count(wood):N0} wood or {Count(coal):N0} coal";
-            }
+            string Extra(IEnumerable<Allocation> set) => ExtraFuel(set.Select(r => r.Shortfall), wood, coal);
             page.Lines.Add($"Extra fuel including queues    {Extra(active)}     /     Loaded + proposed below");
             foreach (var row in rows)
             {

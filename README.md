@@ -12,7 +12,7 @@ Close other windows and press **Option+J** (Alt+J). The game keeps running.
 | --- | --- |
 | Left / Right | Cycle through the station summary, forge plan, storage totals, individual boxes and each station |
 | Up / Down | Move one page within the current view |
-| Option+Up | On the forge plan, rescan and cycle through 25%, 50%, 75% and 100% |
+| Option+Up | On the forge plan, rescan and cycle through Small batches and 25%, 50%, 75%, 100% stockpiles |
 | Option+Down | Take a fresh snapshot |
 | Option+J | Close Workshop |
 
@@ -33,9 +33,29 @@ ingredients, fuel or output space. Workshop never starts a job or moves an item.
 
 ## Preview a forge load
 
-Press **Option+J**, then **Right**. The second view plans one top-up across all nearby
-smelting forges. It starts at 25% of a raw stack of each material per forge. The selected
-percentage lasts for the session. Nothing is loaded, lit or kept topped up.
+Press **Option+J**, then **Right**. The selected strategy lasts for the session.
+Both strategies show what would happen on this scan. Workshop leaves the inventory,
+fuel and fires alone. Automatic replenishment when you enter range is future work.
+
+### Small batches (default)
+
+Each empty slot gets up to 50 items or two minutes of estimated melting time,
+whichever comes first. For example, five seconds per item allows 24 items.
+A loaded slot stays as it is until empty, even if its stack is small. Refresh with
+**Option+Down** to see what would go into newly available slots.
+
+Workshop uses iron, clay soil, brass, lead, crushed sand (glass) and small stone
+from eligible boxes. It gives forges with fewer choices first pick, favours different
+materials in each forge and spreads slots across the materials available. When slot
+counts tie, lower combined reserves and pending inputs get priority. The planner
+shares scarce items across selected slots and counts both slots against each forge's
+material cap. It skips busy forges. The two-minute limit applies to proposed additions.
+Existing loads and crafting queues can keep a forge busy longer.
+
+### Iron and clay stockpiles
+
+Press **Option+Up** to select a percentage of a raw stack per material per forge.
+After 100%, the next press returns to Small batches.
 
 - Read each line as the raw count now plus the proposed addition. The planner uses
   loose iron and clay soil in eligible storage boxes. It leaves existing stacks in place.
@@ -75,7 +95,7 @@ the Workshop directory out of Mods.
    Check the missing tool label on a forge without one and the lock label on an unlearned recipe.
 4. Use a workbench's long recipe list to check paging. Check that opening inventory closes
    the overlay. Compare stack counts and queues before and after scanning an idle base.
-5. Compare the forge plan with every forge in range. Cycle the target and verify that
-   existing inputs count toward it. Compare the estimate with a timed melt under uninterrupted
+5. Compare the forge plan with every forge in range. Check that Small batches leaves loaded slots alone.
+   Cycle the stockpile target and verify that existing inputs count toward it. Compare the estimate with a timed melt under uninterrupted
    burning. Confirm that refreshing the preview leaves inventory and ignition unchanged.
 6. Check the latest game log for `[Workshop]` and any scan errors.

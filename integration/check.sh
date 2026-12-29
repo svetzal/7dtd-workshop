@@ -20,8 +20,9 @@ for name in first second broken; do
     compile -r:"$work/Workshop.dll" -target:library -define:"$(echo "$name" | tr a-z A-Z)" -out:"$work/$name/Workshop.Diagnostics.dll" integration/Fixture.cs
 done
 compile -r:"$work/Workshop.dll" -out:"$work/Reload.exe" integration/Reload.cs
+version=$(xmllint --xpath 'string(/xml/Version/@value)' ModInfo.xml)
 module="$PWD/bin/$target/Workshop.Diagnostics.dll"
-(cd "$work" && ./mono "$runtime/libmonobdwgc-2.0.dylib" "$managed" "$runtime/libmono-native.dylib" "$work/Reload.exe" "$module")
+(cd "$work" && ./mono "$runtime/libmonobdwgc-2.0.dylib" "$managed" "$runtime/libmono-native.dylib" "$work/Reload.exe" "$module" "$version")
 compile -r:"$work/Workshop.dll" -out:"$work/ForgeInventory.exe" -r:"$managed/System.dll" -r:"$managed/System.Core.dll" \
     -r:"$managed/netstandard.dll" -r:"$managed/Assembly-CSharp.dll" -r:"$managed/UnityEngine.CoreModule.dll" \
     -r:"$managed/UnityEngine.IMGUIModule.dll" -r:"$managed/UnityEngine.InputLegacyModule.dll" \

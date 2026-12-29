@@ -8,4 +8,14 @@
     <Compile Include="src/*.cs"/>
     <ProjectReference Include="host/Loader.csproj" Private="false"/>
   </ItemGroup>
+  <Target Name="WorkshopVersion" BeforeTargets="GetAssemblyVersion">
+    <XmlPeek XmlInputPath="ModInfo.xml" Query="/xml/Version/@value">
+      <Output TaskParameter="Result" PropertyName="Version"/>
+    </XmlPeek>
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(Version)', '^(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)$'))"
+           Text="Use a major.minor.patch release version in ModInfo.xml."/>
+    <PropertyGroup>
+      <InformationalVersion>$(Version)</InformationalVersion>
+    </PropertyGroup>
+  </Target>
 </Project>

@@ -79,6 +79,21 @@ namespace Workshop
             GUI.DrawTextureWithTexCoords(box, icon.Texture, icon.UV);
         }
 
+        static readonly string Release = "v" + typeof(Diagnostics).Assembly.GetName().Version.ToString(3);
+
+        internal static (string Context, string Indicator) Header(string status)
+        {
+            // The loader sends either a session revision, base coverage or a warning, then optional Auto status.
+            const string separator = "     Auto ";
+            int split = status.IndexOf(separator, StringComparison.Ordinal);
+            string context = split < 0 ? status : status.Substring(0, split);
+            string auto = split < 0 ? "" : "Auto " + status.Substring(split + separator.Length) + "    ";
+            const string prefix = "Revision ";
+            if (context.StartsWith(prefix, StringComparison.Ordinal))
+                return ("", auto + Release + "+r" + context.Substring(prefix.Length));
+            return (context, auto + Release);
+        }
+
         public void Draw(int tab, int offset, int rows, string status)
         {
             if (live.Due(tab, GUI.enabled, Time.unscaledTime)) RefreshPanel(tab);
@@ -96,7 +111,12 @@ namespace Workshop
                 if (Button(new Rect(288, 4, 110, 34), "FORGES", tab == 1)) RequestedTab = 1;
                 if (Button(new Rect(401, 4, 128, 34), "PROGRESS", tab == 2)) RequestedTab = 2;
                 if (Button(new Rect(532, 4, 120, 34), "SETTINGS", tab == 3)) RequestedTab = 3;
-                Text(new Rect(656, 1, 277, 40), status, status.Length > 34 ? 12 : 14, Gold, TextAnchor.MiddleRight);
+                var header = Header(status);
+                bool stacked = header.Context.Length > 0;
+                if (stacked)
+                    Text(new Rect(656, 1, 277, 19), header.Context, 12, Gold, TextAnchor.MiddleRight);
+                Text(new Rect(656, stacked ? 20 : 1, 277, stacked ? 21 : 40), header.Indicator,
+                    header.Indicator.Length > 31 ? 12 : 14, Gold, TextAnchor.MiddleRight);
                 Fill(new Rect(2, 44, 936, 48), Slate);
                 if (tab == 3)
                 {

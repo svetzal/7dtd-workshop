@@ -240,8 +240,9 @@ build and install. For another installation, set `GameDir` to the directory cont
 
 1. Edit the planner, survey or window in `src/`. Run `./install.sh` while playing.
 2. In the open overlay, press **Option+Down**. If closed, press **Option+J**.
-3. Check the revision in the header. It starts at 1 and advances when changed code
-   loads successfully. A refresh keeps the selected reserve and tab index, and
+3. Check the loaded version at the right of the header, after Auto. When the base
+   is unpinned, the suffix `+r1` counts successful code loads in this session.
+   A pinned base shows chunk coverage instead of the counter. A refresh keeps the selected reserve and tab index, and
    returns to the first row. An identical build only refreshes the snapshot.
 
 The loader in `host/` owns the game callbacks, keyboard controls and view contract.
@@ -253,8 +254,10 @@ refresh again. On a first-load failure, check the game log and retry with Option
 A successful scan does not guarantee that a changed renderer will draw correctly.
 
 Mono retains loaded code until exit. Restart after a long series of changes if memory
-use grows. Changes to the loader, contract, game startup hooks or ModInfo.xml need a
-restart. This workflow does not reload other mods.
+use grows. Set the Workshop release in `ModInfo.xml` using semantic versioning
+(`major.minor.patch`). The planner build reads that version. A version bump alone
+can load during play. The game updates its mod listing on restart. Other manifest
+changes and changes to the loader, contract or startup hooks require a restart. This workflow does not reload other mods.
 
 ### Verify hot reload outside the game
 

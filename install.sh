@@ -11,7 +11,12 @@ dotnet run --project tests -c Release
 dotnet build Workshop.csproj -c Release
 xmllint --noout ModInfo.xml Config/XUi_InGame/windows.xml
 mkdir -p "$destination"
-if ! cmp -s "$host" "$destination/Workshop.dll" || ! cmp -s ModInfo.xml "$destination/ModInfo.xml" ||
+# A version-only change is safe during play. The game reads the manifest at startup.
+without_version() {
+    sed -E 's/<Version value="[0-9.]+"/<Version value=""/' "$1"
+}
+if ! cmp -s "$host" "$destination/Workshop.dll" || [[ ! -f "$destination/ModInfo.xml" ]] ||
+    ! cmp -s <(without_version ModInfo.xml) <(without_version "$destination/ModInfo.xml") ||
     ! cmp -s Config/XUi_InGame/windows.xml "$destination/Config/XUi_InGame/windows.xml" ||
     ! cmp -s Config/Localization.csv "$destination/Config/Localization.csv"; then
     if /usr/bin/pgrep -fx '.*7DaysToDie.app/Contents/MacOS/7 Days To Die.*' >/dev/null; then
@@ -21,7 +26,13 @@ if ! cmp -s "$host" "$destination/Workshop.dll" || ! cmp -s ModInfo.xml "$destin
     mkdir -p "$destination/Config/XUi_InGame"
     cp Config/XUi_InGame/windows.xml "$destination/Config/XUi_InGame/"
     cp Config/Localization.csv "$destination/Config/"
-    cp "$host" ModInfo.xml "$destination/"
+    cp "$host" "$destination/"
+fi
+if ! cmp -s ModInfo.xml "$destination/ModInfo.xml"; then
+    stage=$(mktemp "$destination/.manifest.XXXXXX")
+    trap 'rm -f "$stage"' EXIT
+    cp ModInfo.xml "$stage"
+    mv -f "$stage" "$destination/ModInfo.xml"
 fi
 if cmp -s "$payload" "$destination/WorkshopPlans.bytes"; then
     echo "Workshop diagnostics already up to date."

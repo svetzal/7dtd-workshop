@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Workshop
 {
-    public sealed class Diagnostics : IWorkshopView, IForgeAutomation
+    public sealed class Diagnostics : IWorkshopView, IForgeAutomation, ICraftSubmission
     {
         List<Page> pages;
         GUIStyle title, body, hint;
@@ -15,6 +15,14 @@ namespace Workshop
             pages = Survey.Read(world, world.GetPrimaryPlayer(), reservePercent);
             Debug.Log($"[Workshop] Read {pages.Count - 5} stations and {pages[2].Lines.Count} item types.");
             return pages.Count;
+        }
+
+        public void ShowResults(List<string> results) => pages[pages.Count - 1].Lines.InsertRange(0, results);
+
+        public string Submit(Recipe recipe, int count, int tier, int reservePercent)
+        {
+            var world = GameManager.Instance.World;
+            return Survey.Submit(world, world.GetPrimaryPlayer(), recipe, count, tier, reservePercent);
         }
 
         public Func<string> CreatePass(int reservePercent)

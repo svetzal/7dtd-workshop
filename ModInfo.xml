@@ -1,7 +1,7 @@
 <xml>
   <Name value="WorkshopDiagnostics"/>
   <DisplayName value="Workshop"/>
-  <Description value="Storage, workstation diagnostics and optional automatic forge loading. Press Alt+J in a solo world."/>
+  <Description value="Distributed crafting, storage and automatic forge loading. Press Alt+J in a solo world."/>
   <Author value="svetzal"/>
-  <Version value="0.7.0"/>
+  <Version value="0.8.0"/>
 </xml>

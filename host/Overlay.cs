@@ -29,12 +29,15 @@ namespace Workshop
         readonly ReloadableView view = new ReloadableView();
         readonly ForgeRun run = new ForgeRun();
         bool open;
-        bool stale;
+        bool stale, submit;
+        int? craftReserveIndex;
         int tab, offset;
         const int Rows = 18;
 
         void Update()
         {
+            bool request = submit;
+            submit = false;
             bool click = clicked;
             clicked = false;
             int? selection = selectedButton;
@@ -50,7 +53,10 @@ namespace Workshop
             if (planner && !selection.HasValue && alt && Input.GetKeyDown(KeyCode.UpArrow))
                 selection = (run.ReserveIndex + 1) % ForgeRun.Reserves.Length;
             bool changeReserve = planner && selection.HasValue && selection.Value != run.ReserveIndex;
-            bool refresh = toggle || (open && alt && Input.GetKeyDown(KeyCode.DownArrow));
+            bool dispatch = request && open && !toggle && !blocked && !stale && captured != null &&
+                tab == view.Count - 1 && view.Current is ICraftSubmission && Application.isFocused &&
+                !player.IsDead() && !GameManager.Instance.IsPaused();
+            bool refresh = dispatch || toggle || (open && alt && Input.GetKeyDown(KeyCode.DownArrow));
             if (planner && !changeReserve && (click || (alt && Input.GetKeyDown(KeyCode.Backslash))))
                 run.Toggle(world, view.Current as IForgeAutomation, stale);
             if (run.Active)
@@ -64,6 +70,7 @@ namespace Workshop
             }
             if (blocked || (toggle && open))
             {
+                craftReserveIndex = null;
                 open = false;
                 return;
             }
@@ -74,7 +81,12 @@ namespace Workshop
                 int reserve = changeReserve ? ForgeRun.Reserves[selection.Value] : run.Reserve;
                 try
                 {
+                    var results = dispatch
+                        ? XUiC_WorkshopPlan.SubmitPlan((ICraftSubmission)view.Current,
+                            ForgeRun.Reserves[craftReserveIndex ?? run.ReserveIndex])
+                        : null;
                     bool changed = view.Refresh(Payload, reserve);
+                    if (results != null && view.Current is ICraftSubmission updated) updated.ShowResults(results);
                     if (changeReserve) run.Select(selection.Value);
                     if (changed) run.Stop();
                     if (changed) Debug.Log($"[Workshop] Loaded diagnostics revision {view.Revision}.");
@@ -86,7 +98,7 @@ namespace Workshop
                     run.Stop();
                     stale = true;
                 }
-                tab = toggle ? 0 : Math.Max(0, Math.Min(tab, view.Count - 1));
+                tab = toggle ? 0 : dispatch ? view.Count - 1 : Math.Max(0, Math.Min(tab, view.Count - 1));
                 offset = 0;
                 return;
             }
@@ -102,11 +114,31 @@ namespace Workshop
             if (Input.GetKeyDown(KeyCode.UpArrow)) offset = Math.Max(0, offset - Rows);
         }
 
+        void DrawSubmit()
+        {
+            if (view.Count == 0 || tab != view.Count - 1 || !(view.Current is ICraftSubmission)) return;
+            float scale = Mathf.Min(Screen.width / 1000f, Screen.height / 680f);
+            bool enabled = GUI.enabled;
+            try
+            {
+                GUI.enabled = enabled && captured != null && !stale && XUiC_WorkshopPlan.Jobs.Count > 0;
+                var style = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(19 * scale), fontStyle = FontStyle.Bold };
+                int index = craftReserveIndex ?? run.ReserveIndex;
+                if (GUI.Button(new Rect(Screen.width / 2f + 20 * scale, Screen.height / 2f - 258 * scale,
+                    225 * scale, 40 * scale), $"Keep / box   {ForgeRun.Reserves[index]}%", style))
+                    craftReserveIndex = (index + 1) % ForgeRun.Reserves.Length;
+                if (GUI.Button(new Rect(Screen.width / 2f + 256 * scale, Screen.height / 2f - 258 * scale,
+                    186 * scale, 40 * scale), "Submit plan", style)) submit = true;
+            }
+            finally { GUI.enabled = enabled; }
+        }
+
         void OnGUI()
         {
             if (!open) return;
             if (Event.current.type != EventType.Repaint)
             {
+                DrawSubmit();
                 if (tab == 1 && view.Count > 1) DrawForgeControls();
                 return;
             }
@@ -118,6 +150,7 @@ namespace Workshop
             string status = stale ? "Update failed - stale data" : $"Revision {view.Revision}";
             if (run.Active || tab == 1) status += "     Auto " + run.Status;
             view.Current.Draw(tab, offset, Rows, status);
+            DrawSubmit();
             if (tab == 1) DrawForgeControls();
         }
     }

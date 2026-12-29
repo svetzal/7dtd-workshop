@@ -2,11 +2,32 @@ using System.Collections.Generic;
 
 namespace Workshop
 {
+    public interface ICraftSubmission
+    {
+        void ShowResults(List<string> results);
+        string Submit(Recipe recipe, int count, int tier, int reservePercent);
+    }
+
     public sealed class XUiC_WorkshopPlan : XUiController
     {
         static readonly List<(Recipe Recipe, int Count, int Tier)> jobs = new List<(Recipe, int, int)>();
         public static IReadOnlyList<(Recipe Recipe, int Count, int Tier)> Jobs => jobs;
         internal static void ResetPlan(ref ModEvents.SWorldShuttingDownData data) => jobs.Clear();
+
+        internal static List<string> SubmitPlan(ICraftSubmission target, int reservePercent)
+        {
+            var results = new List<string>();
+            for (int i = 0; i < jobs.Count;)
+            {
+                var job = jobs[i];
+                var name = job.Recipe.GetOutputItemClass().GetLocalizedItemName();
+                var error = target.Submit(job.Recipe, job.Count, job.Tier, reservePercent);
+                if (error == null) jobs.RemoveAt(i);
+                else i++;
+                results.Add($"{name} x{job.Count}    " + (error ?? "Queued"));
+            }
+            return results;
+        }
 
         public override void Init()
         {

@@ -208,6 +208,20 @@ namespace Workshop
         static double QueueSeconds(IEnumerable<RecipeQueueItem> queue) =>
             queue.Sum(j => Report.Remaining(j.Multiplier, j.CraftingTimeLeft, j.OneItemCraftTime));
 
+        static bool HasTool(ItemStack[] tools, Recipe recipe) => recipe.craftingToolType <= 0 ||
+            tools.Any(t => t != null && !t.IsEmpty() && t.itemValue.type == recipe.craftingToolType);
+
+        static CraftStation Candidate(TileEntityWorkstation station, List<Recipe> recipes, ItemStack[] tools)
+        {
+            var queue = station.Queue ?? Array.Empty<RecipeQueueItem>();
+            return new CraftStation {
+                Tile = station, Name = Label(station),
+                Seconds = QueueSeconds(queue.Where(j => j?.Recipe != null && j.Multiplier > 0)),
+                FreeSlots = queue.Count(j => j == null || (j.Multiplier <= 0 && j.Recipe == null)),
+                Accepts = recipe => HasTool(tools, recipe) && recipes.Any(r => ReferenceEquals(r, recipe))
+            };
+        }
+
         static Page Inspect(TileEntityWorkstation station, EntityPlayerLocal player, Page overview, List<Forge> forges, List<CraftStation> stations)
         {
             var page = new Page(Label(station));
@@ -238,18 +252,13 @@ namespace Workshop
             Show("Tool", tools);
             Show("Input", station.Input);
             Show("Output", station.Output);
-            bool HasTool(Recipe recipe) => recipe.craftingToolType <= 0 ||
-                tools.Any(t => t != null && !t.IsEmpty() && t.itemValue.type == recipe.craftingToolType);
             if (station.IsPlayerPlaced && !(burns && station.IsBesideWater))
-                stations.Add(new CraftStation {
-                    Name = page.Title, Seconds = seconds, FreeSlots = (station.Queue?.Length ?? 0) - queue.Count,
-                    Accepts = recipe => HasTool(recipe) && recipes.Any(r => ReferenceEquals(r, recipe))
-                });
+                stations.Add(Candidate(station, recipes, tools));
             page.Lines.Add("RECIPES    /    Ingredients not checked");
             page.Lines.AddRange(recipes.Select(recipe =>
             {
                 int tool = recipe.craftingToolType;
-                bool missing = !HasTool(recipe);
+                bool missing = !HasTool(tools, recipe);
                 return Report.RecipeLine(recipe.GetOutputItemClass().GetLocalizedItemName(),
                     recipe.IsUnlocked(player), missing ? ItemClass.GetForId(tool)?.GetLocalizedItemName() : null);
             }).OrderBy(s => s));

@@ -30,9 +30,9 @@ An unlit station can have enough fuel.
 
 Station pages list queued work, fuel, tools, inputs, outputs and the game's workstation recipes.
 A recipe can require both an unlock and a missing tool. An unmarked recipe can still lack
-ingredients, fuel or output space. Workshop does not queue recipes.
+ingredients, fuel or output space.
 
-## Plan crafting jobs
+## Plan and submit crafting jobs
 
 1. Select a recipe and quantity on the crafting screen. Click the hammer at the far
    right of the recipe title. Right-click that hammer to undo the last addition.
@@ -40,14 +40,26 @@ ingredients, fuel or output space. Workshop does not queue recipes.
 3. Close crafting. Open Workshop with **Option+J** and press **Left** once for Craft plan.
    Press **Option+Down** to recalculate as station queues change.
 
-This is a preview. It spends no ingredients and writes no queue entries. Forge Auto
-remains independent. The number is a count of crafts, which can produce multiple items.
-The plan uses the game's workstation recipe lists and checks unlocks, installed tools
-and free queue slots on nearby player-placed stations. It skips stations in use.
-Each craft goes to the matching station with the least work remaining, including
-earlier planned jobs. Estimates use base recipe time and assume uninterrupted work.
-Ingredients, fuel, output space and tier-specific requirements still need checking
-before dispatch. Leaving the world clears the plan.
+4. Check **Keep / box**. It starts at the forge reserve. Click to cycle through
+   percentages for this submission without changing forge Auto. At 0%, a job can
+   use all eligible unlocked stock. Closing Workshop resets this override.
+5. Click **Submit plan**. Check the result for each job. Queued jobs leave the plan.
+   Fix shortages and click again to retry only the remaining jobs.
+
+The number counts crafts. A single craft can produce multiple items. Workshop
+rescans within 15 m for each job and draws ingredients from unlocked slots in
+your own available boxes. The reserve applies separately to each ingredient and
+fuel in each box. Forge recipes spend the assigned forge's smelted units.
+Workshop loads coal then wood as needed and lights fuelled stations. It leaves
+finished goods in station output trays. Check fires after crafting.
+
+Workshop checks recipe unlocks, tiers, tools, output space and queue slots. Each
+craft goes to an eligible player-placed station with the least time remaining.
+Stations in use are skipped. The preview estimates the split. Submission checks
+the current stock and queues again. If the full job cannot run, it stays pending
+and Workshop tries the next job. Scrap, wildcard, quest and challenge recipes
+and recipes consuming quality items require manual crafting. Leaving the world
+clears pending jobs. Submitted work stays in the game's normal station queues.
 
 The [selected recipe](docs/ui/crafting-bandage.png) and [Inspect](docs/ui/crafting-inspect.png)
 screenshots show the original UI with Nearby Storage. Workshop adds its button to

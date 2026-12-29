@@ -4,8 +4,16 @@ using System.Linq;
 using System.Runtime.Serialization;
 using Workshop;
 
-class Jobs
+class Jobs : ICraftSubmission
 {
+    public void ShowResults(List<string> results) {}
+    public int successful;
+    public string Submit(Recipe recipe, int count, int tier, int reserve)
+    {
+        if (recipe.craftingTime == 2) return "Out of cement";
+        successful++;
+        return null;
+    }
     static void Check(bool ok, string failure)
     {
         if (!ok) throw new Exception(failure);
@@ -20,7 +28,15 @@ class Jobs
 
     static void Main()
     {
+        var item = (ItemClass)FormatterServices.GetUninitializedObject(typeof(ItemClass));
+        item.pName = "resourceCement";
+        item.localizedName = "Cement";
+        item.Stacknumber = new DataItem<int>(100);
+        ItemClass.list = new[] { item, item };
+        ItemClass.MaxStackSizeModifier = 1;
         var mix = Make(2);
+        mix.itemValueType = 1;
+        mix.count = 1;
         var dinner = Make(5);
         var jobs = XUiC_WorkshopPlan.Jobs;
         XUiC_WorkshopPlan.Edit(false, false, mix, 6, 0);
@@ -36,10 +52,64 @@ class Jobs
             new CraftStation { Name = "Grill", FreeSlots = 1, Accepts = r => r == dinner },
             new CraftStation { Name = "Full", FreeSlots = 0, Accepts = r => true }
         };
-        string[] Plan(int i) => CraftPlan.Assign(stations, jobs[i].Recipe, jobs[i].Count).ToArray();
+        string[] Plan(int i) => CraftPlan.Split(stations, jobs[i].Recipe, jobs[i].Count,
+            jobs[i].Recipe.craftingTime, s => 100).Select(p => $"{p.Key.Name}    x{p.Value}").ToArray();
         Check(Plan(0).SequenceEqual(new[] { "Mixer A    x2", "Mixer B    x4" }), "Uneven mixer finish times");
-        Check(Plan(0).Single().StartsWith("No matching"), "Overbooked mixer");
+        Check(Plan(0).Length == 0, "Overbooked mixer");
         Check(Plan(1).Single() == "Grill    x3", "Mixers blocked cooking");
+        stations[0].FreeSlots = stations[1].FreeSlots = 1;
+        Check(CraftPlan.Split(stations, mix, 6, 2, s => 2).Count == 0 &&
+            stations[0].FreeSlots == 1 && stations[1].FreeSlots == 1, "Partial submission");
+        var constrained = CraftPlan.Split(stations, mix, 6, 2, s => s == stations[0] ? 1 : 5);
+        Check(constrained[stations[0]] == 1 && constrained[stations[1]] == 5, "Output overflow");
+        var tile = (TileEntityWorkstation)FormatterServices.GetUninitializedObject(typeof(TileEntityWorkstation));
+        tile.isModuleUsed = new bool[(int)TileEntityWorkstation.Module.Count];
+        tile.queue = Survey.Append(new RecipeQueueItem[4], mix, 2, 42);
+        tile.HandleRecipeQueue(.5f);
+        Check(tile.queue[3].CraftingTimeLeft == 1.5f && tile.queue[3].IsCrafting &&
+            tile.queue[3].StartingEntityId == 42, "Native workstation did not advance first job");
+        var appended = Survey.Append(tile.queue, dinner, 3, 42);
+        Check(appended[3] == tile.queue[3] && appended[2].Multiplier == 3 && !appended[2].IsCrafting,
+            "Appending reset the running recipe");
+        tile.output = new[] { new ItemStack(new ItemValue(0, false) { type = 1 }, 94) };
+        Check(Survey.OutputCapacity(tile, mix, 2) == 2, "Pending outputs not reserved");
+        var grid = new ItemStackGrid { items = new[] {
+            new ItemStack(new ItemValue(0, false) { type = 1 }, 28),
+            new ItemStack(new ItemValue(0, false) { type = 1 }, 2) } };
+        grid.SetSlotLocks(new PackedBoolArray(2));
+        var sources = Survey.Supplies(null, grid, 25, new HashSet<string> { item.pName }).ToList();
+        var bins = new Dictionary<string, List<Survey.Source>> { [item.pName] = sources };
+        var cost = new ItemStack(new ItemValue(0, false) { type = 1 }, 2);
+        mix.ingredients = new List<ItemStack> { cost };
+        List<CraftStation> Available() => new List<CraftStation> {
+            new CraftStation { Tile = tile, Name = "Mixer", FreeSlots = 3, Accepts = r => r == mix }
+        };
+        Check(Survey.Dispatch(null, 42, mix, mix, 3, Available(), bins).Contains("Short") &&
+            grid[0].count == 28 && grid[1].count == 2 && tile.queue[2].Multiplier == 0,
+            "Short job spent inventory or entered the queue");
+        var draw = new Survey.ForgeTransfer(bins);
+        Check(draw.Take(cost, 2) && !draw.Take(cost, 1), "Ingredient reservation double spent");
+        draw = new Survey.ForgeTransfer(bins);
+        Check(draw.Take(cost, 2), "Could not draw across stacks");
+        Transfers.Commit(draw.SlotChanges());
+        Check(grid[0].count == 25 && grid[1].count == 1, "Ingredient reserve incorrect");
+
+        tile.bDisableModifiedCheck = true;
+        tile.isModuleUsed[(int)TileEntityWorkstation.Module.Material_Input] = true;
+        tile.input = new[] { new ItemStack(new ItemValue(0, false) { type = 1 }, 5) };
+        mix.materialBasedRecipe = true;
+        Check(Survey.Dispatch(null, 42, mix, mix, 2, Available(), bins) == null &&
+            tile.queue[2].Multiplier == 2 && tile.input[0].count == 1 && grid[0].count == 25,
+            "Smelted job did not debit the station");
+        Check(Survey.Dispatch(null, 42, mix, mix, 1, Available(), bins) != null &&
+            tile.input[0].count == 1, "Spent smelted units twice");
+        var target = new Jobs();
+        var results = XUiC_WorkshopPlan.SubmitPlan(target, 25);
+        Check(results.Count == 2 && results[0].Contains("Out of cement") && results[1].Contains("Queued"),
+            "Blocked job prevented next job");
+        XUiC_WorkshopPlan.SubmitPlan(target, 25);
+        Check(jobs.Count == 1 && jobs[0].Recipe == mix && target.successful == 1, "Duplicate dispatch on retry");
+        XUiC_WorkshopPlan.Edit(true, false, dinner, 3, 1);
         XUiC_WorkshopPlan.Edit(true, true, null, 0, 0);
         Check(jobs.Count == 1 && jobs[0].Recipe == mix, "Undo removed wrong job");
         var shutdown = new ModEvents.SWorldShuttingDownData();

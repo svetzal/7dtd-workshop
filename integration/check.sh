@@ -35,5 +35,6 @@ test "$(xmllint --xpath "count($targetPath)" "$windows")" = 1
 test "$(xmllint --xpath 'string(/configs/append/button/@controller)' "$patch")" = 'Workshop.XUiC_WorkshopPlan, Workshop'
 compile -out:"$work/Jobs.exe" -r:"$managed/System.dll" -r:"$managed/System.Core.dll" \
     -r:"$managed/netstandard.dll" -r:"$managed/Assembly-CSharp.dll" -r:"$managed/UnityEngine.CoreModule.dll" \
-    host/Crafting.cs src/Report.cs src/CraftPlan.cs integration/Jobs.cs
+    -r:"$managed/UnityEngine.IMGUIModule.dll" -r:"$managed/UnityEngine.InputLegacyModule.dll" \
+    -r:"$managed/UnityEngine.TextRenderingModule.dll" -r:"$managed/InControl.dll" host/*.cs src/*.cs integration/Jobs.cs
 (cd "$work" && ./mono "$runtime/libmonobdwgc-2.0.dylib" "$managed" "$runtime/libmono-native.dylib" "$work/Jobs.exe")

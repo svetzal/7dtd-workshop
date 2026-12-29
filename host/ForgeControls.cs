@@ -41,6 +41,7 @@ namespace Workshop
 
         void ReleasePointer()
         {
+            submit = false;
             clicked = false;
             selectedButton = null;
             if (ReferenceEquals(captured, null)) return;

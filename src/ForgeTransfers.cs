@@ -6,7 +6,7 @@ namespace Workshop
 {
     internal static partial class Survey
     {
-        internal static IEnumerable<Source> Supplies(TileEntityComposite box, ItemStackGrid grid, int reservePercent)
+        internal static IEnumerable<Source> Supplies(TileEntityComposite box, ItemStackGrid grid, int reservePercent, HashSet<string> ingredients = null)
         {
             // Count locked stacks toward this box's floor first. Never withdraw from them.
             var remaining = new Dictionary<string, int>();
@@ -17,7 +17,12 @@ namespace Workshop
                 if (stack == null || stack.IsEmpty() || stack.itemValue.HasMods()) continue;
                 var item = stack.itemValue.ItemClass;
                 var name = item.GetItemName();
-                if (!RawItems.ContainsKey(name) && name != "resourceCoal" && name != "resourceWood") continue;
+                if (ingredients != null)
+                {
+                    if (!ingredients.Contains(name) && name != "resourceCoal" && name != "resourceWood") continue;
+                    if (stack.itemValue.HasQuality || stack.itemValue.Metadata?.Count > 0) continue;
+                }
+                else if (!RawItems.ContainsKey(name) && name != "resourceCoal" && name != "resourceWood") continue;
                 if (!remaining.ContainsKey(name))
                     remaining[name] = (int)Math.Ceiling(item.MaxCount * (reservePercent / 100d));
                 if (grid.IsSlotLocked(i)) remaining[name] = Math.Max(0, remaining[name] - stack.count);
@@ -149,6 +154,24 @@ namespace Workshop
 
             public ForgeTransfer(Dictionary<string, List<Source>> bins) => this.bins = bins;
 
+            public bool Take(ItemStack ingredient, int crafts)
+            {
+                int need = checked(ingredient.count * crafts);
+                if (!bins.TryGetValue(ingredient.itemValue.ItemClass.GetItemName(), out var sources)) return false;
+                foreach (var source in sources)
+                {
+                    var stack = source.Grid[source.Index];
+                    if (stack.IsEmpty() || !ingredient.itemValue.EqualsForMerging(stack.itemValue)) continue;
+                    taken.TryGetValue(source, out int used);
+                    int amount = Math.Min(need, source.Available - used);
+                    if (amount <= 0) continue;
+                    taken[source] = used + amount;
+                    need -= amount;
+                    if (need == 0) return true;
+                }
+                return false;
+            }
+
             public int Move(string name, int requested, ItemStack[] slots, int? input = null)
             {
                 if (requested <= 0 || !bins.TryGetValue(name, out var sources)) return 0;
@@ -203,15 +226,22 @@ namespace Workshop
                 return writes;
             }
 
-            public void Apply(TileEntityWorkstation station, bool ignite)
+            public List<(Action, Action)> StorageChanges()
             {
                 var boxes = taken.Keys.Select(s => s.Box).Distinct().ToArray();
-                if (station.IsUserAccessing() || boxes.Any(b => !Report.CanInspect(b.PlayerPlaced,
+                if (boxes.Any(b => !Report.CanInspect(b.PlayerPlaced,
                         b.LocalPlayerIsOwner, b.IsUserAccessing())))
                     throw new InvalidOperationException("Storage or forge unavailable");
                 var writes = SlotChanges();
                 foreach (var box in boxes)
                     writes.Add((box.SetModified, box.SetModified));
+                return writes;
+            }
+
+            public void Apply(TileEntityWorkstation station, bool ignite)
+            {
+                if (station.IsUserAccessing()) throw new InvalidOperationException("Forge unavailable");
+                var writes = StorageChanges();
                 if (ignite)
                 {
                     var priorTick = station.lastTickTime;

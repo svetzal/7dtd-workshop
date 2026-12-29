@@ -11,6 +11,8 @@ namespace Workshop
         static readonly Color Slate = new Color(.22f, .22f, .22f, .97f);
         static readonly Color Cell = new Color(.34f, .34f, .34f, .96f);
         static readonly Color Selected = new Color(.42f, .38f, .26f);
+        static readonly Color Blocked = new Color(.24f, .012f, .018f);
+        static readonly Color Red = new Color(1f, .18f, .14f);
         static readonly Color Warn = new Color(1f, .65f, .36f);
         readonly Dictionary<string, (Texture Texture, Rect UV)> icons = new Dictionary<string, (Texture, Rect)>();
         readonly Dictionary<MaterialKind, string> materialIcons = new Dictionary<MaterialKind, string>();
@@ -169,21 +171,22 @@ namespace Workshop
                     int y = 138 + (i - offset) * 62;
                     var rect = new Rect(3, y, 328, 60);
                     Fill(rect, i == selected ? Selected : rect.Contains(Event.current.mousePosition) ? Cell : Ink);
-                    if (i == selected) Fill(new Rect(3, y, 4, 60), Gold);
+                    if (job.Warning != null) Fill(new Rect(65, y + 30, 262, 27), Blocked);
+                    if (i == selected || job.Warning != null) Fill(new Rect(3, y, 4, 60), job.Warning == null ? Gold : Red);
                     Icon(new Rect(11, y + 5, 50, 50), job.Icon);
                     Text(new Rect(68, y + 2, 254, 29), job.Name, 18, Color.white, TextAnchor.MiddleLeft, true);
                     Text(new Rect(68, y + 29, 250, 25), $"{(job.ActualCrafts > 0 ? job.ActualCrafts : job.Count):N0} crafts    /    " +
-                        (job.Warning == null ? $"{job.Assignments.Count} stations" : "See requirements"), 15, job.Warning == null ? Gold : Warn);
+                        (job.Warning != null ? "Blocked" : job.Tree != null ? "Ingredients first" : $"{job.Assignments.Count} stations"), 15, job.Warning == null ? Gold : Color.white);
                     if (GUI.Button(rect, GUIContent.none, GUIStyle.none)) SelectJob(i);
                 }
                 DrawJob(jobs[selected]);
             }
             Fill(new Rect(2, 518, 936, 48), Cell);
             if (jobs.Count > 0 && jobs[selected].Tree != null && (results == null || results.Count == 0))
-                Text(new Rect(16, 518, 910, 48), "Have excludes locked slots and earlier jobs. Make shows prerequisites to craft separately.", 16, Gold);
+                Text(new Rect(16, 518, 910, 48), jobs[selected].Warning == null ? "Leave unlocked backpack space for pickup. Follow each step in Progress." : "Have excludes locked slots and earlier jobs. Resolve the red warning before submitting.", 16, Gold);
             else if (results != null && results.Count > 0)
             {
-                Text(new Rect(16, 520, 728, 44), results[resultIndex], 17, Color.white, TextAnchor.MiddleLeft, true);
+                Text(new Rect(16, 520, 728, 44), results[resultIndex], 16, Color.white, TextAnchor.MiddleLeft, true, true);
                 if (results.Count > 1 && Button(new Rect(754, 523, 175, 36), $"Result {resultIndex + 1}/{results.Count}  >"))
                     resultIndex = (resultIndex + 1) % results.Count;
             }
@@ -250,9 +253,19 @@ namespace Workshop
                 }
             }
             int pages = Math.Max(1, (Math.Max(row.Ingredients.Count, row.Assignments.Count) + 5) / 6);
-            Text(new Rect(349, 466, 421, 42), row.Warning ?? row.Summary, 15, row.Warning == null ? Gold : Warn);
+            if (row.Warning != null) Banner(row.Warning, null, pages > 1);
+            else Text(new Rect(349, 466, 421, 42), row.Summary, 15, Gold);
             if (pages > 1 && Button(new Rect(771, 467, 157, 39), $"More {detailPage + 1}/{pages}  >"))
                 detailPage = (detailPage + 1) % pages;
+        }
+
+        void Banner(string warning, string summary, bool paging)
+        {
+            int width = paging ? 442 : 597;
+            Fill(new Rect(339, 465, width, 47), warning == null ? Ink : Blocked);
+            Fill(new Rect(339, 465, 6, 47), warning == null ? Gold : Red);
+            Text(new Rect(354, 465, width - 21, 47), warning ?? summary, 15,
+                warning == null ? Gold : Color.white, bold: true, wrap: true);
         }
 
         void DrawRequirements(CraftRow job)
@@ -270,7 +283,7 @@ namespace Workshop
                 int y = 229 + 39 * j;
                 int x = 344 + Math.Min(item.Depth, 4) * 14;
                 Color accent = item.Blocked ? Warn : item.Have < item.Need ? Gold : new Color(.67f, .94f, .66f);
-                Fill(new Rect(339, y, 597, 37), item.Depth == 0 ? Cell : Ink);
+                Fill(new Rect(339, y, 597, 37), item.Blocked ? Blocked : item.Depth == 0 ? Cell : Ink);
                 if (item.Depth > 0)
                 {
                     Fill(new Rect(x - 9, y, 2, 19), Gold);
@@ -281,7 +294,7 @@ namespace Workshop
                 Text(new Rect(576, y, 140, 37), item.Need < 0 ? "" : $"{item.Have:N0} / {item.Need:N0}", 15, accent, TextAnchor.MiddleRight, true);
                 Text(new Rect(731, y, 202, 37), item.Action, item.Action.Length > 24 ? 12 : 15, accent, wrap: true);
             }
-            Text(new Rect(348, 464, pages > 1 ? 433 : 581, 48), job.Warning, 15, Warn, wrap: true);
+            Banner(job.Warning, job.Summary, pages > 1);
             if (pages > 1 && Button(new Rect(786, 467, 142, 39), $"More {detailPage + 1}/{pages}  >"))
                 detailPage = (detailPage + 1) % pages;
         }

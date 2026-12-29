@@ -73,6 +73,12 @@ namespace Workshop
                 if (quote == null)
                 {
                     row.Tree = tree.Describe(option, planner);
+                    var steps = planner.Components(option, row.Tree, ref row.Warning);
+                    if (steps != null)
+                    {
+                        row.ActualCrafts = job.Count;
+                        row.Summary = $"Submit queues {steps.Count} ingredient jobs first, then {row.Name} after pickup.";
+                    }
                     continue;
                 }
                 foreach (var ingredient in option.Prepared.ingredients)

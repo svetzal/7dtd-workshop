@@ -69,11 +69,21 @@ The comparison uses one recipe per job. Workshop checks fuel separately and skip
 recipes that lack stock, tools, queue slots or output space. Craft shows the best
 two feasible choices when available. Each job reserves its inputs and station
 capacity for the preview. Submission checks live conditions again, so the winner
-can change. Workshop does not craft missing ingredients automatically.
+can change.
+
+When Craft shows **Ingredients first**, Submit queues the missing ingredients
+together at available workbenches. Workshop supports one layer of ordinary
+hand recipes at workbenches. For deeper trees or special stations, craft the
+missing steps separately. Enable Local or Remote pickup and allow backpack
+ingredients. Leave space in unlocked slots. Progress shows the final job
+waiting for pickup. Workshop checks the final recipe again after delivery.
+If that check fails, review Progress and add the recipe again. Leaving the
+world or loading changed code clears the waiting step. Queued crafts continue
+in the game.
 
 Select a job that cannot run to see its ingredient tree. **Have / Need** counts
 usable stock after earlier jobs and other branches of the tree. **Make** shows
-what to craft separately. For example, ten First Aid Bandages need ten Aloe
+the missing quantity. For example, ten First Aid Bandages need ten Aloe
 Cream and ten Bandages. If you have three Aloe Cream, the tree shows the
 leaves for seven more. When the game supplies unlock details, the warning
 shows the required skill level, your current level and the magazine to read.
@@ -271,5 +281,7 @@ transfers and rollback. The checks do not launch Unity or open a save.
 12. Below Medical level 5, plan ten First Aid Bandages with 40 Aloe Leaves and
     100 Cloth Fragments. Check the skill level, Medical Journal hint and both
     ingredient branches. Submit and verify that stock and queues stay unchanged.
-    Raise Medical to 5, refresh and verify that the lock clears. Supply the
-    finished ingredients and check that the station split returns.
+    Raise Medical to 5 and refresh. With backpack ingredients and automatic
+    pickup enabled, check for Ingredients first. Submit once. Check Progress
+    for ten cream and ten bandages, followed by ten First Aid Bandages.
+    Confirm that only one final batch enters the workbench queues.

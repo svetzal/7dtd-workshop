@@ -167,6 +167,70 @@ class Jobs : ICraftSubmission
         creamLock = null;
         var cycle = Preview(cream, bandage, MakeItem(5, Stack(3, 1)));
         Check(cycle.Tree.Last().Action == "Recipe cycle", "Did not stop a recursive recipe");
+
+        var world = (World)FormatterServices.GetUninitializedObject(typeof(World));
+        var tile = (TileEntityWorkstation)FormatterServices.GetUninitializedObject(typeof(TileEntityWorkstation));
+        tile.isModuleUsed = new bool[(int)TileEntityWorkstation.Module.Count];
+        tile.output = new[] { ItemStack.Empty, ItemStack.Empty };
+        tile.queue = new RecipeQueueItem[4];
+        tile.bDisableModifiedCheck = true;
+        tile.isBurning = true;
+        cream.count = 1;
+        grid[0] = Stack(4, 500);
+        grid[1] = Stack(5, 500);
+        grid[2] = grid[3] = ItemStack.Empty;
+        order.Options[0] = new RecipeOption(firstAid, firstAid, 12);
+        var treeForSubmit = new IngredientTree(new List<Recipe>{firstAid}, new[]{cream, bandage}, r => r, r => null);
+        int slots = 4;
+        string Submit(bool steps)
+        {
+            var bins = new Dictionary<string, List<Survey.Source>>();
+            Survey.IncludeBackpack(bins, grid, new HashSet<string>(names));
+            var bench = new CraftStation { Tile = tile, Name = "Workbench", FreeSlots = slots, Accepts = r => true };
+            return Survey.Dispatch(world, 42, order, new List<CraftStation>{bench}, bins, 1, steps ? treeForSubmit : null);
+        }
+        Settings.Set(15, 1, 0);
+        Check(Submit(true) == reason, "Bypassed locked parent");
+        order.Error = null;
+        Settings.Set(15, 0, 0);
+        Check(Submit(true).Contains("pickup"), "Ignored manual pickup");
+        Settings.Set(15, 1, 0);
+        slots = 1;
+        Check(Submit(true) != null && tile.queue.Last() == null && grid[0].count == 500, "Partial component commit");
+        slots = 4;
+        XUiC_WorkshopPlan.SetQuantity(0, "12");
+        station.Add(new CraftStation { Tile = tile, Name = "Workbench", FreeSlots = slots, Accepts = r => true });
+        row = Preview(cream, bandage);
+        Check(row.Warning == null && row.Summary.Contains("2 ingredient jobs") &&
+            grid[0].count == 500 && grid[1].count == 500 && tile.queue.Last() == null,
+            "Unlocked preview missing or spent stock");
+        Check(Submit(true) == null && grid[0].count == 452 && grid[1].count == 380 &&
+            tile.queue[3].Recipe == cream && tile.queue[2].Recipe == bandage, "Component queue or withdrawal failed");
+        var history = CraftHistory.For(world);
+        var nearby = new HashSet<TileEntityWorkstation>{tile};
+        void Tick()
+        {
+            history.Collect(nearby, grid);
+            history.FinishIngredients((r, n, t, plan) => Submit(false));
+        }
+        tile.queue = new RecipeQueueItem[4];
+        tile.output = new[] { Stack(2, 12), Stack(3, 12) };
+        grid.SetLocked(3, true);
+        Tick();
+        Check(tile.queue.Last() == null && history.AwaitingPickup, "Started before both pickups");
+        grid.SetLocked(3, false);
+        Tick();
+        Tick();
+        Check(tile.queue.Last()?.Recipe == firstAid && tile.queue.Last().Multiplier == 12 &&
+            tile.queue.Count(q => q?.Multiplier > 0) == 1 && grid[2].IsEmpty() && grid[3].IsEmpty() &&
+            history.Jobs.Count == 3, "Final job missing or repeated");
+        tile.queue = new RecipeQueueItem[4];
+        Check(Submit(true) == null, "Second plan failed");
+        tile.queue = new RecipeQueueItem[4];
+        Tick();
+        Check(history.Jobs.Last().Status?.Contains("unconfirmed") == true && tile.queue.Last() == null,
+            "Cancelled components triggered final job");
+        Console.WriteLine("Two ingredient queues, atomic shortage, blocked pickup, final craft and cancellation passed.");
         var shutdown = new ModEvents.SWorldShuttingDownData();
         XUiC_WorkshopPlan.ResetPlan(ref shutdown);
         Console.WriteLine("Locked medical recipe, skill, magazine, ingredient tree, stock, shortages and cycles passed.");

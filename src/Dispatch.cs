@@ -98,7 +98,7 @@ namespace Workshop
             return capacity;
         }
 
-        internal static string Submit(World world, EntityPlayerLocal player, Recipe original, int count, int tier, int plan)
+        internal static string Submit(World world, EntityPlayerLocal player, Recipe original, int count, int tier, int plan, bool allowSteps = true)
         {
             if (!ConnectionManager.Instance.IsSinglePlayer || player == null || player.IsDead() ||
                 GameManager.Instance.IsPaused() || LocalPlayerUI.AnyCursorWindowOpen()) return "Unavailable";
@@ -109,6 +109,13 @@ namespace Workshop
             var stations = new List<CraftStation>();
             var bins = new Dictionary<string, List<Source>>();
             var names = CraftRequest.IngredientsFor(request.Options);
+            IngredientTree tree = null;
+            if (allowSteps && string.IsNullOrEmpty(original.craftingArea) && !original.materialBasedRecipe)
+            {
+                tree = new IngredientTree(candidates, CraftingManager.GetAllRecipes(),
+                    r => Prepare(r, player, 1), r => CraftRequest.Restriction(r, player, 1));
+                names.UnionWith(candidates.SelectMany(r => r.ingredients).Select(i => i.itemValue.ItemClass.GetItemName()));
+            }
             foreach (var tile in InOrder(world, player))
             {
                 if (tile.IsUserAccessing()) continue;
@@ -129,7 +136,7 @@ namespace Workshop
             }
             if (names.Count > 0 && player.bag?.ItemGrid is ItemStackGrid backpack)
                 IncludeBackpack(bins, backpack, names);
-            return Dispatch(world, player.entityId, request, stations, bins, plan);
+            return Dispatch(world, player.entityId, request, stations, bins, plan, tree, tier);
         }
 
         internal static void IncludeBackpack(Dictionary<string, List<Source>> bins, ItemStackGrid backpack,
@@ -169,10 +176,53 @@ namespace Workshop
             return need <= 0;
         }
 
-        internal static string Dispatch(World world, int owner, CraftRequest request,
-            List<CraftStation> stations, Dictionary<string, List<Source>> bins, int plan)
+        static string QueueComponents(World world, int owner, RecipeOption root, int tier, List<CraftQuote> steps, int plan)
         {
-            var quote = new CraftPlanner(stations, bins).Choose(request, out string reason);
+            // The last quote includes the withdrawals for every step. Compose each bench queue once.
+            var writes = steps.Last().Transfer.StorageChanges();
+            var queues = new Dictionary<TileEntityWorkstation, RecipeQueueItem[]>();
+            var jobs = new List<SubmittedJob>();
+            foreach (var step in steps)
+            {
+                jobs.Add(new SubmittedJob(plan, step.Option.Prepared, step.Parts));
+                foreach (var part in step.Parts)
+                {
+                    var tile = part.Key.Tile;
+                    if (tile.IsUserAccessing()) return $"{part.Key.Name} is in use";
+                    queues.TryGetValue(tile, out var queue);
+                    queues[tile] = Append(queue ?? tile.Queue, step.Option.Prepared, part.Value, owner);
+                }
+            }
+            foreach (var pair in queues)
+            {
+                var tile = pair.Key;
+                var before = tile.Queue;
+                if (!tile.IsBurning && !before.Any(q => q?.Multiplier > 0))
+                {
+                    var tick = tile.lastTickTime;
+                    writes.Add((tile.ResetTickTime, () => tile.lastTickTime = tick));
+                }
+                writes.Add((() => tile.Queue = pair.Value, () => tile.Queue = before));
+            }
+            var history = CraftHistory.For(world);
+            var final = new SubmittedJob(plan, root.Prepared, new Dictionary<CraftStation, int>(), root.Crafts);
+            Transfers.Commit(writes);
+            foreach (var job in jobs) history.Record(job);
+            history.WaitFor(final, root.Original, tier, jobs);
+            return null;
+        }
+
+        internal static string Dispatch(World world, int owner, CraftRequest request,
+            List<CraftStation> stations, Dictionary<string, List<Source>> bins, int plan, IngredientTree tree = null, int tier = 1)
+        {
+            var planner = new CraftPlanner(stations, bins);
+            var quote = planner.Choose(request, out string reason);
+            if (quote == null && request.Error == null && tree != null && request.Options.Count > 0)
+            {
+                var root = request.Options[0];
+                var steps = planner.Components(root, tree.Describe(root, planner), ref reason);
+                if (steps != null) return QueueComponents(world, owner, root, tier, steps, plan);
+            }
             if (quote == null) return reason;
             var parts = quote.Parts;
             var recipe = quote.Option.Prepared;

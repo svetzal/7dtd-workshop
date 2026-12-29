@@ -49,6 +49,11 @@ namespace Workshop
             var stations = selectedJob.Stations;
             Icon(new Rect(348, 101, 60, 60), selectedJob.Icon);
             Text(new Rect(420, 97, 503, 34), selectedJob.Name, 21, Color.white, TextAnchor.MiddleLeft, true);
+            if (selectedJob.Status != null)
+            {
+                Text(new Rect(350, 175, 565, 82), selectedJob.Status, 17, Gold, bold: true, wrap: true);
+                return;
+            }
             var active = stations.Where(s => s.Done != s.Total).ToList();
             string finish = active.Count == 0 ? "Complete" : active.Any(s => !s.Seconds.HasValue)
                 ? "Check stations" : $"~{Report.Duration(active.Max(s => s.Seconds.Value))} left";

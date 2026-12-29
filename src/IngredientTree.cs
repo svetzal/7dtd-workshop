@@ -10,9 +10,10 @@ namespace Workshop
         public long Have, Need;
         public int Depth;
         public bool Blocked;
+        public RecipeOption Step;
     }
 
-    // The tree is advisory. It uses its own quantities and never queues intermediate work.
+    // Describe shortages without changing inventories or station queues.
     internal sealed class IngredientTree
     {
         readonly Dictionary<int, List<Recipe>> recipes = new Dictionary<int, List<Recipe>>();
@@ -97,6 +98,10 @@ namespace Workshop
                     if (best.Original == null) continue;
                     row.Blocked = best.Error != null;
                     row.Action = best.Error ?? $"Make {missing:N0}";
+                    if (depth == 0 && !row.Blocked && best.Crafts <= short.MaxValue &&
+                        !best.Original.materialBasedRecipe && string.IsNullOrEmpty(best.Original.craftingArea) &&
+                        best.Prepared.craftingTime >= 0 && !best.Prepared.GetOutputItemClass().HasQuality)
+                        row.Step = new RecipeOption(best.Original, best.Prepared, (int)best.Crafts);
                     Visit(best.Original, best.Prepared, best.Crafts, depth + 1);
                     stock[key] += (best.Prepared.count - missing % best.Prepared.count) % best.Prepared.count;
                 }

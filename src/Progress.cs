@@ -13,12 +13,38 @@ namespace Workshop
         public readonly List<SubmittedJob> Jobs = new List<SubmittedJob>();
         // Keep dispatch order even though the UI groups the newest plan first.
         readonly List<StationProgress> deliveries = new List<StationProgress>();
-        public bool AwaitingPickup => deliveries.Count > 0;
+        readonly List<(SubmittedJob Final, Recipe Recipe, int Tier, List<StationProgress> Parts)> waiting =
+            new List<(SubmittedJob, Recipe, int, List<StationProgress>)>();
+        public bool AwaitingPickup => deliveries.Count > 0 || waiting.Count > 0;
+
+        public void WaitFor(SubmittedJob final, Recipe recipe, int tier, List<SubmittedJob> jobs)
+        {
+            final.Status = "Waiting for ingredient pickup";
+            Record(final);
+            waiting.Add((final, recipe, tier, jobs.SelectMany(j => j.Stations).ToList()));
+        }
+
+        public void FinishIngredients(Func<Recipe, int, int, int, string> submit)
+        {
+            foreach (var pending in waiting.ToArray())
+            {
+                var final = pending.Final;
+                bool lost = pending.Parts.Any(p => p.PickupFinished && !p.Delivered);
+                if (!lost && pending.Parts.Any(p => !p.Delivered)) continue;
+                waiting.Remove(pending);
+                final.Status = "Ingredient pickup unconfirmed. Check trays and replan.";
+                if (lost) continue;
+                // Never repeat a withdrawal after a failed or interrupted handoff.
+                string error = submit(pending.Recipe, final.Total, pending.Tier, final.Plan);
+                if (error == null) Jobs.Remove(final);
+                else final.Status = "Replan   /   " + error;
+            }
+        }
         public int NextPlan => Jobs.Count == 0 ? 1 : Jobs[0].Plan + 1;
 
         public void Record(SubmittedJob job)
         {
-            int index = Jobs.FindIndex(j => j.Plan != job.Plan);
+            int index = Jobs.FindIndex(j => j.Plan < job.Plan);
             Jobs.Insert(index < 0 ? Jobs.Count : index, job);
             deliveries.AddRange(job.Stations);
         }
@@ -49,17 +75,18 @@ namespace Workshop
     {
         public readonly int Plan, Total;
         public readonly string Name, Icon;
+        public string Status;
         public readonly List<StationProgress> Stations;
         public int Done => Stations.Sum(s => s.Done);
 
-        public SubmittedJob(int plan, Recipe recipe, Dictionary<CraftStation, int> parts)
+        public SubmittedJob(int plan, Recipe recipe, Dictionary<CraftStation, int> parts, int? waitingCount = null)
         {
             Plan = plan;
             var product = recipe.GetOutputItemClass();
             Name = product.GetLocalizedItemName() + (product.HasQuality ? $"  T{recipe.craftingTier}" : "");
             Icon = product.GetIconName();
             Stations = parts.Select(p => new StationProgress(p.Key, recipe, p.Value)).ToList();
-            Total = parts.Values.Sum();
+            Total = waitingCount ?? parts.Values.Sum();
         }
     }
 
@@ -71,6 +98,7 @@ namespace Workshop
         readonly int[] protectedCounts;
         int remaining;
         public int Product => recipe.itemValueType;
+        public bool Delivered { get; private set; }
         public bool PickupFinished => remaining == 0 || !expectedOutput.HasValue || !station.TryGetTarget(out _);
         public readonly string Name;
         public readonly int Total;
@@ -115,6 +143,7 @@ namespace Workshop
             moved = Backpack.Collect(tile, bag, recipe, protectedCounts, remaining);
             remaining -= moved;
             expectedOutput -= moved;
+            Delivered = remaining == 0;
             State = remaining == 0 ? "In backpack" : $"In tray   /   {remaining:N0} left";
             return moved > 0;
         }

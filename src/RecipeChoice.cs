@@ -97,9 +97,9 @@ namespace Workshop
     // Each alternative starts from identical stock, station queues and planned withdrawals.
     internal sealed class CraftPlanner
     {
-        readonly List<CraftStation> stations;
+        List<CraftStation> stations;
         readonly Dictionary<(TileEntityWorkstation, int), int> spent = new Dictionary<(TileEntityWorkstation, int), int>();
-        readonly Dictionary<TileEntityWorkstation, List<RecipeQueueItem>> queued =
+        Dictionary<TileEntityWorkstation, List<RecipeQueueItem>> queued =
             new Dictionary<TileEntityWorkstation, List<RecipeQueueItem>>();
         Survey.ForgeTransfer reserved;
 
@@ -123,8 +123,9 @@ namespace Workshop
             return total;
         }
 
-        string Evaluate(RecipeOption option, out CraftQuote quote)
+        string Evaluate(RecipeOption option, out CraftQuote quote, out bool shortage)
         {
+            shortage = false;
             quote = null;
             var recipe = option.Prepared;
             int Capacity(CraftStation s)
@@ -159,7 +160,10 @@ namespace Workshop
                     long need = (long)item.count * option.Crafts;
                     long have = transfer.Available(item);
                     if (need > have || need > int.MaxValue || !transfer.Take(item, option.Crafts))
+                    {
+                        shortage = true;
                         return $"Short of {item.itemValue.ItemClass.GetLocalizedItemName()}  /  Have {have:N0}, need {need:N0}";
+                    }
                 }
             foreach (var station in parts.Keys)
             {
@@ -171,14 +175,51 @@ namespace Workshop
             return null;
         }
 
+        bool missingInputs;
+
+        public List<CraftQuote> Components(RecipeOption root, List<IngredientRow> rows, ref string reason)
+        {
+            if (!missingInputs || root.Original.materialBasedRecipe || !string.IsNullOrEmpty(root.Original.craftingArea))
+                return null;
+            var missing = rows.Where(r => r.Have < r.Need).ToList();
+            if (missing.Count == 0 || missing.Any(r => r.Step == null || r.Blocked || r.Need < 0)) return null;
+            if (Settings.Pickup == Delivery.Manual || Settings.Sources == Ingredients.StorageOnly)
+            {
+                reason = "To craft ingredients automatically, enable pickup and allow backpack ingredients in Settings.";
+                return null;
+            }
+            // Reserve both jobs together. No forge or fuel mutations are allowed in this stage.
+            var trial = (CraftPlanner)MemberwiseClone();
+            trial.stations = stations.Select(s => s.Copy()).ToList();
+            trial.queued = queued.ToDictionary(k => k.Key, k => k.Value.ToList());
+            var steps = new List<CraftQuote>();
+            foreach (var row in missing)
+            {
+                var quote = trial.Choose(new CraftRequest { Options = { row.Step } }, out var error);
+                if (quote == null || quote.Parts.Keys.Any(s => s.Tile.isModuleUsed[(int)TileEntityWorkstation.Module.Fuel]))
+                {
+                    reason = row.Name + "   /   " + (error ?? "Craft separately at a fuelled station");
+                    return null;
+                }
+                steps.Add(quote);
+            }
+            stations = trial.stations;
+            queued = trial.queued;
+            reserved = trial.reserved;
+            reason = null;
+            return steps;
+        }
+
         public CraftQuote Choose(CraftRequest request, out string error)
         {
+            missingInputs = false;
             error = request.Error;
             if (error != null) return null;
             var available = new List<CraftQuote>();
             foreach (var option in request.Options)
             {
-                var reason = Evaluate(option, out var quote);
+                var reason = Evaluate(option, out var quote, out bool shortage);
+                if (option == request.Options[0]) missingInputs = shortage;
                 if (reason == null) available.Add(quote);
                 else error ??= reason;
             }

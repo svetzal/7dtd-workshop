@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Game.props"/>
+  <PropertyGroup>
+    <AssemblyName>Workshop</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs"/>
+  </ItemGroup>
+</Project>

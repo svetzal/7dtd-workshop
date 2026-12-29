@@ -71,19 +71,36 @@ After 100%, the next press returns to Small batches.
 
 ## Build and install
 
-Use the .NET 8 SDK and the Steam installation on this Mac. Quit the game first.
+Use the .NET 8 SDK and the Steam installation on this Mac. Quit the game for the
+first install or when changing the loader or manifest. Run `./install.sh` to test,
+build and install. For another installation, set `GameDir` to the directory containing
+`7DaysToDie.app`. To uninstall, quit and move the Workshop directory out of Mods.
 
-```sh
-dotnet run --project tests -c Release
-dotnet build Workshop.csproj -c Release
-mods="$HOME/Library/Application Support/Steam/steamapps/common/7 Days To Die/Mods"
-mkdir -p "$mods/Workshop"
-cp ModInfo.xml bin/Release/netstandard2.1/Workshop.dll "$mods/Workshop/"
-```
+### Update during play
 
-For another install path pass `-p:GameDir="/path/to/7 Days To Die"` to the build and
-adjust the destination. Game assemblies stay in Steam. To uninstall, quit and move
-the Workshop directory out of Mods.
+1. Edit the planner, survey or window in `src/`. Run `./install.sh` while playing.
+2. In the open overlay, press **Option+Down**. If closed, press **Option+J**.
+3. Check the revision in the header. It starts at 1 and advances when changed code
+   loads successfully. A refresh keeps the selected strategy and tab index, and
+   returns to the first row. An identical build only refreshes the snapshot.
+
+The loader in `host/` owns the game callbacks, keyboard controls and view contract.
+It reads the local `Diagnostics.bytes` assembly only on demand. The installer replaces
+that file atomically. Install only trusted builds, since the code runs inside the game.
+A failed load or scan leaves the prior snapshot marked stale. Correct the build and
+refresh again. On a first-load failure, check the game log and retry with Option+Down.
+A successful scan does not guarantee that a changed renderer will draw correctly.
+
+Mono retains loaded code until exit. Restart after a long series of changes if memory
+use grows. Changes to the loader, contract, game startup hooks or ModInfo.xml need a
+restart. This workflow does not reload other mods.
+
+### Verify hot reload outside the game
+
+Run `./integration/check.sh` on the Mac with the command line developer tools and
+Rosetta available. It starts the game's bundled Intel Mono runtime in a separate process,
+loads two builds with the same assembly name, checks failure recovery and instantiates
+the production view. It does not launch Unity or open a save.
 
 ## In-game checks
 
@@ -99,3 +116,6 @@ the Workshop directory out of Mods.
    Cycle the stockpile target and verify that existing inputs count toward it. Compare the estimate with a timed melt under uninterrupted
    burning. Confirm that refreshing the preview leaves inventory and ignition unchanged.
 6. Check the latest game log for `[Workshop]` and any scan errors.
+7. With the overlay open, change a visible label in `src/Overlay.cs`, run `./install.sh`
+   and refresh. Check the new label and revision. Refresh again without rebuilding
+   and check that the revision stays the same. Restore the label, reinstall and refresh.

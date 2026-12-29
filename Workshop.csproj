@@ -1,17 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="Game.props"/>
   <PropertyGroup>
-    <TargetFramework>netstandard2.1</TargetFramework>
-    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
-    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
-    <NoStdLib>true</NoStdLib>
-    <GameDir Condition="'$(GameDir)' == ''">$(HOME)/Library/Application Support/Steam/steamapps/common/7 Days To Die</GameDir>
-    <Managed>$(GameDir)/7DaysToDie.app/Contents/Resources/Data/Managed</Managed>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AssemblyName>Workshop.Diagnostics</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="src/*.cs"/>
-    <Reference Include="$(Managed)/mscorlib.dll;$(Managed)/System.dll;$(Managed)/System.Core.dll;$(Managed)/netstandard.dll;$(Managed)/Assembly-CSharp.dll;$(Managed)/UnityEngine.CoreModule.dll;$(Managed)/UnityEngine.IMGUIModule.dll;$(Managed)/UnityEngine.InputLegacyModule.dll;$(Managed)/UnityEngine.TextRenderingModule.dll">
-      <Private>false</Private>
-    </Reference>
+    <ProjectReference Include="host/Loader.csproj" Private="false"/>
   </ItemGroup>
 </Project>

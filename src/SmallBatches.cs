@@ -47,10 +47,12 @@ namespace Workshop
                     if (forge.Slots[slot] != null) continue;
                     var choices = Materials.Where(m => assigned[m] < stock[m] &&
                         reserved[m] < forge.Feeds[m].Room && Limit(forge.Feeds[m]) > 0)
-                        .OrderBy(m => reserved[m])
+                        // Each forge pays for its own recipes. Count in-flight inputs as
+                        // committed here, and use the rest of the bank only to break ties.
+                        .OrderBy(m => reserved[m] + (forge.Feeds[m].Loaded > 0 ? 1 : 0))
+                        .ThenBy(m => forge.Feeds[m].Committed)
                         .ThenBy(m => assigned[m])
-                        .ThenBy(m => total[m])
-                        .ThenBy(m => forge.Feeds[m].Committed).ToList();
+                        .ThenBy(m => total[m]).ToList();
                     if (choices.Count == 0) break;
                     var selected = choices[0];
                     reserved[selected]++;

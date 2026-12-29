@@ -201,3 +201,31 @@ auto.Start(session, () => throw new InvalidOperationException());
 try { auto.Tick(session, true, false, 11); }
 catch (InvalidOperationException) {}
 Check(!auto.Active && auto.Status.Contains("Stopped"), "Stop on a transfer error");
+
+// A large iron reserve elsewhere must not make this forge keep taking lead.
+var local = BatchForge(1);
+var distant = BatchForge(2);
+distant.Slots[0] = "Iron";
+distant.Slots[1] = "Clay";
+foreach (var material in SmallBatches.Materials)
+    if (material != MaterialKind.Lead) distant.Feeds[material].Committed = 9000;
+local.Feeds[MaterialKind.Lead].Committed = 800;
+local.Slots[0] = "Stone";
+local.Feeds[MaterialKind.Stone].Loaded = 10;
+local.Feeds[MaterialKind.Stone].Committed = 50;
+var refills = new System.Collections.Generic.List<MaterialKind>();
+for (int pass = 0; pass < 16; pass++)
+{
+    var batch = SmallBatches.Plan(new() { local, distant }, supply).Single();
+    refills.Add(batch.Material);
+    local.Feeds[batch.Material].Committed += batch.Count;
+}
+Check(!refills.Contains(MaterialKind.Lead) && !refills.Contains(MaterialKind.Stone)
+    && refills.Distinct().Count() == 4, "Balance repeated single-slot refills locally without duplicating the occupied material");
+var lowLead = BatchForge(3);
+foreach (var feed in lowLead.Feeds.Values) feed.Committed = 300;
+lowLead.Feeds[MaterialKind.Lead].Committed = 0;
+var mixed = SmallBatches.Plan(new() { lowLead, local }, supply);
+Check(mixed.Any(b => b.Forge == lowLead && b.Material == MaterialKind.Lead) &&
+    !mixed.Any(b => b.Forge == local && b.Material == MaterialKind.Lead),
+    "Send lead to the forge that is low on it");

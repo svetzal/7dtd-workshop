@@ -65,8 +65,9 @@ A loaded slot stays as it is until empty, even if its stack is small. Refresh wi
 
 Workshop uses iron, clay soil, brass, lead, crushed sand (glass) and small stone
 from eligible boxes. It gives forges with fewer choices first pick, favours different
-materials in each forge and spreads slots across the materials available. When slot
-counts tie, lower combined reserves and pending inputs get priority. The planner
+materials in each forge and prioritizes the lowest reserve in that forge. It counts
+smelted units and pending inputs together. Ties favour materials assigned fewer
+slots in this pass, then lower combined reserves across nearby forges. The planner
 shares scarce items across selected slots and counts both slots against each forge's
 material cap. It skips busy forges. The two-minute limit applies to proposed additions.
 Existing loads and crafting queues can keep a forge busy longer.

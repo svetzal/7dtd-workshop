@@ -94,7 +94,8 @@ namespace Workshop
                 {
                     transfer.Apply(station, ignite);
                     if (ignite) lit.Add(station);
-                    UnityEngine.Debug.Log($"[Workshop] {forge.Name} +{transfer.Count - transfer.FuelAdded} raw, +{transfer.FuelAdded} fuel, ignition {ignite}");
+                    string additions = string.Join(", ", order.Inputs.Values.Select(i => $"{i.Material} +{i.Count}"));
+                    UnityEngine.Debug.Log($"[Workshop] {forge.Name} {additions} | fuel +{transfer.FuelAdded}, ignition {ignite}");
                     if (ignite)
                     {
                         station.UpdateLightState(world, station.blockValue);

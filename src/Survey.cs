@@ -41,7 +41,12 @@ namespace Workshop
                 .Select(job => CraftRequest.Read(job.Recipe, player, job.Count, job.Tier)).ToList() : new List<CraftRequest>();
             var options = requests.SelectMany(r => r.Options).ToList();
             var requested = options.Select(o => o.Original).Distinct().ToList();
-            var names = CraftRequest.IngredientsFor(options);
+            IngredientTree tree = null;
+            if (requested.Count > 0)
+                tree = new IngredientTree(requested, CraftingManager.GetAllRecipes(),
+                    r => Prepare(r, player, 1), r => CraftRequest.Restriction(r, player, 1));
+            var names = new HashSet<string>(requested.Where(r => !r.materialBasedRecipe)
+                .SelectMany(r => r.ingredients).Select(i => i.itemValue.ItemClass.GetItemName()));
             var bins = new Dictionary<string, List<Source>>();
             int skipped = 0;
             var forges = new List<Forge>();
@@ -99,7 +104,7 @@ namespace Workshop
             int coal = ItemClass.GetFuelValue(ItemClass.GetItem("resourceCoal", false));
             if (names.Count > 0 && player.bag?.ItemGrid is ItemStackGrid backpack)
                 IncludeBackpack(bins, backpack, names);
-            return (includeCraftPlan ? CraftPlan.Preview(new CraftPlanner(stations, bins), requests) : null,
+            return (includeCraftPlan ? CraftPlan.Preview(new CraftPlanner(stations, bins), requests, tree) : null,
                 SmallBatches.Preview(forges, stock, wood, coal, availableWood, availableCoal), skipped);
         }
 

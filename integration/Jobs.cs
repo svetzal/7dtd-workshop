@@ -95,6 +95,83 @@ class Jobs : ICraftSubmission
         Console.WriteLine("Recipe choice passed queue time, equal output, stock, station capacity and dispatch.");
     }
 
+    static void CheckBandageTree()
+    {
+        string[] names = { "", "medicalFirstAidBandage", "medicalAloeCream", "medicalBandage",
+            "resourceCropAloeLeaf", "resourceCloth", "resourceCropCottonPlant", "medicalSkillMagazine" };
+        ItemClass.list = names.Select(name => {
+            var item = (ItemClass)FormatterServices.GetUninitializedObject(typeof(ItemClass));
+            item.pName = name;
+            item.localizedName = name;
+            item.Stacknumber = new DataItem<int>(500);
+            return item;
+        }).ToArray();
+        ItemClass.list[7].Unlocks = "craftingMedical";
+        ItemClass.list[7].localizedName = "Medical Journal";
+        var medical = (ProgressionClass)FormatterServices.GetUninitializedObject(typeof(ProgressionClass));
+        typeof(ProgressionClass).GetField("Name").SetValue(medical, "craftingMedical");
+        var entry = medical.AddDisplayData(names[1], new[] { 5, 10 }, null, null, null, false);
+        entry.Enabled = true;
+        entry.AddUnlockData(names[1], 0, null);
+        var reason = Requirements.Skill(medical, "Medical", names[1], 2);
+        Check(reason.Contains("Medical level 5") && reason.Contains("you have 2") &&
+            reason.Contains("Medical Journal"), "Missing medical unlock details: " + reason);
+        ItemStack Stack(int type, int count) => new ItemStack(new ItemValue(0, false) { type = type }, count);
+        Recipe MakeItem(int type, params ItemStack[] ingredients)
+        {
+            var r = Make(1);
+            r.itemValueType = type;
+            r.count = 1;
+            r.ingredients = ingredients.ToList();
+            return r;
+        }
+        var firstAid = MakeItem(1, Stack(2, 1), Stack(3, 1));
+        var cream = MakeItem(2, Stack(4, 4));
+        var bandage = MakeItem(3, Stack(5, 10));
+        var cloth = MakeItem(5, Stack(6, 1));
+        var station = new List<CraftStation>();
+        var grid = new ItemStackGrid { items = new[] { Stack(4, 40), Stack(5, 100), Stack(2, 3), Stack(3, 6), Stack(6, 8) } };
+        grid.SetSlotLocks(new PackedBoolArray(5));
+        grid.SetLocked(2, true);
+        grid.SetLocked(3, true);
+        var order = new CraftRequest { Error = reason, Options = { new RecipeOption(firstAid, firstAid, 10) } };
+        XUiC_WorkshopPlan.Edit(true, false, firstAid, 10, 1);
+        string creamLock = null;
+        CraftRow Preview(params Recipe[] catalog)
+        {
+            var requested = new List<Recipe> { firstAid };
+            var tree = new IngredientTree(requested, catalog, r => r, r => r == cream ? creamLock : null);
+            var stock = new Dictionary<string, List<Survey.Source>>();
+            Survey.IncludeBackpack(stock, grid, new HashSet<string>(requested.SelectMany(r => r.ingredients)
+                .Select(i => i.itemValue.ItemClass.GetItemName())));
+            var planner = new CraftPlanner(station, stock);
+            return CraftPlan.Preview(planner, new List<CraftRequest> { order }, tree).Single();
+        }
+        var row = Preview(cream, bandage, cloth);
+        Check(row.Warning == reason && row.Assignments.Count == 0 &&
+            row.Tree.Select(i => i.Need).SequenceEqual(new long[] { 10, 40, 10, 100 }) &&
+            row.Tree.Select(i => i.Have).SequenceEqual(new long[] { 0, 40, 0, 100 }) &&
+            row.Tree[1].Depth == 1 && row.Tree[1].Action == "In stock", "Locked tree or stock missing");
+        grid.SetLocked(2, false);
+        grid.SetLocked(3, false);
+        grid[1].count = 25;
+        row = Preview(cream, bandage, cloth);
+        Check(row.Tree.Select(i => i.Need).SequenceEqual(new long[] { 10, 28, 10, 40, 15 }) &&
+            row.Tree.Last().Action == "Short 7" && grid[1].count == 25 && grid[2].count == 3,
+            "Failed to net intermediates or mutated ingredients");
+        creamLock = "Requires a schematic";
+        cream.count = 2;
+        row = Preview(cream, bandage, cloth);
+        Check(row.Tree[0].Blocked && row.Tree[0].Action == creamLock && row.Tree[1].Need == 16,
+            "Missing prerequisite unlock or incorrect batch rounding");
+        creamLock = null;
+        var cycle = Preview(cream, bandage, MakeItem(5, Stack(3, 1)));
+        Check(cycle.Tree.Last().Action == "Recipe cycle", "Did not stop a recursive recipe");
+        var shutdown = new ModEvents.SWorldShuttingDownData();
+        XUiC_WorkshopPlan.ResetPlan(ref shutdown);
+        Console.WriteLine("Locked medical recipe, skill, magazine, ingredient tree, stock, shortages and cycles passed.");
+    }
+
     static void Main()
     {
         var world = (World)FormatterServices.GetUninitializedObject(typeof(World));
@@ -408,6 +485,7 @@ class Jobs : ICraftSubmission
         var shutdown = new ModEvents.SWorldShuttingDownData();
         XUiC_WorkshopPlan.ResetPlan(ref shutdown);
         Check(jobs.Count == 0, "Jobs crossed worlds");
+        CheckBandageTree();
         Console.WriteLine("Craft plans passed selection, access, mixer split, independent cooking, undo and world reset.");
     }
 }

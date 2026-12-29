@@ -193,6 +193,20 @@ namespace Workshop
                 return seconds;
             }
 
+            public long Available(ItemStack ingredient)
+            {
+                if (!bins.TryGetValue(ingredient.itemValue.ItemClass.GetItemName(), out var sources)) return 0;
+                long available = 0;
+                foreach (var source in sources)
+                {
+                    var stack = source.Grid[source.Index];
+                    if (stack.IsEmpty() || !ingredient.itemValue.EqualsForMerging(stack.itemValue)) continue;
+                    taken.TryGetValue(source, out int used);
+                    available += Math.Max(0, source.Available - used);
+                }
+                return available;
+            }
+
             public bool Take(ItemStack ingredient, int crafts)
             {
                 int need = checked(ingredient.count * crafts);

@@ -71,6 +71,13 @@ two feasible choices when available. Each job reserves its inputs and station
 capacity for the preview. Submission checks live conditions again, so the winner
 can change. Workshop does not craft missing ingredients automatically.
 
+Select a job that cannot run to see its ingredient tree. **Have / Need** counts
+usable stock after earlier jobs and other branches of the tree. **Make** shows
+what to craft separately. For example, ten First Aid Bandages need ten Aloe
+Cream and ten Bandages. If you have three Aloe Cream, the tree shows the
+leaves for seven more. When the game supplies unlock details, the warning
+shows the required skill level, your current level and the magazine to read.
+
 Workshop rescans for each job and uses the ingredient priority in Settings. Submitted jobs can use unlocked ingredients and fuel below
 the forge Auto reserve. Lock slots to protect them. Forge recipes spend the assigned forge's smelted units.
 Workshop loads coal then wood as needed and lights fuelled stations. Check fires after crafting.
@@ -261,3 +268,8 @@ transfers and rollback. The checks do not launch Unity or open a save.
     campfire paint crafts. Compare As selected and Fewer inputs. Queue work at
     the chemistry station and check the Fastest estimate. Verify that the tray
     or backpack receives exactly 500 paint.
+12. Below Medical level 5, plan ten First Aid Bandages with 40 Aloe Leaves and
+    100 Cloth Fragments. Check the skill level, Medical Journal hint and both
+    ingredient branches. Submit and verify that stock and queues stay unchanged.
+    Raise Medical to 5, refresh and verify that the lock clears. Supply the
+    finished ingredients and check that the station split returns.

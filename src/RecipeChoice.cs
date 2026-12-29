@@ -26,21 +26,32 @@ namespace Workshop
         public readonly List<RecipeOption> Options = new List<RecipeOption>();
         public string Error;
 
-        static string Restriction(Recipe recipe, EntityPlayerLocal player, int tier)
+        internal static string Restriction(Recipe recipe, EntityPlayerLocal player, int tier)
         {
-            if (recipe.IsScrap || recipe.isQuest || recipe.isChallenge || recipe.wildcardCampfireCategory ||
-                recipe.wildcardForgeCategory || recipe.ingredients == null || recipe.ingredients.Any(i => i.itemValue.HasQuality))
-                return "Requires manual crafting";
-            if (!recipe.IsUnlocked(player)) return "Recipe locked";
+            if (recipe.IsScrap) return "Scrap this item manually in Crafting";
+            if (recipe.isQuest || recipe.isChallenge) return "Complete quest and challenge crafts manually";
+            if (recipe.wildcardCampfireCategory || recipe.wildcardForgeCategory)
+                return "Choose a specific recipe in Crafting";
+            if (recipe.ingredients == null) return "Recipe has no ingredient list";
+            if (recipe.ingredients.Any(i => i.itemValue.HasQuality))
+                return "Craft manually to choose which quality item to use";
+            if (!recipe.IsUnlocked(player)) return Requirements.Unlock(recipe, player);
             if (recipe.GetOutputItemClass().HasQuality && (tier < 1 || tier > recipe.GetCraftingTier(player)))
-                return "Tier unavailable";
+                return $"Requires tier {tier}  /  Current maximum {recipe.GetCraftingTier(player)}";
             return null;
         }
 
         public static CraftRequest Read(Recipe selected, EntityPlayerLocal player, int count, int tier)
         {
             var request = new CraftRequest { Error = Restriction(selected, player, tier) };
-            if (request.Error != null) return request;
+            if (request.Error != null)
+            {
+                // Display costs even though this recipe must never reach dispatch.
+                if (selected.ingredients?.Count > 0)
+                    request.Options.Add(new RecipeOption(selected, selected.IsLearnable && tier >= 0
+                        ? Survey.Prepare(selected, player, tier) ?? selected : selected, count));
+                return request;
+            }
             var prepared = Survey.Prepare(selected, player, tier);
             if (!Valid(prepared)) { request.Error = "Check recipe costs"; return request; }
             request.Options.Add(new RecipeOption(selected, prepared, count));
@@ -98,6 +109,20 @@ namespace Workshop
             reserved = new Survey.ForgeTransfer(bins);
         }
 
+        public long Available(Recipe recipe, ItemStack ingredient)
+        {
+            if (!recipe.materialBasedRecipe) return reserved.Available(ingredient);
+            int type = ingredient.itemValue.type;
+            long total = 0;
+            foreach (var station in stations.Where(s => s.Accepts(recipe)))
+            {
+                var stack = station.Tile.Input?.FirstOrDefault(i => i?.itemValue?.type == type);
+                spent.TryGetValue((station.Tile, type), out int used);
+                total += Math.Max(0, (stack?.count ?? 0) - used);
+            }
+            return total;
+        }
+
         string Evaluate(RecipeOption option, out CraftQuote quote)
         {
             quote = null;
@@ -112,18 +137,34 @@ namespace Workshop
             }
             var trial = stations.Select(s => s.Copy()).ToList();
             var parts = CraftPlan.Split(trial, option.Original, option.Crafts, recipe.craftingTime, Capacity);
-            if (parts.Count == 0) return "Check station, tools, queue, output or smelted units";
+            if (parts.Count == 0)
+            {
+                var matches = stations.Where(s => s.Accepts(option.Original)).ToList();
+                if (matches.Count == 0)
+                {
+                    string area = string.IsNullOrEmpty(recipe.craftingArea) ? "workbench" : recipe.craftingArea;
+                    var tool = recipe.craftingToolType > 0 ? ItemClass.GetForId(recipe.craftingToolType) : null;
+                    return $"Requires an available {area}" + (tool == null ? "" : $" with {tool.GetLocalizedItemName()}");
+                }
+                var open = matches.Where(s => s.FreeSlots > 0).ToList();
+                if (open.Count == 0) return "All matching station queues are full";
+                long room = open.Sum(s => (long)Capacity(s));
+                string cause = option.Original.materialBasedRecipe ? "smelted stock and output space" : "output space";
+                return $"Room for {room:N0} of {option.Crafts:N0} crafts with current {cause}";
+            }
             var transfer = reserved.Copy();
             if (!option.Original.materialBasedRecipe)
                 foreach (var item in recipe.ingredients)
                 {
-                    if ((long)item.count * option.Crafts > int.MaxValue || !transfer.Take(item, option.Crafts))
-                        return "Short of " + item.itemValue.ItemClass.GetLocalizedItemName();
+                    long need = (long)item.count * option.Crafts;
+                    long have = transfer.Available(item);
+                    if (need > have || need > int.MaxValue || !transfer.Take(item, option.Crafts))
+                        return $"Short of {item.itemValue.ItemClass.GetLocalizedItemName()}  /  Have {have:N0}, need {need:N0}";
                 }
             foreach (var station in parts.Keys)
             {
-                if (station.Tile.IsUserAccessing()) return "Station in use";
-                if (!Survey.ReserveFuel(station, transfer)) return "Check fuel supply and fuel slots";
+                if (station.Tile.IsUserAccessing()) return $"{station.Name} is in use";
+                if (!Survey.ReserveFuel(station, transfer)) return $"{station.Name} needs more fuel or a free fuel slot";
             }
             quote = new CraftQuote { Option = option, Parts = parts, Transfer = transfer,
                 Finish = parts.Keys.Max(s => s.Seconds) };
@@ -133,6 +174,7 @@ namespace Workshop
         public CraftQuote Choose(CraftRequest request, out string error)
         {
             error = request.Error;
+            if (error != null) return null;
             var available = new List<CraftQuote>();
             foreach (var option in request.Options)
             {

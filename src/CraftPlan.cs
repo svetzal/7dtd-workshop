@@ -18,6 +18,7 @@ namespace Workshop
     {
         public string Name, Icon, Warning, Summary, Comparison;
         public int Count, ActualCrafts;
+        public List<IngredientRow> Tree;
         public readonly List<(string Icon, string Name, long Total)> Ingredients =
             new List<(string, string, long)>();
         public readonly List<(string Name, int Count)> Assignments = new List<(string, int)>();
@@ -54,7 +55,7 @@ namespace Workshop
             return result;
         }
 
-        public static List<CraftRow> Preview(CraftPlanner planner, List<CraftRequest> requests)
+        public static List<CraftRow> Preview(CraftPlanner planner, List<CraftRequest> requests, IngredientTree tree)
         {
             var rows = new List<CraftRow>();
             for (int i = 0; i < requests.Count; i++)
@@ -69,12 +70,16 @@ namespace Workshop
                 var quote = planner.Choose(requests[i], out row.Warning);
                 var option = quote?.Option ?? requests[i].Options.FirstOrDefault();
                 if (option == null) continue;
+                if (quote == null)
+                {
+                    row.Tree = tree.Describe(option, planner);
+                    continue;
+                }
                 foreach (var ingredient in option.Prepared.ingredients)
                 {
                     var item = ingredient.itemValue.ItemClass;
                     row.Ingredients.Add((item.GetIconName(), item.GetLocalizedItemName(), (long)ingredient.count * option.Crafts));
                 }
-                if (quote == null) continue;
                 row.ActualCrafts = option.Crafts;
                 row.Summary = option.Crafts != job.Count
                     ? $"{job.Count:N0} requested  /  {option.Crafts:N0} crafts for {(long)option.Crafts * option.Prepared.count:N0} items"

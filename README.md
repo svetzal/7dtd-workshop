@@ -80,7 +80,9 @@ the preview and stops Auto. Clicking the selected button leaves Auto alone.
 Click **Auto OFF** at the top right to start. The switch moves right and reads **Auto ON**.
 All pages capture the mouse. Press **Esc** to close Workshop and resume character control.
 **Option+Backslash** also toggles Auto.
-The header shows the live run status. The rows show the last scan. Refresh with **Option+Down**.
+While Forges is open, the rows, melt times, fuel and proposed loads refresh every second,
+even with Auto off. The preview leaves the station queues and storage alone.
+Workshop keeps your page selected while it still has forges.
 
 Every two seconds, Workshop checks the forges and your storage within 15 m. Closing
 Workshop keeps automation running. In local mode, walking away stops new transfers to out-of-range
@@ -119,8 +121,8 @@ stops the run. Existing queues and fires remain. Pin again to resume remote mode
 
 To test, stock enough iron and fuel for several batches above the reserve.
 Pin the base and submit a cooking job. Travel beyond render distance. Open
-Workshop, check for **Base 9/9 chunks** and refresh with **Option+Down** after
-the first batch finishes. Check for a new batch on Forge plan. Return to the base
+Workshop, check for **Base 9/9 chunks** and watch Forges for a new batch
+when the first batch finishes. Return to the base
 and check the cooking output and fire. Stop the base and check that the scan
 returns to your location.
 
@@ -197,7 +199,10 @@ transfers and rollback. The checks do not launch Unity or open a save.
    reopen it and check that the counts advance. Let the last craft finish before collecting.
 4. Use a long craft plan to check paging. Check that opening inventory closes
    the overlay. Compare stack counts and queues before and after scanning an idle base.
-5. Compare the forge plan with every forge in range. Check that Small batches leaves loaded slots alone.
+5. Check that the frame is centred and the reserve, Auto, pin and submit buttons
+   respond within their visible edges. Watch a burning forge with Auto off. Check that
+   fuel and melt times decrease without pressing **Option+Down**. Turn Auto on and
+   watch the next load appear. Compare the forge plan with every forge in range. Check that Small batches leaves loaded slots alone.
    Cycle the reserve and verify that only surplus items are available. Compare the estimate with a timed melt under uninterrupted
    burning. Confirm that refreshing the preview leaves inventory and ignition unchanged.
 6. Check the latest game log for `[Workshop]` and any scan errors.

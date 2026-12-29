@@ -6,6 +6,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../src/Report.cs"/>
+    <Compile Include="../src/LiveRefresh.cs"/>
+    <Compile Include="../host/WorkshopLayout.cs"/>
     <Compile Include="../src/ForgePlan.cs"/>
     <Compile Include="../src/SmallBatches.cs"/>
     <Compile Include="../src/Replenishment.cs"/>

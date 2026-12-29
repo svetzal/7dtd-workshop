@@ -10,7 +10,9 @@ namespace Workshop
         ForgeBoard board;
         CraftHistory history;
         int plan;
-        int skipped;
+        readonly LiveRefresh live = new LiveRefresh();
+        int scanSkipped, forgeSkipped, reserve;
+        bool refreshFailed;
         List<string> results;
         XUi ui;
         public bool Changed { get; private set; }
@@ -24,11 +26,34 @@ namespace Workshop
             var world = GameManager.Instance.World;
             var player = world.GetPrimaryPlayer();
             ui = LocalPlayerUI.GetUIForPlayer(player).xui;
-            (jobs, board, skipped) = Survey.Read(world, player, reservePercent);
+            reserve = reservePercent;
+            (jobs, board, scanSkipped) = Survey.Read(world, player, reserve, true);
+            forgeSkipped = scanSkipped;
+            refreshFailed = false;
             Changed = false;
             history = CraftHistory.For(world);
             plan = history.NextPlan;
             return 3;
+        }
+
+        void RefreshPanel(int tab)
+        {
+            try
+            {
+                var world = GameManager.Instance.World;
+                var player = world?.GetPrimaryPlayer();
+                if (player == null || CraftHistory.For(world) != history) return;
+                if (tab == 1)
+                    (_, board, forgeSkipped) = Survey.Read(world, player, reserve, false);
+                else if (history.Jobs.Count > 0)
+                    Survey.UpdateProgress(world, history);
+                refreshFailed = false;
+            }
+            catch (Exception error)
+            {
+                if (!refreshFailed) Debug.LogException(error);
+                refreshFailed = true;
+            }
         }
 
         public void ShowResults(List<string> results) => this.results = results;

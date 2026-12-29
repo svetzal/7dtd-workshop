@@ -7,7 +7,6 @@ namespace Workshop
     public sealed partial class Diagnostics
     {
         int watched, stationPage;
-        float nextProgress;
 
         static void Meter(int x, int y, int width, long done, long total)
         {
@@ -24,13 +23,6 @@ namespace Workshop
                 Text(new Rect(10, 250, 920, 50), "No jobs submitted yet", 24, Gold, TextAnchor.MiddleCenter, true);
                 Text(new Rect(10, 304, 920, 36), "Submit a plan in Craft to watch each station here.", 18, Color.white, TextAnchor.MiddleCenter);
                 return;
-            }
-            if (GUI.enabled && Time.unscaledTime >= nextProgress)
-            {
-                nextProgress = Time.unscaledTime + 1;
-                var world = GameManager.Instance.World;
-                if (world != null && world.GetPrimaryPlayer() != null && CraftHistory.For(world) == history)
-                    Survey.UpdateProgress(world, history);
             }
             Fill(new Rect(2, 96, 330, 470), Slate);
             Fill(new Rect(337, 96, 601, 470), Slate);

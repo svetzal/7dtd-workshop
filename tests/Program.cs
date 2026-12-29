@@ -14,6 +14,21 @@ Check(!Report.CanInspect(false, true, false), "World loot");
 Check(!Report.CanInspect(true, true, true), "Busy container");
 Check(Report.Remaining(3, 4, 10) == 24 && Report.Remaining(0, 4, 10) == 0, "Partial first item");
 
+var live = new LiveRefresh();
+Check(!live.Due(0, true, 1) && live.Due(1, true, 1) && !live.Due(1, true, 1) &&
+    !live.Due(1, true, 1.99f) && live.Due(1, true, 2), "Forge view must refresh once per second");
+Check(live.Due(2, true, 2.1f) && !live.Due(2, true, 2.5f) && live.Due(1, true, 2.6f),
+    "Switching between live panels should show current data immediately");
+Check(!live.Due(1, false, 4) && live.Due(1, true, 5) && !live.Due(0, true, 7) &&
+    live.Due(1, true, 7), "Suspend live reads outside the active panel and resume on return");
+Check(WorkshopLayout.ClampPage(12, 6, 13) == 12 && WorkshopLayout.ClampPage(12, 6, 12) == 6 &&
+    WorkshopLayout.ClampPage(6, 6, 0) == 0, "Keep the current forge page until its last station leaves range");
+float scale = WorkshopLayout.Scale(3456, 2234);
+Check(940 * scale > 2500 && 940 * scale < 2540 && 614 * scale < 1660,
+    "Compact frame at desktop resolution");
+Check(WorkshopLayout.Scale(1280, 720) == 720 / 680f && WorkshopLayout.Scale(1200, 1080) == 1.2f,
+    "Retain readable sizing on small or narrow displays");
+
 var busy = new Forge { Name = "Busy", Unavailable = "In use" };
 Check(ForgePlan.RawCapacity(30000, 29989, 5) == 2 && ForgePlan.RawCapacity(30000, 30004, 1) == 0,
     "Clay weight, indivisible items and overfilled reserves");

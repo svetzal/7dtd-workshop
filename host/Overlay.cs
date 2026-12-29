@@ -167,6 +167,7 @@ namespace Workshop
                 tab = (tab + step + view.Count) % view.Count;
                 offset = 0;
             }
+            offset = WorkshopLayout.ClampPage(offset, Rows, view.Current.LineCount(tab));
             int page = editor?.PageStep ?? 0;
             if (editor != null) editor.PageStep = 0;
             if ((page > 0 || Input.GetKeyDown(KeyCode.DownArrow)) && offset + Rows < view.Current.LineCount(tab)) offset += Rows;
@@ -176,7 +177,7 @@ namespace Workshop
         void DrawBase()
         {
             if (tab != 0 || !(view.Current is IForgeAutomation)) return;
-            float scale = Mathf.Min(Screen.width / 1000f, Screen.height / 680f);
+            float scale = WorkshopLayout.Scale(Screen.width, Screen.height);
             bool enabled = GUI.enabled;
             try
             {
@@ -192,7 +193,7 @@ namespace Workshop
         void DrawSubmit()
         {
             if (view.Count == 0 || tab != 0 || !(view.Current is ICraftSubmission)) return;
-            float scale = Mathf.Min(Screen.width / 1000f, Screen.height / 680f);
+            float scale = WorkshopLayout.Scale(Screen.width, Screen.height);
             bool enabled = GUI.enabled;
             try
             {

@@ -55,7 +55,7 @@ namespace Workshop
 
         void DrawForgeControls()
         {
-            float scale = Mathf.Min(Screen.width / 1000f, Screen.height / 680f);
+            float scale = WorkshopLayout.Scale(Screen.width, Screen.height);
             var rect = new Rect(Screen.width / 2f + 280 * scale, Screen.height / 2f - 263 * scale,
                 162 * scale, 43 * scale);
             bool enabled = GUI.enabled;

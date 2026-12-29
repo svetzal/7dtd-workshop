@@ -35,9 +35,9 @@ namespace Workshop
             return $"{tile.blockValue.Block.GetLocalizedBlockName()}   ({p.x}, {p.y}, {p.z})";
         }
 
-        public static (List<CraftRow> Jobs, ForgeBoard Forges, int Skipped) Read(World world, EntityPlayerLocal player, int reservePercent)
+        public static (List<CraftRow> Jobs, ForgeBoard Forges, int Skipped) Read(World world, EntityPlayerLocal player, int reservePercent, bool includeCraftPlan)
         {
-            var requested = XUiC_WorkshopPlan.Jobs.Select(job => job.Recipe).Distinct().ToList();
+            var requested = includeCraftPlan ? XUiC_WorkshopPlan.Jobs.Select(job => job.Recipe).Distinct().ToList() : null;
             int skipped = 0;
             var forges = new List<Forge>();
             var stations = new List<CraftStation>();
@@ -60,7 +60,7 @@ namespace Workshop
                                 .Where(j => j?.Recipe != null && j.Multiplier > 0);
                             forges.Add(ReadForge(station, QueueSeconds(queue), MeltSeconds(station)));
                         }
-                        if (requested.Count == 0 || !station.IsPlayerPlaced ||
+                        if (requested == null || requested.Count == 0 || !station.IsPlayerPlaced ||
                             (station.isModuleUsed[(int)TileEntityWorkstation.Module.Fuel] && station.IsBesideWater))
                             continue;
                         var matches = XUiM_Recipes.FilterRecipesByWorkstation(
@@ -91,7 +91,7 @@ namespace Workshop
             }
             int wood = ItemClass.GetFuelValue(ItemClass.GetItem("resourceWood", false));
             int coal = ItemClass.GetFuelValue(ItemClass.GetItem("resourceCoal", false));
-            return (CraftPlan.Preview(stations, player),
+            return (includeCraftPlan ? CraftPlan.Preview(stations, player) : null,
                 SmallBatches.Preview(forges, stock, wood, coal, availableWood, availableCoal), skipped);
         }
 

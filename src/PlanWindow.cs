@@ -78,7 +78,8 @@ namespace Workshop
 
         public void Draw(int tab, int offset, int rows, string status)
         {
-            float scale = Mathf.Min(Screen.width / 1000f, Screen.height / 680f);
+            if (live.Due(tab, GUI.enabled, Time.unscaledTime)) RefreshPanel(tab);
+            float scale = WorkshopLayout.Scale(Screen.width, Screen.height);
             var matrix = GUI.matrix;
             var color = GUI.color;
             GUI.matrix = Matrix4x4.TRS(new Vector3((Screen.width - 940 * scale) / 2,
@@ -104,9 +105,11 @@ namespace Workshop
                 if (offset > 0 && Button(new Rect(10, 575, 40, 31), "<")) PageStep = -1;
                 Text(new Rect(52, 575, 74, 31), $"{offset / rows + 1} / {last}", 16, Gold, TextAnchor.MiddleCenter);
                 if (offset + rows < count && Button(new Rect(128, 575, 40, 31), ">")) PageStep = 1;
-                string hint = skipped > 0 ? $"Skipped {skipped} unreadable stations or boxes" :
+                int skipped = tab == 1 ? forgeSkipped : scanSkipped;
+                bool failed = tab != 0 && refreshFailed;
+                string hint = failed ? "Live update failed. Retrying..." : skipped > 0 ? $"Skipped {skipped} unreadable stations or boxes" :
                     tab == 0 ? "Unlocked stock includes Auto reserves" : tab == 2 ? "Live station queues    /    This session" : "Alt+Up reserve     Alt+\\ Auto";
-                Text(new Rect(180, 574, 410, 32), hint, 15, skipped > 0 ? Warn : Gold);
+                Text(new Rect(180, 574, 410, 32), hint, 15, failed || skipped > 0 ? Warn : Gold);
                 Text(new Rect(594, 574, 330, 32), "Alt+Down refresh      Esc close", 16, Gold, TextAnchor.MiddleRight);
             }
             finally { GUI.color = color; GUI.matrix = matrix; }

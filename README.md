@@ -1,16 +1,16 @@
 # Workshop
 
-Workshop inspects nearby storage and can run player-placed forges in 7 Days to Die 3.5 (b16) on macOS.
+Workshop distributes crafting jobs and runs player-placed forges in 7 Days to Die 3.5 (b16) on macOS.
 It has no dependency on Nearby Storage. Both mods can stay installed.
 
-## Inspect a base
+## Open Workshop
 
 Play locally with Easy Anti-Cheat off and no other players connected.
 Close other windows and press **Option+J** (Alt+J). The game keeps running.
 
 | Keys | Action |
 | --- | --- |
-| Left / Right | Cycle through the station summary, forge plan, storage totals, individual boxes and each station |
+| Left / Right | Switch between Craft plan and Forge plan |
 | Up / Down | Move one page within the current view |
 | Option+Up | On the forge plan, rescan and cycle through reserve percentages |
 | Option+Backslash | On the forge plan, start or stop automatic loading, fuelling and ignition |
@@ -19,25 +19,14 @@ Close other windows and press **Option+J** (Alt+J). The game keeps running.
 
 The scan uses a 15 m sphere around the player and checks block centres in loaded chunks.
 It reads player-placed storage owned by the local player. It skips busy boxes, world loot,
-vehicle cargo and drones. Totals group stacks by displayed name, including different quality tiers.
-Stations in use appear in the summary without details. Coordinates distinguish identical stations.
-
-Fuel and queue times are minutes and seconds. The fuel estimate uses the longer of the recipe
-queue and the slowest parallel smelting slot. It includes the current burn and fuel in the station.
-The wood equivalent rounds up using the game's wood fuel value. It assumes uninterrupted work.
-Full outputs, material caps, idle burning and changes after the snapshot can affect the result.
-An unlit station can have enough fuel.
-
-Station pages list queued work, fuel, tools, inputs, outputs and the game's workstation recipes.
-A recipe can require both an unlock and a missing tool. An unmarked recipe can still lack
-ingredients, fuel or output space.
+vehicle cargo and drones. Opening Workshop always starts on Craft plan.
 
 ## Plan and submit crafting jobs
 
 1. Select a recipe and quantity on the crafting screen. Click the hammer at the far
    right of the recipe title. Right-click that hammer to undo the last addition.
 2. Add another recipe. Each click adds an independent job for this solo world session.
-3. Close crafting. Open Workshop with **Option+J** and press **Left** once for Craft plan.
+3. Close crafting. Press **Option+J** to open Craft plan.
    Press **Option+Down** to recalculate as station queues change.
 4. Click **Submit plan**. Check the result for each job. Queued jobs leave the plan.
    Fix shortages and click again to retry only the remaining jobs.
@@ -92,7 +81,7 @@ in range. A fire outside the radius can continue burning.
 ### Pin a base for remote operation
 
 Stand at the centre of the base. Choose the forge reserve first, then go to
-Workstations and click **Pin base here + Auto**. This starts forge loading and
+Craft plan and click **Pin base here + Auto**. This starts forge loading and
 keeps one location active for the current solo session. Scans, craft submissions
 and automatic replenishment use the same 15 m sphere around that point, even
 when you travel. The header shows how many of the nine central chunks are
@@ -103,15 +92,15 @@ The game advances station queues. Workshop checks for idle fires it lit while
 pinned, including cooking fires. The observer can also affect performance and
 other world simulation. Test in a creative world first.
 
-Click **Stop base** on Workstations or turn Auto off to release the observer.
+Click **Stop base** on Craft plan or turn Auto off to release the observer.
 Changing the reserve, reloading code, leaving the world or losing solo mode also
 stops the run. Existing queues and fires remain. Pin again to resume remote mode.
 
 To test, stock enough iron and fuel for several batches above the reserve.
 Pin the base and submit a cooking job. Travel beyond render distance. Open
 Workshop, check for **Base 9/9 chunks** and refresh with **Option+Down** after
-the first batch finishes. Check that the storage count falls again, the cooking
-output appears and the fire goes out. Stop the base and check that the scan
+the first batch finishes. Check for a new batch on Forge plan. Return to the base
+and check the cooking output and fire. Stop the base and check that the scan
 returns to your location.
 
 ### Reserve per box
@@ -159,7 +148,7 @@ build and install. For another installation, set `GameDir` to the directory cont
    returns to the first row. An identical build only refreshes the snapshot.
 
 The loader in `host/` owns the game callbacks, keyboard controls and view contract.
-It reads the local `WorkshopBase.bytes` assembly only on demand. The installer replaces
+It reads the local `WorkshopPlans.bytes` assembly only on demand. The installer replaces
 that file atomically. Install only trusted builds, since the code runs inside the game.
 A failed load or scan leaves the prior snapshot marked stale. Correct the build and
 refresh again. On a first-load failure, check the game log and retry with Option+Down.
@@ -180,13 +169,10 @@ transfers and rollback. The checks do not launch Unity or open a save.
 
 ## In-game checks
 
-1. Compare two labelled boxes with a shared item against the individual and combined counts.
-   Check a box beyond 15 m. Move closer and refresh to include it.
-2. Compare the station coordinates with the base. Check that a workbench needs no fuel
-   and a cold, empty campfire reports empty. Compare the fuel time of a lit forge with its panel.
-3. Compare a forge recipe that requires a crucible with the game's crafting window.
-   Check the missing tool label on a forge without one and the lock label on an unlearned recipe.
-4. Use a workbench's long recipe list to check paging. Check that opening inventory closes
+1. Open Workshop and verify that Craft plan has both the base and submission controls.
+2. Press either horizontal arrow twice. The first press opens Forge plan and the next returns to Craft plan.
+3. Add crushed sand with the recipe hammer. Check the proposed split across nearby cement mixers.
+4. Use a long craft plan to check paging. Check that opening inventory closes
    the overlay. Compare stack counts and queues before and after scanning an idle base.
 5. Compare the forge plan with every forge in range. Check that Small batches leaves loaded slots alone.
    Cycle the reserve and verify that only surplus items are available. Compare the estimate with a timed melt under uninterrupted

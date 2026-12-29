@@ -10,7 +10,7 @@ namespace Workshop
 
         public void InitMod(Mod mod)
         {
-            payload = Path.Combine(mod.Path, "WorkshopBase.bytes");
+            payload = Path.Combine(mod.Path, "WorkshopPlans.bytes");
             ModEvents.GameStartDone.RegisterHandler(Attach);
             ModEvents.WorldShuttingDown.RegisterHandler(XUiC_WorkshopPlan.ResetPlan);
             ModEvents.WorldShuttingDown.RegisterHandler(Shutdown);
@@ -69,7 +69,7 @@ namespace Workshop
                 selection = (run.ReserveIndex + 1) % ForgeRun.Reserves.Length;
             bool changeReserve = planner && selection.HasValue && selection.Value != run.ReserveIndex;
             bool dispatch = request && open && !toggle && !blocked && !stale && captured != null &&
-                tab == view.Count - 1 && view.Current is ICraftSubmission && Application.isFocused &&
+                tab == 0 && view.Current is ICraftSubmission && Application.isFocused &&
                 !player.IsDead() && !GameManager.Instance.IsPaused();
             bool changeBase = pin && open && tab == 0 && !blocked && !toggle && !stale &&
                 captured != null && Application.isFocused && !player.IsDead() && !GameManager.Instance.IsPaused();
@@ -138,7 +138,7 @@ namespace Workshop
                     run.Stop();
                     stale = true;
                 }
-                tab = toggle ? 0 : dispatch ? view.Count - 1 : Math.Max(0, Math.Min(tab, view.Count - 1));
+                if (toggle) tab = 0;
                 offset = 0;
                 return;
             }
@@ -164,7 +164,7 @@ namespace Workshop
                 GUI.enabled = enabled && captured != null && !stale;
                 var style = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(18 * scale), fontStyle = FontStyle.Bold };
                 string label = WorkshopBase.Pinned ? $"Stop base   {WorkshopBase.Coordinates}" : "Pin base here + Auto";
-                if (GUI.Button(new Rect(Screen.width / 2f + 122 * scale, Screen.height / 2f - 258 * scale,
+                if (GUI.Button(new Rect(Screen.width / 2f - 78 * scale, Screen.height / 2f - 258 * scale,
                     320 * scale, 40 * scale), label, style)) pinClicked = true;
             }
             finally { GUI.enabled = enabled; }
@@ -172,7 +172,7 @@ namespace Workshop
 
         void DrawSubmit()
         {
-            if (view.Count == 0 || tab != view.Count - 1 || !(view.Current is ICraftSubmission)) return;
+            if (view.Count == 0 || tab != 0 || !(view.Current is ICraftSubmission)) return;
             float scale = Mathf.Min(Screen.width / 1000f, Screen.height / 680f);
             bool enabled = GUI.enabled;
             try

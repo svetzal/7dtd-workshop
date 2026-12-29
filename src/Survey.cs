@@ -29,14 +29,6 @@ namespace Workshop
             Nearby(world, WorkshopBase.Origin(world, player.position)).OrderBy(t => t.ToWorldPos().x)
                 .ThenBy(t => t.ToWorldPos().z).ThenBy(t => t.ToWorldPos().y);
 
-        static IEnumerable<(string name, int count)> Items(IEnumerable<ItemStack> slots)
-        {
-            if (slots == null) yield break;
-            foreach (var slot in slots)
-                if (slot != null && !slot.IsEmpty())
-                    yield return (slot.itemValue.ItemClass.GetLocalizedItemName(), slot.count);
-        }
-
         static string Label(TileEntity tile)
         {
             var p = tile.ToWorldPos();
@@ -45,15 +37,12 @@ namespace Workshop
 
         public static List<Page> Read(World world, EntityPlayerLocal player, int reservePercent)
         {
-            var overview = new Page("Workstations");
-            var storage = new Page("Storage totals");
-            var boxes = new Page("By container");
-            var pages = new List<Page> { overview, storage, boxes };
+            var requested = XUiC_WorkshopPlan.Jobs.Select(job => job.Recipe).Distinct().ToList();
+            int skipped = 0;
             var forges = new List<Forge>();
             var stations = new List<CraftStation>();
             var stock = SmallBatches.Materials.ToDictionary(m => m, m => 0L);
             long availableWood = 0, availableCoal = 0;
-            var all = new List<(string name, int count)>();
             foreach (var tile in InOrder(world, player))
             {
                 try
@@ -63,21 +52,27 @@ namespace Workshop
                         if (station.IsUserAccessing())
                         {
                             if (IsForge(station)) forges.Add(new Forge { Name = Label(tile), Unavailable = "In use" });
-                            overview.Lines.Add(Label(tile) + "   In use");
                             continue;
                         }
-                        pages.Add(Inspect(station, player, overview, forges, stations));
+                        if (IsForge(station))
+                        {
+                            var queue = (station.Queue ?? Array.Empty<RecipeQueueItem>())
+                                .Where(j => j?.Recipe != null && j.Multiplier > 0);
+                            forges.Add(ReadForge(station, QueueSeconds(queue), MeltSeconds(station)));
+                        }
+                        if (requested.Count == 0 || !station.IsPlayerPlaced ||
+                            (station.isModuleUsed[(int)TileEntityWorkstation.Module.Fuel] && station.IsBesideWater))
+                            continue;
+                        var matches = XUiM_Recipes.FilterRecipesByWorkstation(
+                            station.blockValue.Block.GetBlockName(), requested);
+                        if (matches.Count > 0)
+                            stations.Add(Candidate(station, matches, station.Tools ?? Array.Empty<ItemStack>()));
                     }
                     else if (tile is TileEntityComposite box &&
                              Report.CanInspect(box.PlayerPlaced, box.LocalPlayerIsOwner, box.IsUserAccessing()))
                     {
                         var grid = box.GetFeature<TEFeatureStorage>()?.ItemGrid;
                         if (grid == null) continue;
-                        var name = box.GetFeature<TEFeatureSignable>()?.GetAuthoredText()?.Text;
-                        var items = Items(grid.items).ToList();
-                        boxes.Lines.Add($"{name}   {Label(box)}".Trim());
-                        boxes.Lines.AddRange(Report.Totals(items).DefaultIfEmpty("Empty").Select(s => "     " + s));
-                        all.AddRange(items);
                         foreach (var source in Supplies(box, grid, reservePercent))
                         {
                             string item = grid[source.Index].itemValue.ItemClass.GetItemName();
@@ -90,15 +85,18 @@ namespace Workshop
                 }
                 catch (Exception error)
                 {
-                    overview.Lines.Add($"Could not read {tile.ToWorldPos()} ({error.GetType().Name})");
+                    skipped++;
                     Debug.LogWarning("[Workshop] " + error);
                 }
             }
-            storage.Lines.AddRange(Report.Totals(all));
             int wood = ItemClass.GetFuelValue(ItemClass.GetItem("resourceWood", false));
             int coal = ItemClass.GetFuelValue(ItemClass.GetItem("resourceCoal", false));
-            pages.Insert(1, SmallBatches.Preview(forges, stock, wood, coal, availableWood, availableCoal));
-            pages.Add(CraftPlan.Preview(stations, player));
+            var pages = new List<Page> {
+                CraftPlan.Preview(stations, player),
+                SmallBatches.Preview(forges, stock, wood, coal, availableWood, availableCoal)
+            };
+            if (skipped > 0)
+                foreach (var page in pages) page.Lines.Insert(0, $"Skipped {skipped} unreadable stations or boxes. Check game log.");
             return pages;
         }
 
@@ -220,49 +218,6 @@ namespace Workshop
                 FreeSlots = queue.Count(j => j == null || (j.Multiplier <= 0 && j.Recipe == null)),
                 Accepts = recipe => HasTool(tools, recipe) && recipes.Any(r => ReferenceEquals(r, recipe))
             };
-        }
-
-        static Page Inspect(TileEntityWorkstation station, EntityPlayerLocal player, Page overview, List<Forge> forges, List<CraftStation> stations)
-        {
-            var page = new Page(Label(station));
-            var queue = (station.Queue ?? Array.Empty<RecipeQueueItem>())
-                .Where(j => j?.Recipe != null && j.Multiplier > 0).ToList();
-            double seconds = QueueSeconds(queue);
-            bool burns = station.isModuleUsed[(int)TileEntityWorkstation.Module.Fuel];
-            double melt = MeltSeconds(station);
-            if (IsForge(station)) forges.Add(ReadForge(station, seconds, melt));
-            string fuel = Report.Fuel(burns, station.IsBurning, burns ? station.BurnTotalTimeLeft : 0,
-                seconds, melt, burns ? ItemClass.GetFuelValue(ItemClass.GetItem("resourceWood", false)) : 0);
-            var recipes = XUiM_Recipes.FilterRecipesByWorkstation(station.blockValue.Block.GetBlockName(),
-                XUiM_Recipes.GetRecipes());
-            var tools = station.Tools ?? Array.Empty<ItemStack>();
-            string status = $"{fuel}    Queue {Report.Duration(seconds)}";
-            if (melt > 0) status += $"    Melt ~{Report.Duration(melt)}";
-            status += $"    {recipes.Count} recipes";
-            overview.Lines.Add(page.Title);
-            overview.Lines.Add("     " + status);
-            page.Lines.Add(status);
-            foreach (var job in queue)
-                page.Lines.Add($"Queued   {job.Recipe.GetOutputItemClass().GetLocalizedItemName()} x{job.Multiplier}");
-            void Show(string group, ItemStack[] slots)
-            {
-                foreach (var line in Report.Totals(Items(slots))) page.Lines.Add(group + "    " + line);
-            }
-            if (burns) Show("Fuel", station.Fuel);
-            Show("Tool", tools);
-            Show("Input", station.Input);
-            Show("Output", station.Output);
-            if (station.IsPlayerPlaced && !(burns && station.IsBesideWater))
-                stations.Add(Candidate(station, recipes, tools));
-            page.Lines.Add("RECIPES    /    Ingredients not checked");
-            page.Lines.AddRange(recipes.Select(recipe =>
-            {
-                int tool = recipe.craftingToolType;
-                bool missing = !HasTool(tools, recipe);
-                return Report.RecipeLine(recipe.GetOutputItemClass().GetLocalizedItemName(),
-                    recipe.IsUnlocked(player), missing ? ItemClass.GetForId(tool)?.GetLocalizedItemName() : null);
-            }).OrderBy(s => s));
-            return page;
         }
     }
 }

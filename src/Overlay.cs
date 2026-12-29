@@ -13,11 +13,10 @@ namespace Workshop
         {
             var world = GameManager.Instance.World;
             pages = Survey.Read(world, world.GetPrimaryPlayer(), reservePercent);
-            Debug.Log($"[Workshop] Read {pages.Count - 5} stations and {pages[2].Lines.Count} item types.");
             return pages.Count;
         }
 
-        public void ShowResults(List<string> results) => pages[pages.Count - 1].Lines.InsertRange(0, results);
+        public void ShowResults(List<string> results) => pages[0].Lines.InsertRange(0, results);
 
         public string Submit(Recipe recipe, int count, int tier)
         {
@@ -54,8 +53,8 @@ namespace Workshop
             {
                 var page = pages[tab];
                 string controls = tab == 1
-                    ? "Alt+\\ start / stop auto    Alt+Up reserve    Alt+Down refresh    Left / Right views    Esc close"
-                    : "Left / Right views    Up / Down page    Alt+Down refresh    Esc close";
+                    ? "Alt+\\ start / stop auto    Alt+Up reserve    Alt+Down refresh    Left / Right craft plan    Esc close"
+                    : "Left / Right forge plan    Up / Down page    Alt+Down refresh    Esc close";
                 int n = page.Lines.Count;
                 GUI.color = new Color(0, 0, 0, .95f);
                 GUI.DrawTexture(new Rect(0, 0, 940, 614), Texture2D.whiteTexture);

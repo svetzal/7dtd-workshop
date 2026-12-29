@@ -57,7 +57,7 @@ namespace Workshop
             }
             if (recipe == null || count <= 0) return "Choose a recipe and quantity";
             jobs.Add((recipe, count, tier));
-            return $"Workshop plan +{count}   /   {jobs.Count} jobs   /   Option+J then Left to preview";
+            return $"Workshop plan +{count}   /   {jobs.Count} jobs   /   Option+J to preview";
         }
     }
 }

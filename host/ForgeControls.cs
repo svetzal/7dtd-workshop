@@ -37,11 +37,12 @@ namespace Workshop
                 MenuInput.ConsumeEscape(captured.playerInput?.Menu, Input.GetKeyDown(KeyCode.Escape));
         }
 
-        void OnDisable() => ReleasePointer();
+        void OnDisable() => EndSession();
 
         void ReleasePointer()
         {
             submit = false;
+            pinClicked = false;
             clicked = false;
             selectedButton = null;
             if (ReferenceEquals(captured, null)) return;

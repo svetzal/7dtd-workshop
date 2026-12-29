@@ -51,12 +51,20 @@ namespace Workshop
         internal static string Replenish(World world, EntityPlayerLocal player, int reservePercent,
             HashSet<TileEntityWorkstation> lit)
         {
+            if (!WorkshopBase.Ready(world)) return "Base chunks loading";
             var stations = new Dictionary<Forge, TileEntityWorkstation>();
             var bins = new Dictionary<string, List<Source>>();
             var stock = SmallBatches.Materials.ToDictionary(m => m, m => 0L);
             foreach (var tile in InOrder(world, player))
             {
                 if (tile.IsUserAccessing()) continue;
+                if (tile is TileEntityWorkstation stove && !IsForge(stove) &&
+                    WorkshopBase.FinishedFire(stove, stove.Queue?.Any(j => j?.Recipe != null && j.Multiplier > 0) == true))
+                {
+                    stove.IsBurning = false;
+                    stove.UpdateLightState(world, stove.blockValue);
+                    stove.UpdateVisible();
+                }
                 if (tile is TileEntityWorkstation station && IsForge(station))
                 {
                     var queue = (station.Queue ?? Array.Empty<RecipeQueueItem>())
@@ -88,7 +96,8 @@ namespace Workshop
                 if (station.IsUserAccessing()) continue;
                 if (order.Finish <= 0 && forge.Queue <= 0)
                 {
-                    if (lit.Remove(station) && station.IsBurning)
+                    bool finished = WorkshopBase.FinishedFire(station, false);
+                    if ((lit.Remove(station) || finished) && station.IsBurning)
                     {
                         station.IsBurning = false;
                         station.UpdateLightState(world, station.blockValue);

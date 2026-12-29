@@ -10,6 +10,8 @@ namespace Workshop
 
     internal sealed class ForgeRun
     {
+        readonly Action onStop;
+        public ForgeRun(Action onStop = null) => this.onStop = onStop;
         Func<string> pass;
         object world;
         double due;
@@ -48,6 +50,7 @@ namespace Workshop
             pass = null;
             world = null;
             Status = status;
+            onStop?.Invoke();
         }
 
         public void Tick(object session, bool solo, bool paused, double now)

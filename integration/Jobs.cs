@@ -28,6 +28,41 @@ class Jobs : ICraftSubmission
 
     static void Main()
     {
+        var world = (World)FormatterServices.GetUninitializedObject(typeof(World));
+        var chunks = (ChunkManager)FormatterServices.GetUninitializedObject(typeof(ChunkManager));
+        world.m_ChunkManager = chunks;
+        chunks.m_ObservedEntities = new List<ChunkManager.ChunkObserver>();
+        var home = new UnityEngine.Vector3(-17, 64, 31);
+        var away = new UnityEngine.Vector3(900, 61, 244);
+        var other = chunks.AddChunkObserver(away, true, 6, -1);
+        var run = new ForgeRun(WorkshopBase.Release);
+        WorkshopBase.Pin(world, home);
+        WorkshopBase.Pin(world, away);
+        run.Start(world, () => "Working");
+        run.Tick(world, true, false, 0);
+        Check(chunks.m_ObservedEntities.Count == 2 && !chunks.m_ObservedEntities[1].bBuildVisualMeshAround &&
+            WorkshopBase.Origin(world, away).Equals(home), "Remote base followed player or duplicated observer");
+        var keys = (from x in Enumerable.Range(-3, 3) from z in Enumerable.Range(0, 3)
+                    select WorldChunkCache.MakeChunkKey(x, z)).ToArray();
+        Check(WorkshopBase.CountReady(new ArraySegment<long>(keys), (x, z) => true) == 9 &&
+            WorkshopBase.CountReady(new ArraySegment<long>(keys, 1, 8), (x, z) => true) == 8 &&
+            WorkshopBase.CountReady(new ArraySegment<long>(keys), (x, z) => x != -2) == 6,
+            "Base needs both active and loaded chunks, including negative coordinates");
+        var stove = (TileEntityWorkstation)FormatterServices.GetUninitializedObject(typeof(TileEntityWorkstation));
+        stove.isBurning = true;
+        Check(!WorkshopBase.FinishedFire(stove, false), "Claimed manual fire");
+        WorkshopBase.TrackFire(stove);
+        Check(!WorkshopBase.FinishedFire(stove, true) && WorkshopBase.FinishedFire(stove, false) &&
+            !WorkshopBase.FinishedFire(stove, false), "Fire ownership or idle detection failed");
+        run.Stop();
+        Check(chunks.m_ObservedEntities.Single() == other && WorkshopBase.Origin(world, away).Equals(away),
+            "Stopping base did not restore local mode");
+        WorkshopBase.Pin(world, home);
+        run.Start(world, () => "Working");
+        run.Tick(new object(), true, false, 2);
+        Check(chunks.m_ObservedEntities.Single() == other, "Observer leaked across worlds");
+        Console.WriteLine("Native chunk observer, remote position, fire ownership and release passed.");
+
         var item = (ItemClass)FormatterServices.GetUninitializedObject(typeof(ItemClass));
         item.pName = "resourceCement";
         item.localizedName = "Cement";

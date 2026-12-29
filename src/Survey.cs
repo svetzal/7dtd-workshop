@@ -26,7 +26,7 @@ namespace Workshop
         }
 
         static IEnumerable<TileEntity> InOrder(World world, EntityPlayerLocal player) =>
-            Nearby(world, player.position).OrderBy(t => t.ToWorldPos().x)
+            Nearby(world, WorkshopBase.Origin(world, player.position)).OrderBy(t => t.ToWorldPos().x)
                 .ThenBy(t => t.ToWorldPos().z).ThenBy(t => t.ToWorldPos().y);
 
         static IEnumerable<(string name, int count)> Items(IEnumerable<ItemStack> slots)

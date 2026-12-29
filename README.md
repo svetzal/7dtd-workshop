@@ -73,7 +73,7 @@ All pages capture the mouse. Press **Esc** to close Workshop and resume characte
 The header shows the live run status. The rows show the last scan. Refresh with **Option+Down**.
 
 Every two seconds, Workshop checks the forges and your storage within 15 m. Closing
-Workshop keeps automation running. Walking away stops new transfers to out-of-range
+Workshop keeps automation running. In local mode, walking away stops new transfers to out-of-range
 forges. Returning resumes them. An open game window or a paused game suspends transfers.
 If another player joins, the world changes, the reserve changes, new code loads or an
 update fails, start again with **Option+Backslash**.
@@ -88,6 +88,31 @@ Avoid running Nearby Storage forge actions at the same time.
 Click **Auto ON** to stop transfers. Existing loads and fires stay in place.
 During a run, Workshop extinguishes fires it started when it finds the forge idle and
 in range. A fire outside the radius can continue burning.
+
+### Pin a base for remote operation
+
+Stand at the centre of the base. Choose the forge reserve first, then go to
+Workstations and click **Pin base here + Auto**. This starts forge loading and
+keeps one location active for the current solo session. Scans, craft submissions
+and automatic replenishment use the same 15 m sphere around that point, even
+when you travel. The header shows how many of the nine central chunks are
+loaded and active at the last check. Transfers wait for all nine.
+
+Workshop asks the game to keep the area active without building visual meshes.
+The game advances station queues. Workshop checks for idle fires it lit while
+pinned, including cooking fires. The observer can also affect performance and
+other world simulation. Test in a creative world first.
+
+Click **Stop base** on Workstations or turn Auto off to release the observer.
+Changing the reserve, reloading code, leaving the world or losing solo mode also
+stops the run. Existing queues and fires remain. Pin again to resume remote mode.
+
+To test, stock enough iron and fuel for several batches above the reserve.
+Pin the base and submit a cooking job. Travel beyond render distance. Open
+Workshop, check for **Base 9/9 chunks** and refresh with **Option+Down** after
+the first batch finishes. Check that the storage count falls again, the cooking
+output appears and the fire goes out. Stop the base and check that the scan
+returns to your location.
 
 ### Reserve per box
 
@@ -134,7 +159,7 @@ build and install. For another installation, set `GameDir` to the directory cont
    returns to the first row. An identical build only refreshes the snapshot.
 
 The loader in `host/` owns the game callbacks, keyboard controls and view contract.
-It reads the local `WorkshopJobs.bytes` assembly only on demand. The installer replaces
+It reads the local `WorkshopBase.bytes` assembly only on demand. The installer replaces
 that file atomically. Install only trusted builds, since the code runs inside the game.
 A failed load or scan leaves the prior snapshot marked stale. Correct the build and
 refresh again. On a first-load failure, check the game log and retry with Option+Down.

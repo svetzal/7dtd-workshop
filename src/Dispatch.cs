@@ -99,6 +99,7 @@ namespace Workshop
         {
             if (!ConnectionManager.Instance.IsSinglePlayer || player == null || player.IsDead() ||
                 GameManager.Instance.IsPaused() || LocalPlayerUI.AnyCursorWindowOpen()) return "Unavailable";
+            if (!WorkshopBase.Ready(world)) return "Base chunks loading";
             if (!original.IsUnlocked(player)) return "Recipe locked";
             if (original.IsScrap || original.isQuest || original.isChallenge || original.wildcardCampfireCategory ||
                 original.wildcardForgeCategory || original.ingredients.Any(i => i.itemValue.HasQuality))
@@ -201,6 +202,7 @@ namespace Workshop
             Transfers.Commit(writes);
             foreach (var station in lit)
             {
+                WorkshopBase.TrackFire(station);
                 try { station.UpdateLightState(world, station.blockValue); station.UpdateVisible(); }
                 catch (Exception error) { UnityEngine.Debug.LogException(error); }
             }

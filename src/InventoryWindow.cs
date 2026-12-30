@@ -17,7 +17,7 @@ namespace Workshop
         WorkshopBase inventorySite;
         EntityVehicle cargoVehicle;
         string storageKey, inventoryMessage, editOverflow;
-        bool inventoryNeedsScan = true, inventoryWarning, loadingStorage;
+        bool inventoryNeedsScan = true, inventoryWarning, loadingStorage, showingReceipt;
         readonly List<string> homeItems = new List<string>();
         int InventoryCount => inventoryPage == InventoryPage.Homes ? homeItems.Count : transfer?.Lines.Count ?? 0;
 
@@ -54,7 +54,7 @@ namespace Workshop
         void ScanInventory(bool apply)
         {
             inventoryNeedsScan = false;
-            loadingStorage = false;
+            loadingStorage = showingReceipt = false;
             var previous = transfer;
             inventory = null;
             transfer = null;
@@ -94,10 +94,10 @@ namespace Workshop
             }
             int count = transfer.Total;
             transfer.Apply();
-            transfer = null;
-            inventoryMessage = $"Moved {count:N0} items.";
+            showingReceipt = true;
+            transfer.Lines.RemoveAll(line => line.Moved == 0);
+            inventoryMessage = $"Moved {count:N0} items. Review the containers above or refresh for a new preview.";
             inventoryWarning = false;
-            inventoryNeedsScan = true;
             RequestedTab = InventoryKeys.Tab;
         }
 
@@ -117,8 +117,17 @@ namespace Workshop
                 if (inventoryNeedsScan && GUI.enabled) ScanInventory(false);
                 if (inventoryPage == InventoryPage.Options) { DrawInventoryOptions(); return; }
                 if (Button(new Rect(775, 49, 155, 38), "Refresh")) ResetInventory();
-                if (Button(new Rect(8, 100, 305, 41), "Base   /   " + Bases.Selected.Name + "   >"))
+                bool noBase = Bases.Locations.Count == 1;
+                if (inventoryOptions.Remote && Bases.Selected == Bases.Nearby)
+                    Text(new Rect(568, 49, 203, 38), noBase ? "Remote needs a saved base" : "Nearby is local only", 14, Warn, TextAnchor.MiddleCenter, true, true);
+                if (Button(new Rect(8, 100, 305, 41), noBase ? "Nearby   /   Pin a base   >" : "Base   /   " + Bases.Selected.Name + "   >"))
                 {
+                    if (noBase)
+                    {
+                        BeginEdit(true);
+                        RequestedTab = 4;
+                        return;
+                    }
                     var sites = Bases.Locations;
                     int index = sites.ToList().IndexOf(Bases.Selected);
                     Bases.Select(sites[(index + 1) % sites.Count]);
@@ -171,7 +180,7 @@ namespace Workshop
                 return;
             }
             Text(new Rect(16, 145, 282, 32), "ITEM", 15, Gold, bold: true);
-            Text(new Rect(300, 145, 180, 32), "HELD       MOVING", 15, Gold, bold: true);
+            Text(new Rect(300, 145, 180, 32), showingReceipt ? "BEFORE    MOVED" : "HELD       MOVING", 15, Gold, bold: true);
             Text(new Rect(492, 145, 425, 32), restock ? "FROM STORAGE" : "TO STORAGE", 15, Gold, bold: true);
             if (transfer == null) return;
             for (int i = offset; i < Math.Min(transfer.Lines.Count, offset + rows); i++)
@@ -193,8 +202,17 @@ namespace Workshop
                 }
             }
             if (transfer.Lines.Count == 0) Text(new Rect(18, 198, 888, 45), cargo + " is empty.", 18, Gold);
-            if (inventoryMessage == null)
+            if (inventoryMessage == null && inventoryOptions.Remote && Bases.Selected == Bases.Nearby && inventory.Boxes.Count == 0)
+                Text(new Rect(14, 515, 685, 49), Bases.Locations.Count == 1 ?
+                    "No nearby storage. Pin a base at your crates before you travel." :
+                    "No nearby storage. Click Base and choose a saved location for remote access.", 16, Warn, wrap: true);
+            else if (inventoryMessage == null)
                 Text(new Rect(14, 515, 685, 49), $"{inventory.Boxes.Count} containers    /    {transfer.Total:N0} items to move", 17, Gold);
+            if (showingReceipt)
+            {
+                if (Button(new Rect(711, 515, 220, 49), "New preview")) ResetInventory();
+                return;
+            }
             if (transfer.Total > 0 && Button(new Rect(711, 515, 220, 49), restock ? "Apply restock" : "Apply stash"))
                 ScanInventory(true);
         }
@@ -259,7 +277,9 @@ namespace Workshop
                 inventoryOptions.Remote = !inventoryOptions.Remote;
                 inventoryOptions.Save();
             }
-            Text(new Rect(478, 337, 438, 44), "Allow access to saved bases while away.", 16);
+            Text(new Rect(478, 337, 438, 44), Bases.Locations.Count == 1 ?
+                "Pin a base near your crates first. Nearby follows you." :
+                "Choose a saved base in Stash or Restock to use its storage while away.", 15, wrap: true);
             Text(new Rect(22, 399, 275, 44), "Preview shortcuts", 18, Gold);
             if (Button(new Rect(302, 399, 298, 44), "Stash    " + InventoryKeys.Label(false))) InventoryKeys.Cycle(false);
             if (Button(new Rect(607, 399, 308, 44), "Restock    " + InventoryKeys.Label(true))) InventoryKeys.Cycle(true);

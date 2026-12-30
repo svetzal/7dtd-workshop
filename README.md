@@ -28,8 +28,13 @@ Open **Inventory** and choose **Stash** to put items away or **Restock** to fill
 stacks you already carry. Both actions show a preview. Click **Apply stash** or
 **Apply restock** to move items. If a transfer changes during the preview,
 Workshop shows a new preview for you to review. It leaves items that do not fit
-at their source.
+at their source. After the transfer, check the receipt for the box coordinates
+and quantities. Stash shows why it chose each box. A pin takes priority even
+if Restock just emptied a different box. Click **New preview** to continue.
 
+- **Nearby** always follows you. For remote access, stand near your crates
+  and click **Nearby / Pin a base** to save the location in this world.
+  A pin for an individual item only controls where Stash puts that item.
 - Click **Base** to cycle through saved bases and Nearby. The selection also
   controls Forges. Enter the base radius first, or turn on **Remote transfers**
   under **Inventory > Options**. Remote inventory access defaults to off and

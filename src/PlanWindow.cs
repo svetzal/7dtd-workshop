@@ -125,7 +125,7 @@ namespace Workshop
                 Text(new Rect(715, stacked ? 20 : 1, 219, stacked ? 21 : 40), header.Indicator,
                     header.Indicator.Length > 31 ? 11 : 14, Gold, TextAnchor.MiddleRight);
                 Fill(new Rect(2, 44, 936, 48), Slate);
-                if (tab != InventoryKeys.Tab) inventoryNeedsScan = true;
+                if (tab != InventoryKeys.Tab && !inventoryNeedsScan) RefreshInventory();
                 if (tab == 3)
                 {
                     Typing = false;

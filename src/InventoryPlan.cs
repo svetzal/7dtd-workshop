@@ -162,7 +162,13 @@ namespace Workshop
                     moved += amount;
                     line.Moved += amount;
                 }
-                if (moved > 0) line.Routes.Add($"{box.Label} +{moved:N0}");
+                if (moved > 0)
+                {
+                    string reason = group.Key == Destination.Pinned ? "Pinned" :
+                        group.Key == Destination.Remembered ? "Remembered" :
+                        group.Key == Destination.Overflow ? "Overflow" : "Matching stack";
+                    line.Routes.Add($"{box.Label} +{moved:N0}   /   {reason}");
+                }
                 if (line.Moved == line.Stack.count) return;
             }
             line.Note = matched ? $"No space for {line.Stack.count - line.Moved:N0}" : "No matching storage";

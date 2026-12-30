@@ -529,6 +529,19 @@ class Jobs : ICraftSubmission
         Check(!InventorySurvey.InReach(away, firstBase, false) && InventorySurvey.InReach(away, firstBase, true) &&
             InventorySurvey.InReach(home, firstBase, false) && InventorySurvey.InReach(away, Bases.Nearby, false),
             "Inventory ignored the remote transfer switch or applied it to Nearby");
+        Bases.Select(firstBase);
+        void InventoryAtDistance(bool remote) => Bases.Manage(world, true, false,
+            InventorySurvey.InReach(away, Bases.Selected, remote), _ => false);
+        InventoryAtDistance(false);
+        Check(!firstBase.Active && !mine.Active, "Local inventory woke a remote base");
+        InventoryAtDistance(true);
+        Check(firstBase.Active && !mine.Active && firstBase.Origin(away).Equals(home),
+            "Remote inventory did not load the selected base at its saved position");
+        Bases.Select(Bases.Nearby);
+        InventoryAtDistance(true);
+        Check(!firstBase.Active && !mine.Active && Bases.Selected.Origin(away).Equals(away),
+            "Nearby reached remote storage without a selected base");
+        Bases.Select(mine);
         Bases.SetReserve(3);
         void Manage(bool solo, bool planning, bool busy) =>
             Bases.Manage(world, solo, planning, false, site => busy && site == firstBase);

@@ -174,7 +174,9 @@ class ForgeInventory
         try { Route(() => throw new InvalidOperationException("notification")).Apply(); throw new Exception("Missing rollback"); }
         catch (AggregateException) {}
         Check(primary[0].IsEmpty() && pack[0].count == 500, "Rollback duplicated or lost items");
-        Route().Apply();
+        var pinnedReceipt = Route();
+        pinnedReceipt.Apply();
+        Check(pinnedReceipt.Lines.Single().Routes.Single().EndsWith("/   Pinned"), "Missing destination reason");
         Check(primary[0].count == 500 && alternate[0].count == 5900, "Partial stack outranked explicit pin");
         primary[0] = Stack(1, 6000);
         pack = Slots(500);
@@ -194,6 +196,22 @@ class ForgeInventory
         pack = Slots(500);
         Route().Apply();
         Check(extra[0].count == 500, "Overflow missing");
+        var sourceBox = Slots(50);
+        var assignedBox = Slots(0);
+        var pouch = Slots(10);
+        InventoryPlan RoundTrip(bool restock) => new InventoryPlan(new StorageGrid(pouch, "Backpack"),
+            new List<StorageGrid> {
+                new StorageGrid(sourceBox, "Source", homes: remembered),
+                new StorageGrid(assignedBox, "Assigned", homes: pinned)
+            }, restock, StashMode.Expand, true);
+        memory.Observe("Home", new[] { names[1] }, 232, 100);
+        RoundTrip(true).Apply();
+        memory.Observe("Home", Array.Empty<string>(), 233, 100);
+        Check(sourceBox[0].IsEmpty() && pouch[0].count == 60, "Restock did not empty original box");
+        var returning = RoundTrip(false);
+        returning.Apply();
+        Check(assignedBox[0].count == 60 && sourceBox[0].IsEmpty() && pouch[0].IsEmpty() &&
+            returning.Lines.Single().Routes.Single().Contains("Assigned +60"), "Pin lost to last restock source");
         memory.Forget("Pinned", names[1]);
         memory.Save();
         Check(new StorageMemory(".").Observe("Pinned", Array.Empty<string>(), 1001, 100).Count == 0, "Forgotten pin returned");

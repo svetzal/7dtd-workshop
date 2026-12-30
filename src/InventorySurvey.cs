@@ -54,7 +54,7 @@ namespace Workshop
                 var sign = box.GetFeature<TEFeatureSignable>()?.GetAuthoredText()?.Text?.Trim();
                 bool overflow = !string.IsNullOrWhiteSpace(options.Overflow) &&
                     string.Equals(sign, options.Overflow.Trim(), StringComparison.OrdinalIgnoreCase);
-                string label = string.IsNullOrWhiteSpace(sign) ? $"Box ({p.x}, {p.y}, {p.z})" : sign;
+                string label = (string.IsNullOrWhiteSpace(sign) ? "Box" : sign) + $" ({p.x}, {p.y}, {p.z})";
                 var memory = Memory;
                 Dictionary<string, Home> Observe() => memory.Observe(key,
                     Enumerable.Range(0, grid.Length).Select(i => grid[i]).Where(StorageGrid.Plain)

@@ -23,6 +23,9 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Show a receipt with container coordinates and quantities after a transfer.
+  Stash explains its routing. Nearby now directs players to save a base
+  before using remote inventory access.
 - Forges shows unlocked materials in the selected base and the amount Auto
   can use after reserves. Each forge row still shows its proposed loads.
 
@@ -86,6 +89,9 @@ each version was in `ModInfo.xml`. These builds had no release tags.
 
 ### Changed
 
+- Show a receipt with container coordinates and quantities after a transfer.
+  Stash explains its routing. Nearby now directs players to save a base
+  before using remote inventory access.
 - Forges refreshes every second while visible. The Workshop window and text
   take up less space.
 

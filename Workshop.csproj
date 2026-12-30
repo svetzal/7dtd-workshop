@@ -4,6 +4,7 @@
     <AssemblyName>Workshop.Diagnostics</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="$(Managed)/System.Xml.dll" Private="false" />
     <Reference Include="$(Managed)/NGUI.dll" Private="false" />
     <Compile Include="src/*.cs"/>
     <ProjectReference Include="host/Loader.csproj" Private="false"/>

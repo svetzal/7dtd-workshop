@@ -97,10 +97,10 @@ namespace Workshop
             Memory.Save();
         }
 
-        public InventoryPlan Plan(EntityVehicle vehicle, bool restock, StashMode mode)
+        public InventoryPlan Plan(EntityVehicle vehicle, bool restock, StashMode mode, Loadout loadout)
         {
             var cargo = ReferenceEquals(vehicle, null) ? Bag : new StorageGrid(vehicle.bag.ItemGrid, vehicle.LocalizedEntityName, vehicle.SetBagModified);
-            return new InventoryPlan(cargo, Boxes, restock, mode, ReferenceEquals(vehicle, null));
+            return new InventoryPlan(cargo, Boxes, restock, mode, ReferenceEquals(vehicle, null), loadout);
         }
     }
 }

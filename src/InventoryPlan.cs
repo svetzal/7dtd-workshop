@@ -33,7 +33,7 @@ namespace Workshop
         {
             if (stack == null || stack.IsEmpty()) return false;
             var value = stack.itemValue;
-            return !value.HasQuality && !value.HasMods() && !(value.Metadata?.Count > 0) &&
+            return !value.HasQuality && !value.HasMods() && !value.HasCosmetics() && !(value.Metadata?.Count > 0) &&
                 !value.ItemClass.IsQuestItem && value.ItemClass.MaxCount > 1;
         }
 
@@ -46,7 +46,7 @@ namespace Workshop
             int start = writes.Count;
             for (int i = 0; i < Before.Length; i++)
             {
-                if (Before[i].count == After[i].count) continue;
+                if (Same(Before[i], After[i])) continue;
                 if (!Same(Before[i], Grid[i]) || Locked[i] != Grid.IsSlotLocked(i))
                     throw new InvalidOperationException("Inventory changed. Preview again.");
                 int slot = i;
@@ -71,21 +71,49 @@ namespace Workshop
         readonly StorageGrid[] grids;
         public int Total => Lines.Sum(l => l.Moved);
 
-        public InventoryPlan(StorageGrid cargo, List<StorageGrid> boxes, bool restock, StashMode mode, bool backpack)
+        public InventoryPlan(StorageGrid cargo, List<StorageGrid> boxes, bool restock, StashMode mode, bool backpack, Loadout loadout = null)
         {
             grids = new[] { cargo }.Concat(boxes).ToArray();
             if (grids.Select(g => g.Grid).Distinct().Count() != grids.Length)
                 throw new InvalidOperationException("Cannot transfer between the same storage slots.");
+            if (!backpack) loadout = null;
+            if (restock && loadout != null)
+            {
+                foreach (var target in loadout.Keep.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+                {
+                    int held = Available(cargo, target.Key);
+                    var line = new InventoryLine { Name = target.Key, Held = held };
+                    Lines.Add(line);
+                    int need = target.Value - held;
+                    if (need <= 0) { line.Note = "Keep target met"; continue; }
+                    for (int pass = 0; pass < 2 && line.Moved < need; pass++)
+                    for (int i = 0; i < cargo.After.Length && line.Moved < need; i++)
+                    {
+                        var stack = cargo.After[i];
+                        if (pass == 0 ? !MatchesSupply(stack, target.Key) : cargo.Locked[i] || !stack.IsEmpty()) continue;
+                        Restock(cargo, i, boxes, line, need);
+                    }
+                    if (line.Moved < need) line.Note = $"Short {need - line.Moved:N0} (stock or space)";
+                }
+                return;
+            }
             for (int slot = 0; slot < cargo.Before.Length; slot++)
             {
-                var stack = cargo.Before[slot];
+                var stack = cargo.After[slot];
                 if (stack.IsEmpty()) continue;
                 var line = new InventoryLine { Name = stack.itemValue.ItemClass.GetItemName(), Held = stack.count };
                 Lines.Add(line);
                 if (cargo.Locked[slot] && !(restock && backpack)) line.Note = "Locked";
                 else if (!StorageGrid.Plain(stack)) line.Note = "Protected item";
-                else if (restock) Restock(cargo, slot, boxes, line);
-                else Stash(cargo, slot, boxes, mode, line);
+                else if (restock) Restock(cargo, slot, boxes, line, null);
+                else
+                {
+                    int limit = line.Held;
+                    if (loadout != null && loadout.Keep.TryGetValue(line.Name, out int keep))
+                        limit = Math.Min(limit, Available(cargo, line.Name) - keep);
+                    if (limit <= 0) line.Note = "Keep for " + loadout.Name;
+                    else Stash(cargo, slot, boxes, mode, line, limit);
+                }
             }
 
             if (!restock || !backpack) return;
@@ -98,11 +126,16 @@ namespace Workshop
                 int slot = 0;
                 while (slot < cargo.After.Length && (cargo.Locked[slot] || !cargo.After[slot].IsEmpty())) slot++;
                 if (slot == cargo.After.Length) line.Note = "No unlocked backpack space";
-                else Restock(cargo, slot, boxes, line);
+                else Restock(cargo, slot, boxes, line, null);
             }
         }
 
-        static int Move(StorageGrid from, int source, StorageGrid to, int target)
+        static bool MatchesSupply(ItemStack stack, string name) =>
+            StorageGrid.Plain(stack) && stack.itemValue.ItemClass.GetItemName() == name;
+
+        static int Available(StorageGrid bag, string name) => bag.After.Where(s => MatchesSupply(s, name)).Sum(s => s.count);
+
+        internal static int Move(StorageGrid from, int source, StorageGrid to, int target, int limit)
         {
             var item = from.After[source];
             var dest = to.After[target];
@@ -110,6 +143,7 @@ namespace Workshop
             int count = Math.Min(item.count, item.itemValue.ItemClass.MaxCount);
             if (!dest.IsEmpty() && (!StorageGrid.Plain(dest) || !dest.itemValue.EqualsForMerging(item.itemValue) ||
                 !dest.CanStackPartlyWith(item, out count))) return 0;
+            count = Math.Min(count, limit);
             if (count <= 0) return 0;
             if (dest.IsEmpty())
             {
@@ -122,9 +156,9 @@ namespace Workshop
             return count;
         }
 
-        static void Restock(StorageGrid cargo, int slot, List<StorageGrid> boxes, InventoryLine line)
+        static void Restock(StorageGrid cargo, int slot, List<StorageGrid> boxes, InventoryLine line, int? target)
         {
-            int need = line.Held == 0 ? int.MaxValue : cargo.Before[slot].itemValue.ItemClass.MaxCount - line.Held;
+            int need = target ?? (line.Held == 0 ? int.MaxValue : cargo.Before[slot].itemValue.ItemClass.MaxCount - line.Held);
             if (need <= 0) { line.Note = "Full"; return; }
             foreach (var box in boxes.OrderByDescending(b => b.Homes.TryGetValue(line.Name, out var home) && home.Pinned))
             {
@@ -133,27 +167,27 @@ namespace Workshop
                 {
                     var source = box.After[i];
                     if (box.Locked[i] || !StorageGrid.Plain(source) || source.itemValue.ItemClass.GetItemName() != line.Name) continue;
-                    need = source.itemValue.ItemClass.MaxCount - line.Held;
-                    int amount = Move(box, i, cargo, slot);
+                    need = target ?? (source.itemValue.ItemClass.MaxCount - line.Held);
+                    int amount = Move(box, i, cargo, slot, need - line.Moved);
                     moved += amount;
                     line.Moved += amount;
                 }
                 if (moved > 0) line.Routes.Add($"{box.Label} +{moved:N0}");
-                if (line.Moved == need) return;
+                if (line.Moved == need) { line.Note = null; return; }
             }
             line.Note = line.Moved == 0 ? "No available stock" : $"Short {need - line.Moved:N0} in storage";
         }
 
         enum Destination { Pinned, Existing, Remembered, Overflow, Skip }
 
-        static void Stash(StorageGrid cargo, int slot, List<StorageGrid> boxes, StashMode mode, InventoryLine line)
+        static void Stash(StorageGrid cargo, int slot, List<StorageGrid> boxes, StashMode mode, InventoryLine line, int limit)
         {
             string name = line.Name;
             var targets = boxes.Select(box =>
             {
                 box.Homes.TryGetValue(name, out var home);
                 long held = box.Before.Where(s => StorageGrid.Plain(s) &&
-                    s.itemValue.EqualsForMerging(cargo.Before[slot].itemValue)).Sum(s => (long)s.count);
+                    s.itemValue.EqualsForMerging(cargo.After[slot].itemValue)).Sum(s => (long)s.count);
                 var group = box.Overflow ? (mode == StashMode.Overflow ? Destination.Overflow : Destination.Skip) :
                     home?.Pinned == true ? Destination.Pinned : held > 0 ? Destination.Existing :
                     home != null && mode != StashMode.TopUp ? Destination.Remembered : Destination.Skip;
@@ -171,10 +205,10 @@ namespace Workshop
                 bool empty = pass == 1;
                 matched = true;
                 int moved = 0;
-                for (int i = 0; i < box.After.Length && line.Moved < line.Held; i++)
+                for (int i = 0; i < box.After.Length && line.Moved < limit; i++)
                 {
                     if (box.Locked[i] || box.After[i].IsEmpty() != empty) continue;
-                    int amount = Move(cargo, slot, box, i);
+                    int amount = Move(cargo, slot, box, i, limit - line.Moved);
                     moved += amount;
                     line.Moved += amount;
                 }
@@ -185,9 +219,9 @@ namespace Workshop
                         group.Key == Destination.Overflow ? "Overflow" : "Matching stack";
                     line.Routes.Add($"{box.Label} +{moved:N0}   /   {reason}");
                 }
-                if (line.Moved == line.Held) return;
+                if (line.Moved == limit) return;
             }
-            line.Note = matched ? $"No space for {line.Held - line.Moved:N0}" : "No matching storage";
+            line.Note = matched ? $"No space for {limit - line.Moved:N0}" : "No matching storage";
         }
 
         public bool Matches(InventoryPlan other)

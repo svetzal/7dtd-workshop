@@ -7,8 +7,8 @@ namespace Workshop
 {
     public sealed partial class Diagnostics
     {
-        enum InventoryPage { Stash, Restock, Homes, Options }
-        static readonly string[] inventoryPages = { "Stash", "Restock", "Storage", "Options" };
+        enum InventoryPage { Stash, Restock, Homes, Loadouts, Options }
+        static readonly string[] inventoryPages = { "Stash", "Restock", "Storage", "Loadouts", "Options" };
         static readonly string[] stashModes = { "Top up", "Expand", "Overflow" };
         InventoryOptions inventoryOptions;
         InventoryPage inventoryPage;
@@ -19,7 +19,8 @@ namespace Workshop
         string storageKey, inventoryMessage, editOverflow;
         bool inventoryNeedsScan = true, inventoryWarning, loadingStorage, showingReceipt;
         readonly List<StorageRow> homeItems = new List<StorageRow>();
-        int InventoryCount => inventoryPage == InventoryPage.Homes ? homeItems.Count : transfer?.Lines.Count ?? 0;
+        int InventoryCount => inventoryPage == InventoryPage.Loadouts ? LoadoutCount :
+            inventoryPage == InventoryPage.Homes ? homeItems.Count : transfer?.Lines.Count ?? 0;
 
         public bool CanLoadStorage(EntityPlayerLocal player) => inventoryPage != InventoryPage.Options &&
             InventorySurvey.InReach(player.position, Bases.Selected, inventoryOptions.Remote);
@@ -56,6 +57,7 @@ namespace Workshop
             inventoryNeedsScan = false;
             loadingStorage = showingReceipt = false;
             var previous = transfer;
+            exchange = null;
             inventory = null;
             transfer = null;
             homeItems.Clear();
@@ -64,6 +66,14 @@ namespace Workshop
             var world = GameManager.Instance.World;
             var player = world.GetPrimaryPlayer();
             CheckInventoryAccess(player);
+            string directory = GameIO.GetSaveGameDir();
+            if (loadoutDirectory != directory || loadouts == null)
+            {
+                loadouts = Loadouts.Read(directory);
+                loadoutDirectory = directory;
+                loadoutView = LoadoutView.Supplies;
+                loadoutName = "";
+            }
             if (CanLoadStorage(player) && !inventorySite.Ready(world))
             {
                 inventoryNeedsScan = true;
@@ -71,6 +81,11 @@ namespace Workshop
                 return;
             }
             inventory = new InventorySurvey(world, player, inventorySite, inventoryOptions);
+            if (inventoryPage == InventoryPage.Loadouts)
+            {
+                ScanLoadout(player);
+                return;
+            }
             if (inventoryPage == InventoryPage.Homes)
             {
                 int index = Math.Max(0, inventory.Keys.IndexOf(storageKey));
@@ -84,7 +99,7 @@ namespace Workshop
             if (!ReferenceEquals(cargoVehicle, null) &&
                 !InventorySurvey.Vehicles(world, player, Radius).Any(v => ReferenceEquals(v, cargoVehicle)))
                 throw new InvalidOperationException("Vehicle unavailable. Choose another source or destination.");
-            transfer = inventory.Plan(cargoVehicle, inventoryPage == InventoryPage.Restock, inventoryOptions.Mode);
+            transfer = inventory.Plan(cargoVehicle, inventoryPage == InventoryPage.Restock, inventoryOptions.Mode, loadouts.Active);
             if (!apply) return;
             if (previous == null || !previous.Matches(transfer))
             {
@@ -108,9 +123,10 @@ namespace Workshop
             try
             {
                 for (int i = 0; i < inventoryPages.Length; i++)
-                    if (Button(new Rect(9 + i * 139, 49, 134, 38), inventoryPages[i], (int)inventoryPage == i))
+                    if (Button(new Rect(9 + i * 112, 49, 108, 38), inventoryPages[i], (int)inventoryPage == i))
                     {
                         inventoryPage = (InventoryPage)i;
+                        loadoutView = LoadoutView.Supplies;
                         ResetInventory();
                     }
                 if (inventorySite != Bases.Selected && GUI.enabled) ResetInventory();
@@ -136,7 +152,8 @@ namespace Workshop
                     ResetInventory();
                     return;
                 }
-                if (inventoryPage == InventoryPage.Homes) DrawHomes(offset, rows);
+                if (inventoryPage == InventoryPage.Loadouts) DrawLoadouts(offset, rows);
+                else if (inventoryPage == InventoryPage.Homes) DrawHomes(offset, rows);
                 else DrawTransfers(offset, rows);
             }
             catch (Exception error)
@@ -171,7 +188,9 @@ namespace Workshop
                 if (vehicles.Count == 0) inventoryMessage = "No available owned vehicles nearby.";
                 return;
             }
-            if (restock) Text(new Rect(655, 100, 275, 41), ReferenceEquals(cargoVehicle, null) ? "Fill stacks + missing pins" : "Fill existing stacks", 16, Secondary);
+            if (loadouts?.Active != null && ReferenceEquals(cargoVehicle, null))
+                Text(new Rect(655, 100, 275, 41), "Keep   /   " + loadouts.Active.Name, 16, Color.white);
+            else if (restock) Text(new Rect(655, 100, 275, 41), ReferenceEquals(cargoVehicle, null) ? "Fill stacks + missing pins" : "Fill existing stacks", 16, Secondary);
             else if (Button(new Rect(650, 100, 280, 41), "Mode   /   " + stashModes[(int)inventoryOptions.Mode] + "   >"))
             {
                 inventoryOptions.Mode = (StashMode)(((int)inventoryOptions.Mode + 1) % 3);
@@ -201,7 +220,9 @@ namespace Workshop
                     line.Routes.RemoveAt(0);
                 }
             }
-            if (transfer.Lines.Count == 0) Text(new Rect(18, 198, 888, 45), cargo + " is empty.", 18, Secondary);
+            if (transfer.Lines.Count == 0) Text(new Rect(18, 198, 888, 45),
+                restock && loadouts.Active != null && ReferenceEquals(cargoVehicle, null) ?
+                    "Set Keep quantities in Loadouts to restock supplies." : cargo + " is empty.", 18, Secondary);
             if (inventoryMessage == null && inventoryOptions.Remote && Bases.Selected == Bases.Nearby && inventory.Boxes.Count == 0)
                 Text(new Rect(14, 515, 685, 49), Bases.Locations.Count == 1 ?
                     "No nearby storage. Pin a base at your crates before you travel." :
@@ -233,7 +254,9 @@ namespace Workshop
             Text(new Rect(14, 144, 907, 32), "Pin here links an item to the box above. Stash and Restock try that box first.", 16, Color.white);
             if (string.IsNullOrEmpty(inventoryMessage))
             {
-                Text(new Rect(14, 515, 907, 24), "Out of a pinned item? Restock adds up to one stack to a free, unlocked backpack slot.", 16);
+                Text(new Rect(14, 515, 907, 24), loadouts.Active == null ?
+                    "Out of a pinned item? Restock adds up to one stack to a free, unlocked backpack slot." :
+                    "Restock uses Keep quantities from " + loadouts.Active.Name + ". Pins choose the preferred box.", 16);
                 Text(new Rect(14, 539, 907, 24), "A pin reserves no slot. Items move only when you apply a transfer.", 15, Secondary);
             }
             for (int i = offset; i < Math.Min(homeItems.Count, offset + rows); i++)
@@ -292,7 +315,7 @@ namespace Workshop
             Text(new Rect(22, 399, 275, 44), "Preview shortcuts", 18, Color.white);
             if (Button(new Rect(302, 399, 298, 44), "Stash    " + InventoryKeys.Label(false))) InventoryKeys.Cycle(false);
             if (Button(new Rect(607, 399, 308, 44), "Restock    " + InventoryKeys.Label(true))) InventoryKeys.Cycle(true);
-            Text(new Rect(22, 463, 882, 82), "Click a shortcut to cycle keys or turn it off. Restock fills locked backpack stacks. Stash leaves all locked slots alone. The toolbelt stays untouched.", 16, wrap: true);
+            Text(new Rect(22, 463, 882, 82), "Click a shortcut to cycle keys or turn it off. Restock fills locked backpack stacks. Stash leaves all locked slots alone. Only Apply loadout rearranges the toolbelt.", 16, wrap: true);
         }
     }
 }

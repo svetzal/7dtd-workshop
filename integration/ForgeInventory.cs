@@ -311,5 +311,129 @@ class ForgeInventory
             "Replacement storage inherited a destroyed box's pins");
         Console.WriteLine("Stash, expansion, top-up, locks, vehicle slots, rollback, memory, pins and overflow passed.");
         Console.WriteLine("Game grid transfers, per-box reserves, locked slots, mixed fuels and rollback passed.");
+
+        var belt = Slots(5, 0);
+        belt[1] = Stack(2, 1);
+        var gear = Slots(10, 20, 0);
+        gear.SetLocked(0, true);
+        var locker = Slots(6000, 6000, 0);
+        var book = new Loadouts();
+        Loadout Capture(bool locked) => Loadout.Capture(new StorageGrid(gear, "Bag"), new StorageGrid(belt, "Belt"), locked);
+        book.Name(Capture(false), "Travel");
+        Check(book.Active.Keep[names[1]] == 30, "Capture lost duplicate supplies");
+        book.Name(Capture(true), "Mining");
+        Check(book.Active.Keep[names[1]] == 10 && book.Active.Belt.Length == 2, "Locked capture");
+        var mining = book.Active;
+        book.Name(mining.Copy(), "Spare");
+        book.Active.Keep[names[1]] = 0;
+        book.Active = mining;
+        book.Save(".");
+        book = Loadouts.Read(".");
+        Check(book.Active.Name == "Mining" && book.Active.Keep[names[1]] == 10 &&
+            book.Active.Belt[1].Name == names[2], "Active loadout did not survive a save");
+        InventoryPlan Supplies(bool restock) => new InventoryPlan(new StorageGrid(gear, "Bag"),
+            new List<StorageGrid> { new StorageGrid(locker, "Supplies") }, restock, StashMode.Expand, true, book.Active);
+        Supplies(false).Apply();
+        Check(gear[0].count == 10 && gear[1].IsEmpty() && locker[2].count == 20, "Stash exceeded Keep");
+        book.Active.Keep[names[1]] = 6030;
+        Supplies(true).Apply();
+        Check(gear[0].count == 6000 && gear[1].count == 30 && gear[2].IsEmpty(), "Restock missed multi-stack Keep");
+        book.Active.Keep[names[1]] = 6014;
+        Supplies(false).Apply();
+        Check(gear[1].count == 14, "Stash did not split the excess");
+
+        LoadoutExchange Exchange() => new LoadoutExchange(book.Active, new StorageGrid(belt, "Belt"),
+            new StorageGrid(gear, "Backpack"), new List<StorageGrid> { new StorageGrid(locker, "Box") },
+            StashMode.Expand, name => name);
+        belt[0] = Stack(2, 1);
+        belt[1] = Stack(1, 5);
+        Exchange().Apply(Exchange(), () => book.Save("."));
+        Check(belt[0].itemValue.type == 1 && belt[1].itemValue.type == 2, "Toolbelt swap");
+        belt[1] = ItemStack.Empty;
+        Check(Exchange().Blocker?.Contains(names[2]) == true, "Did not identify missing belt item");
+
+        belt[0] = ItemStack.Empty;
+        belt[1] = Stack(2, 1);
+        var movedBelt = Capture(false);
+        book.Name(movedBelt, "Second slot");
+        belt[0] = belt[1];
+        belt[1] = ItemStack.Empty;
+        Exchange().Apply(Exchange(), () => book.Save("."));
+        Check(belt[0].IsEmpty() && belt[1].itemValue.type == 2, "Earlier empty assignment hid a required item");
+        belt[0] = Stack(2, 1);
+        locker = Slots(6000);
+        locker[0] = Stack(3, 6000);
+        gear = Slots(6000);
+        Check(Exchange().Blocker?.Contains("Make room") == true && belt[0].count == 1,
+            "Full inventory discarded displaced equipment");
+
+        var tool = ItemClass.list[4];
+        tool.Stacknumber = new DataItem<int>(1);
+        tool.Effects = (MinEffectController)FormatterServices.GetUninitializedObject(typeof(MinEffectController));
+        var group = (MinEffectGroup)FormatterServices.GetUninitializedObject(typeof(MinEffectGroup));
+        group.OwnerTiered = true;
+        tool.Effects.EffectGroups = new List<MinEffectGroup> { group };
+        tool.RepairTools = new XMLData.Item.ItemData.DataItemArrayRepairTools(new[] { new DataItem<string>(names[3]) });
+        ItemClass.list[3].RepairAmount = new DataItem<int>(50);
+        var registry = (Dictionary<string, ItemClass>)typeof(ItemClass).GetField("nameToItem",
+            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public).GetValue(null);
+        registry[names[3]] = ItemClass.list[3];
+        ItemStack Tool(ushort quality)
+        {
+            var stack = Stack(4, 1);
+            stack.itemValue.Quality = quality;
+            stack.itemValue.Seed = quality;
+            foreach (string field in new[] { "modifications", "cosmeticMods" })
+                typeof(ItemValue).GetField(field, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic |
+                    System.Reflection.BindingFlags.Public).SetValue(stack.itemValue, new[] { ItemValue.None });
+            return stack;
+        }
+        belt = Slots(0);
+        belt[0] = Tool(4);
+        belt[0].itemValue.SetModification(0, Stack(1, 1).itemValue);
+        belt[0].itemValue.SetCosmeticMod(0, Stack(2, 1).itemValue);
+        gear = Slots(0);
+        locker = Slots(0, 0);
+        locker[0] = Tool(6);
+        locker[0].itemValue.UseTimes = 50.5f;
+        locker[1] = Stack(3, 1);
+        book.Name(Capture(false), "Tools");
+        var capturedTool = belt[0].Clone();
+        belt[0] = Tool(5);
+        Check(Exchange().Blocker?.Contains("better") == true, "Proposed a downgrade");
+        belt[0] = capturedTool;
+        Check(Exchange().Preview.Any(x => x.Contains("Repair needs 2")) && Exchange().Changes == 0,
+            "Short repair spent materials or lost original");
+        locker[1] = Stack(3, 3);
+        book.Active.Upgrades = false;
+        Check(Exchange().Changes == 0, "Upgrade toggle ignored");
+        book.Active.Upgrades = true;
+        locker[0].itemValue.SetModification(0, Stack(2, 1).itemValue);
+        Check(Exchange().Changes == 0, "Stripped an occupied upgrade");
+        locker[0].itemValue.SetModification(0, ItemValue.None);
+        var mods = typeof(ItemValue).GetField("modifications", System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+        mods.SetValue(locker[0].itemValue, Array.Empty<ItemValue>());
+        Check(Exchange().Changes == 0, "Upgraded without space for the original mod");
+        mods.SetValue(locker[0].itemValue, new[] { ItemValue.None });
+        var upgrade = Exchange();
+        Check(upgrade.Preview.Any(x => x.Contains("Spend 2")) && belt[0].itemValue.HasMods() &&
+            locker[0].itemValue.UseTimes == 50.5f && locker[1].count == 3, "Repair preview changed live items");
+        locker.SetLocked(1, true);
+        try { upgrade.Apply(Exchange(), () => {}); throw new Exception("Accepted locked repair supplies"); }
+        catch (InvalidOperationException) {}
+        locker.SetLocked(1, false);
+        try { Exchange().Apply(Exchange(), () => throw new Exception("save failed")); throw new Exception("Missing rollback"); }
+        catch (AggregateException) {}
+        Check(belt[0].itemValue.Quality == 4 && belt[0].itemValue.HasMods() && belt[0].itemValue.HasCosmetics() &&
+            locker[0].itemValue.UseTimes == 50.5f && locker[1].count == 3 && book.Active.Belt[0].Quality == 4,
+            "Failed save did not roll back repair and equipment");
+        Exchange().Apply(Exchange(), () => book.Save("."));
+        book = Loadouts.Read(".");
+        Check(belt[0].itemValue.Quality == 6 && belt[0].itemValue.UseTimes == 0 && belt[0].itemValue.GetModification(0).type == 1 &&
+            belt[0].itemValue.GetCosmeticMod(0).type == 2 && locker[0].itemValue.Quality == 4 &&
+            !locker[0].itemValue.HasMods() && !locker[0].itemValue.HasCosmetics() && locker[1].count == 1 &&
+            Exchange().Changes == 0 && Exchange().Blocker == null, "Upgrade, mod transfer, repair or repeat apply failed");
+        Console.WriteLine("Loadout capture, quantities, toolbelt, upgrades, repair and rollback passed.");
     }
 }

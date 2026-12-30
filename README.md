@@ -42,12 +42,44 @@ if Restock just emptied a different box. Click **New preview** to continue.
 - Click **From Backpack** or **To Backpack** to cycle through nearby vehicles
   you own. A vehicle must be unoccupied and available. The vehicle replaces
   the backpack for that transfer. Remote access never extends the vehicle radius.
-- The toolbelt, quest items, equipment with quality, modified items, items
-  with custom metadata and non-stackable items stay put. Stash leaves all locked
+- Stash and Restock leave the toolbelt, quest items, equipment with quality,
+  modified items, items with custom metadata and non-stackable items in place. Stash leaves all locked
   slots alone. Restock can add to a locked backpack stack. It leaves locked
   container and vehicle slots alone.
 - Under **Inventory > Options**, click each shortcut to cycle keys or turn it off.
   On macOS, Alt means Option.
+
+### Loadouts
+
+Open **Inventory > Loadouts**. Enter a name and choose **From backpack**,
+**From locked slots** or **Empty**. Both capture options record your toolbelt
+positions, including empty slots. An empty loadout leaves your toolbelt alone
+until you capture it in **Manage**. You can rename, duplicate or delete a
+loadout there. Workshop saves loadouts in the world's `WorkshopLoadouts.bin`
+and uses the same selection at every base.
+
+- **Supplies** shows stackable items you carry or can access. Set **Keep** to
+  the quantity you want in your backpack, separate from toolbelt assignments.
+  For example, with Keep at 300 rounds, Stash deposits 50 of 350 and Restock
+  retrieves 150 if you have 150. Locked backpack stacks count toward Keep.
+- Click the loadout name to cycle selections. Keep targets take effect
+  immediately. Stash can deposit unlisted items. Restock only retrieves
+  listed supplies. Pins still give a box priority. Select **No loadout** to
+  restore ordinary Stash and Restock. Vehicle transfers ignore loadouts.
+- **Preview loadout** shows the proposed toolbelt, backpack and storage
+  changes. **Apply loadout** makes those changes together. If your saved
+  equipment is missing or displaced items cannot fit, Workshop blocks the
+  exchange. Supply shortages appear in the preview and allow partial refills.
+
+**Upgrade and repair** starts on for each new loadout. Workshop looks for
+the saved item by type, quality and seed. It can exchange it for a higher
+quality item of the same type with empty, compatible mod and cosmetic slots.
+The original goes into the replacement's source slot. The active loadout then
+remembers the replacement. Workshop skips an upgrade if it cannot transfer
+the mods or pay the full repair cost. It checks unlocked storage before
+unlocked backpack slots. Repairs happen immediately on Apply using the
+game's repair material and amount. They do not run through the crafting queue
+or grant repair experience.
 
 ### Stash modes
 
@@ -74,7 +106,7 @@ pinned an item to several accessible boxes, click the arrow beside the
 destination to see each one. The box selected at the top stays the same.
 
 Backpack Restock checks pinned boxes first, then other accessible storage.
-If you have none of a pinned item, Restock starts one stack in an unlocked
+With no active loadout, if you have none of a pinned item, Restock starts one stack in an unlocked
 empty backpack slot. Multiple pins for the same item still request one stack.
 Vehicles only refill existing stacks. Remembered items do not start new stacks.
 

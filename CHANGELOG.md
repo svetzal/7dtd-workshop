@@ -7,6 +7,11 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Create named loadouts from the backpack or locked slots and capture
+  toolbelt positions. Keep targets control backpack Stash and Restock.
+- Preview equipment changes, mod and dye transfers and repair costs before
+  applying a loadout. Turn off upgrades for individual loadouts.
+
 - Preview and apply Stash and Restock from Inventory. Choose your backpack or
   a nearby owned vehicle. Configure shortcuts, overflow storage and optional
   remote transfers in Inventory options.

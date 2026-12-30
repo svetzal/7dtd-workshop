@@ -1,0 +1,246 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Workshop
+{
+    // All planning uses private grid copies. The live slots are written only on confirmation.
+    internal sealed class LoadoutExchange
+    {
+        readonly StorageGrid belt, bag;
+        readonly StorageGrid[] grids;
+        readonly List<StorageGrid> boxes;
+        readonly Func<string, string> label;
+        readonly Loadout target;
+        readonly BeltItem[] assignments;
+        public readonly List<string> Preview = new List<string>();
+        public string Blocker { get; private set; }
+        public int Changes { get; private set; }
+
+        public LoadoutExchange(Loadout target, StorageGrid belt, StorageGrid bag, List<StorageGrid> boxes,
+            StashMode mode, Func<string, string> label)
+        {
+            this.belt = belt;
+            this.bag = bag;
+            this.boxes = boxes;
+            this.target = target;
+            this.label = label;
+            assignments = (BeltItem[])target.Belt.Clone();
+            grids = new[] { belt, bag }.Concat(boxes).ToArray();
+            if (grids.Select(g => g.Grid).Distinct().Count() != grids.Length)
+                throw new InvalidOperationException("Duplicate inventory. Refresh.");
+            if (assignments.Length > 0 && assignments.Length != belt.Before.Length)
+                Blocker = "Toolbelt size changed. Capture the loadout again.";
+            if (Blocker == null) Arrange();
+            if (Blocker != null) return;
+            var stash = new InventoryPlan(bag, boxes, false, mode, true, target);
+            var refill = new InventoryPlan(bag, boxes, true, mode, true, target);
+            foreach (var line in refill.Lines.Where(l => l.Held + l.Moved < target.Keep[l.Name]))
+                Preview.Add($"{label(line.Name)}   /   {line.Note}");
+            foreach (var line in stash.Lines.Where(l => l.Note == "No matching storage" || l.Note?.StartsWith("No space") == true))
+                Preview.Add($"{label(line.Name)}   /   {line.Note}");
+            foreach (var grid in grids)
+            for (int i = 0; i < grid.After.Length; i++)
+            {
+                if (StorageGrid.Same(grid.Before[i], grid.After[i])) continue;
+                Changes++;
+                Preview.Add($"{grid.Label} #{i + 1}    {Describe(grid.Before[i])}  >  {Describe(grid.After[i])}");
+            }
+        }
+
+        string Describe(ItemStack stack)
+        {
+            if (stack.IsEmpty()) return "Empty";
+            var item = stack.itemValue;
+            return label(item.ItemClass.GetItemName()) + (item.HasQuality ? $" Q{item.Quality}" : $" x{stack.count}");
+        }
+
+        IEnumerable<(StorageGrid Grid, int Slot)> Sources(int? after = null)
+        {
+            foreach (var grid in grids)
+            for (int i = 0; i < grid.After.Length; i++)
+            {
+                // Earlier unassigned slots may still hold an item needed later.
+                if (grid == belt && (!after.HasValue || i == after.Value || (i < after.Value && assignments[i] != null))) continue;
+                if (!grid.Locked[i] && !grid.After[i].IsEmpty() && !grid.After[i].itemValue.ItemClass.IsQuestItem)
+                    yield return (grid, i);
+            }
+        }
+
+        static bool Exact(ItemStack stack, BeltItem wanted) => !stack.IsEmpty() &&
+            stack.itemValue.ItemClass.GetItemName() == wanted.Name &&
+            (StorageGrid.Plain(stack) || (stack.itemValue.Seed == wanted.Seed && stack.itemValue.Quality == wanted.Quality));
+
+        static bool Fits(ItemStack stack, StorageGrid grid, int slot) =>
+            stack.IsEmpty() || stack.CanMoveTo(grid.Grid.StackLocation, slot);
+
+        void Arrange()
+        {
+            for (int i = 0; i < assignments.Length; i++)
+            {
+                var wanted = assignments[i];
+                if (wanted == null) continue;
+                var current = belt.After[i];
+                if (belt.Locked[i] || (!current.IsEmpty() && current.itemValue.ItemClass.IsQuestItem))
+                {
+                    if (!Exact(current, wanted) || current.count != wanted.Count)
+                    { Blocker = $"Toolbelt #{i + 1} is protected."; return; }
+                    continue;
+                }
+                if (!Exact(current, wanted))
+                {
+                    if (!current.IsEmpty() && current.itemValue.HasQuality &&
+                        current.itemValue.ItemClass.GetItemName() == wanted.Name && current.itemValue.Quality > wanted.Quality &&
+                        !assignments.Any(item => item != null && Exact(current, item)))
+                    {
+                        Blocker = $"Slot {i + 1} already has a better {label(wanted.Name)}. Capture the current toolbelt in Manage.";
+                        return;
+                    }
+                    var source = Sources(i).FirstOrDefault(s => Exact(s.Grid.After[s.Slot], wanted) &&
+                        Fits(s.Grid.After[s.Slot], belt, i) && Fits(current, s.Grid, s.Slot));
+                    if (source.Grid == null)
+                    {
+                        Blocker = $"Toolbelt #{i + 1} needs {label(wanted.Name)}" +
+                            (wanted.Quality > 0 ? $" Q{wanted.Quality} (saved item)" : "");
+                        return;
+                    }
+                    if (current.IsEmpty() && StorageGrid.Plain(source.Grid.After[source.Slot]))
+                        InventoryPlan.Move(source.Grid, source.Slot, belt, i, wanted.Count);
+                    else
+                    {
+                        belt.After[i] = source.Grid.After[source.Slot];
+                        source.Grid.After[source.Slot] = current;
+                    }
+                }
+                if (StorageGrid.Plain(belt.After[i]))
+                {
+                    foreach (var source in Sources(i))
+                    {
+                        if (belt.After[i].count >= wanted.Count) break;
+                        if (StorageGrid.Plain(source.Grid.After[source.Slot]))
+                            InventoryPlan.Move(source.Grid, source.Slot, belt, i, wanted.Count - belt.After[i].count);
+                    }
+                    if (belt.After[i].count < wanted.Count)
+                    { Blocker = $"Toolbelt #{i + 1} needs {wanted.Count} {label(wanted.Name)}"; return; }
+                }
+            }
+
+            for (int i = 0; i < assignments.Length; i++)
+            {
+                var stack = belt.After[i];
+                if (stack.IsEmpty()) continue;
+                int excess = stack.count - (assignments[i]?.Count ?? 0);
+                if (excess <= 0) continue;
+                if (belt.Locked[i] || stack.itemValue.ItemClass.IsQuestItem)
+                { Blocker = $"Toolbelt #{i + 1} is protected."; return; }
+                foreach (var grid in grids.Skip(1))
+                {
+                    for (int pass = 0; pass < 2 && excess > 0; pass++)
+                    for (int slot = 0; slot < grid.After.Length && excess > 0; slot++)
+                    {
+                        if (grid.Locked[slot] || grid.After[slot].IsEmpty() != (pass == 1)) continue;
+                        excess -= InventoryPlan.Move(belt, i, grid, slot, excess);
+                    }
+                    if (excess == 0) break;
+                }
+                if (excess > 0) { Blocker = $"Make room for {Describe(stack)}."; return; }
+            }
+            if (!target.Upgrades) return;
+            for (int i = 0; i < assignments.Length; i++)
+                if (assignments[i] != null && !belt.Locked[i] && belt.After[i].itemValue.HasQuality &&
+                    !belt.After[i].itemValue.ItemClass.IsQuestItem) Upgrade(i);
+        }
+
+        void Upgrade(int slot)
+        {
+            var original = belt.After[slot];
+            var old = original.itemValue;
+            string reason = null;
+            foreach (var source in Sources()
+                .Where(s => s.Grid.After[s.Slot].itemValue.type == old.type &&
+                            s.Grid.After[s.Slot].itemValue.Quality > old.Quality)
+                .OrderByDescending(s => s.Grid.After[s.Slot].itemValue.Quality)
+                .ThenBy(s => s.Grid.After[s.Slot].itemValue.UseTimes))
+            {
+                var replacement = source.Grid.After[source.Slot];
+                var next = replacement.itemValue;
+                if (!Fits(replacement, belt, slot) || !Fits(original, source.Grid, source.Slot) ||
+                    original.count != 1 || replacement.count != 1) continue;
+                // Same item class has the same mod tags. Never overwrite installed parts.
+                if (next.HasMods() || next.HasCosmetics() ||
+                    Enumerable.Range(0, old.ModificationCount).Any(i => i >= next.ModificationCount && old.GetModification(i)?.IsEmpty() == false) ||
+                    Enumerable.Range(0, old.CosmeticModCount).Any(i => i >= next.CosmeticModCount && old.GetCosmeticMod(i)?.IsEmpty() == false))
+                { reason ??= "Upgrade has mods or too few slots"; continue; }
+                if (next.UseTimes > 0)
+                {
+                    var tools = next.ItemClass.RepairTools;
+                    string material = tools?.Length > 0 ? tools[0].Value : null;
+                    int amount = material == null ? 0 : ItemClass.GetItemClass(material, false)?.RepairAmount?.Value ?? 0;
+                    if (amount <= 0) { reason ??= "Unknown repair cost"; continue; }
+                    int cost = checked((int)Math.Ceiling(Math.Ceiling(next.UseTimes) / amount));
+                    var stock = Sources().Where(s => StorageGrid.Plain(s.Grid.After[s.Slot]) &&
+                        s.Grid.After[s.Slot].itemValue.ItemClass.GetItemName() == material)
+                        .OrderBy(s => s.Grid == bag).ToList();
+                    int have = stock.Sum(s => s.Grid.After[s.Slot].count);
+                    if (have < cost) { reason ??= $"Repair needs {cost} {label(material)}, have {have}"; continue; }
+                    Preview.Add($"Repair {Describe(replacement)}   /   Spend {cost} {label(material)}");
+                    foreach (var part in stock)
+                    {
+                        var stack = part.Grid.After[part.Slot];
+                        int take = Math.Min(cost, stack.count);
+                        stack.count -= take;
+                        if (stack.count == 0) part.Grid.After[part.Slot] = ItemStack.Empty;
+                        cost -= take;
+                        if (cost == 0) break;
+                    }
+                    next.UseTimes = 0;
+                }
+                int moved = 0;
+                for (int i = 0; i < old.ModificationCount; i++)
+                {
+                    var mod = old.GetModification(i);
+                    if (mod == null || mod.IsEmpty()) continue;
+                    next.SetModification(i, mod);
+                    old.SetModification(i, ItemValue.None);
+                    moved++;
+                }
+                for (int i = 0; i < old.CosmeticModCount; i++)
+                {
+                    var mod = old.GetCosmeticMod(i);
+                    if (mod == null || mod.IsEmpty()) continue;
+                    next.SetCosmeticMod(i, mod);
+                    old.SetCosmeticMod(i, ItemValue.None);
+                    moved++;
+                }
+                Preview.Add($"Upgrade #{slot + 1}   /   {Describe(original)} to Q{next.Quality}   /   Transfer {moved} mods and dyes");
+                source.Grid.After[source.Slot] = original;
+                belt.After[slot] = replacement;
+                assignments[slot] = BeltItem.Capture(replacement);
+                return;
+            }
+            if (reason != null) Preview.Add($"Keep {Describe(original)}   /   {reason}");
+        }
+
+        public void Apply(LoadoutExchange fresh, Action save)
+        {
+            if (Blocker != null || fresh.Blocker != null || target != fresh.target ||
+                !Preview.SequenceEqual(fresh.Preview) || grids.Length != fresh.grids.Length)
+                throw new InvalidOperationException("Loadout changed. Preview again.");
+            var writes = new List<(Action, Action)>();
+            for (int i = 0; i < grids.Length; i++)
+            {
+                var grid = grids[i];
+                var other = fresh.grids[i];
+                if (grid.Grid != other.Grid || grid.After.Length != other.After.Length ||
+                    !grid.Locked.SequenceEqual(other.Locked) ||
+                    !grid.Before.Zip(other.Before, StorageGrid.Same).All(equal => equal) ||
+                    !grid.After.Zip(other.After, StorageGrid.Same).All(equal => equal))
+                    throw new InvalidOperationException("Inventory changed. Preview again.");
+                grid.Prepare(writes);
+            }
+            var previous = target.Belt;
+            writes.Add((() => { target.Belt = assignments; save(); }, () => target.Belt = previous));
+            Transfers.Commit(writes);
+        }
+    }
+}

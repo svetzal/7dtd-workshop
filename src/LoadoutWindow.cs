@@ -1,0 +1,185 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace Workshop
+{
+    public sealed partial class Diagnostics
+    {
+        enum LoadoutView { Supplies, Belt, Manage, Preview, Delete }
+        LoadoutView loadoutView;
+        Loadouts loadouts;
+        string loadoutDirectory, loadoutName = "";
+        StorageGrid toolbelt;
+        LoadoutExchange exchange;
+        readonly List<string> supplies = new List<string>();
+        int LoadoutCount => loadoutView == LoadoutView.Preview ? exchange?.Preview.Count ?? 0 :
+            loadoutView == LoadoutView.Belt ? loadouts?.Active?.Belt.Length ?? 0 :
+            loadoutView == LoadoutView.Supplies && loadouts?.Active != null ? supplies.Count : 0;
+
+        void ScanLoadout(EntityPlayerLocal player)
+        {
+            toolbelt = new StorageGrid(player.inventory.ItemGrid, "Toolbelt");
+            var active = loadouts.Active;
+            if (active == null) { loadoutView = LoadoutView.Manage; return; }
+            supplies.Clear();
+            var carried = inventory.Bag.Before.Where(StorageGrid.Plain).Select(s => s.itemValue.ItemClass.GetItemName());
+            var stored = inventory.Boxes.SelectMany(box => box.Before.Where((s, i) => !box.Locked[i] && StorageGrid.Plain(s)))
+                .Select(s => s.itemValue.ItemClass.GetItemName());
+            supplies.AddRange(active.Keep.Keys.Concat(carried).Distinct().OrderBy(ItemLabel));
+            supplies.AddRange(stored.Except(supplies.ToArray()).OrderBy(ItemLabel));
+            if (loadoutView == LoadoutView.Preview)
+                exchange = new LoadoutExchange(active, toolbelt, inventory.Bag, inventory.Boxes, inventoryOptions.Mode, ItemLabel);
+        }
+
+        void SaveLoadout(LoadoutView view, bool reset = true)
+        {
+            try { loadouts.Save(loadoutDirectory); }
+            catch { loadouts = null; throw; }
+            loadoutName = "";
+            loadoutView = view;
+            if (reset) ResetInventory();
+            // Preserve row positions while the player repeatedly adjusts a quantity.
+            else inventoryMessage = null;
+        }
+
+        void DrawLoadouts(int offset, int rows)
+        {
+            if (inventory == null || loadouts == null) return;
+            var active = loadouts.Active;
+            if (Button(new Rect(320, 100, 307, 41), (active?.Name ?? "No loadout") + "   >"))
+            {
+                int index = loadouts.All.IndexOf(active) + 1;
+                loadouts.Active = index < loadouts.All.Count ? loadouts.All[index] : null;
+                SaveLoadout(loadouts.Active == null ? LoadoutView.Manage : LoadoutView.Preview);
+                return;
+            }
+            if (active != null && Button(new Rect(635, 100, 295, 41), "Preview loadout"))
+            {
+                loadoutView = LoadoutView.Preview;
+                ResetInventory();
+                return;
+            }
+            if (active != null)
+            {
+                if (Button(new Rect(8, 147, 154, 34), "Supplies", loadoutView == LoadoutView.Supplies))
+                { loadoutView = LoadoutView.Supplies; ResetInventory(); return; }
+                if (Button(new Rect(167, 147, 154, 34), "Toolbelt", loadoutView == LoadoutView.Belt))
+                { loadoutView = LoadoutView.Belt; ResetInventory(); return; }
+                if (Button(new Rect(326, 147, 154, 34), "Manage", loadoutView == LoadoutView.Manage))
+                { loadoutView = LoadoutView.Manage; ResetInventory(); return; }
+                if (Button(new Rect(486, 147, 444, 34), "Upgrade and repair   /   " + (active.Upgrades ? "On" : "Off"), active.Upgrades))
+                { active.Upgrades = !active.Upgrades; SaveLoadout(loadoutView); return; }
+            }
+            if (loadoutView == LoadoutView.Manage || loadoutView == LoadoutView.Delete)
+            { ManageLoadouts(active); return; }
+            for (int i = offset; i < Math.Min(offset + rows, LoadoutCount); i++)
+            {
+                int y = 187 + (i - offset) * 54;
+                Fill(new Rect(5, y, 929, 51), i % 2 == 0 ? Slate : Ink);
+                if (loadoutView == LoadoutView.Preview)
+                    Text(new Rect(16, y, 907, 51), exchange.Preview[i], 16, wrap: true);
+                else if (loadoutView == LoadoutView.Belt)
+                {
+                    var item = active.Belt[i];
+                    string value = item == null ? "Empty" : ItemLabel(item.Name) +
+                        (item.Quality > 0 ? $"   Q{item.Quality}" : $"   x{item.Count}");
+                    Text(new Rect(16, y, 907, 51), $"Slot {i + 1}     {value}");
+                }
+                else
+                {
+                    string name = supplies[i];
+                    active.Keep.TryGetValue(name, out int keep);
+                    Icon(new Rect(9, y, 48, 48), ItemClass.GetItemClass(name, false)?.GetIconName());
+                    Text(new Rect(63, y, 253, 51), ItemLabel(name), 16, wrap: true);
+                    int held = inventory.Bag.Before.Where(s => StorageGrid.Plain(s) && s.itemValue.ItemClass.GetItemName() == name).Sum(s => s.count);
+                    Text(new Rect(316, y, 112, 51), $"Bag {held:N0}", 15, Secondary);
+                    Text(new Rect(428, y, 127, 51), $"Keep {keep:N0}", 16, Color.white, bold: true);
+                    int delta = Button(new Rect(555, y + 4, 79, 43), "-100") ? -100 :
+                        Button(new Rect(637, y + 4, 59, 43), "-10") ? -10 :
+                        Button(new Rect(699, y + 4, 43, 43), "-") ? -1 :
+                        Button(new Rect(745, y + 4, 43, 43), "+") ? 1 :
+                        Button(new Rect(791, y + 4, 59, 43), "+10") ? 10 :
+                        Button(new Rect(853, y + 4, 77, 43), "+100") ? 100 : 0;
+                    if (delta != 0)
+                    {
+                        if (keep + delta <= 0) active.Keep.Remove(name);
+                        else active.Keep[name] = checked(keep + delta);
+                        SaveLoadout(loadoutView, false);
+                        return;
+                    }
+                }
+            }
+            if (loadoutView == LoadoutView.Preview && exchange != null)
+            {
+                if (exchange.Blocker != null)
+                {
+                    Fill(new Rect(5, 515, 929, 49), Blocked);
+                    Text(new Rect(16, 515, 907, 49), exchange.Blocker, 16, wrap: true);
+                }
+                else
+                {
+                    Text(new Rect(16, 515, 675, 49), exchange.Changes == 0 ? "No items to move." :
+                        $"{exchange.Changes} slot changes   /   Apply to move items and pay repair costs.", 16);
+                    if (exchange.Changes > 0 && Button(new Rect(707, 515, 223, 49), "Apply loadout"))
+                    {
+                        var preview = exchange;
+                        var player = GameManager.Instance.World.GetPrimaryPlayer();
+                        if (player.inventory.IsHoldingItemActionRunning())
+                            throw new InvalidOperationException("Finish using your held item first.");
+                        ScanInventory(false);
+                        if (exchange == null) return;
+                        try { preview.Apply(exchange, () => loadouts.Save(loadoutDirectory)); }
+                        catch
+                        {
+                            exchange = null;
+                            throw;
+                        }
+                        loadoutView = LoadoutView.Supplies;
+                        ResetInventory();
+                        inventoryMessage = "Loadout applied.";
+                    }
+                }
+            }
+            else if (inventoryMessage == null && loadoutView != LoadoutView.Preview)
+                Text(new Rect(16, 515, 911, 49), loadoutView == LoadoutView.Belt ?
+                    "Capture your current toolbelt in Manage. Empty loadouts leave it alone." :
+                    "Keep sets backpack quantities. Stash moves excess. Restock fills shortages.", 16);
+        }
+
+        void ManageLoadouts(Loadout active)
+        {
+            Fill(new Rect(5, 189, 929, 315), Slate);
+            Text(new Rect(20, 200, 185, 41), "Loadout name", 18, bold: true);
+            GUI.SetNextControlName("LoadoutName");
+            baseField ??= new GUIStyle(GUI.skin.textField) { fontSize = 20, alignment = TextAnchor.MiddleLeft };
+            loadoutName = GUI.TextField(new Rect(210, 200, 360, 41), loadoutName, 22, baseField);
+            Typing = GUI.GetNameOfFocusedControl() == "LoadoutName";
+            if (active != null && Button(new Rect(580, 200, 160, 41), "Rename"))
+            { loadouts.Name(active, loadoutName); SaveLoadout(LoadoutView.Manage); return; }
+            if (active != null && Button(new Rect(750, 200, 162, 41), "Duplicate"))
+            { loadouts.Name(active.Copy(), loadoutName); SaveLoadout(LoadoutView.Supplies); return; }
+            Text(new Rect(20, 251, 875, 36), "Create loadout   /   Both backpack choices include your toolbelt.", 17);
+            bool full = Button(new Rect(20, 293, 345, 45), "From backpack");
+            bool locked = Button(new Rect(375, 293, 340, 45), "From locked slots");
+            if (full || locked || Button(new Rect(725, 293, 187, 45), "Empty"))
+            {
+                loadouts.Name(full || locked ? Loadout.Capture(inventory.Bag, toolbelt, locked) : new Loadout(), loadoutName);
+                SaveLoadout(LoadoutView.Supplies);
+                return;
+            }
+            Text(new Rect(20, 347, 895, 52), "Selecting a loadout sets Keep targets immediately. Preview before moving items. Cycle to No loadout to use normal Stash and Restock.", 16, wrap: true);
+            if (active == null) return;
+            if (Button(new Rect(20, 423, 405, 45), "Replace saved toolbelt with current"))
+            { active.Belt = toolbelt.Before.Select(BeltItem.Capture).ToArray(); SaveLoadout(LoadoutView.Belt); }
+            else if (Button(new Rect(635, 423, 277, 45), loadoutView == LoadoutView.Delete ? "Confirm deletion" : "Delete loadout"))
+            {
+                if (loadoutView != LoadoutView.Delete) { loadoutView = LoadoutView.Delete; return; }
+                loadouts.All.Remove(active);
+                loadouts.Active = null;
+                SaveLoadout(LoadoutView.Manage);
+            }
+        }
+    }
+}

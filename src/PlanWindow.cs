@@ -373,9 +373,10 @@ namespace Workshop
             {
                 int x = 3 + index++ * 156;
                 Fill(new Rect(x, 97, 153, 59), Cell);
-                Icon(new Rect(x + 3, 100, 53, 53), MaterialIcon(material));
-                Text(new Rect(x + 59, 99, 91, 26), material.ToString(), 16);
-                Text(new Rect(x + 59, 123, 91, 31), $"+{board.Totals[material]:N0}", 20, Gold, TextAnchor.MiddleLeft, true);
+                Icon(new Rect(x + 3, 103, 47, 47), MaterialIcon(material));
+                Text(new Rect(x + 53, 97, 98, 18), material.ToString(), 15);
+                Text(new Rect(x + 53, 115, 98, 23), $"{board.Stock.Unlocked[material]:N0}", 18, Gold, TextAnchor.MiddleLeft, true);
+                Text(new Rect(x + 53, 138, 98, 17), $"Auto {board.Stock.Auto[material]:N0}", 13);
             }
             Text(new Rect(12, 156, 920, 31), board.Summary, 16, Gold);
             Text(new Rect(12, 184, 920, 30), board.Fuel, 16);

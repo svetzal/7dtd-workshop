@@ -14,6 +14,11 @@ and [Semantic Versioning](https://semver.org/).
 - Follow each order's location in Progress. Workshop keeps its ingredient
   jobs at the same base and releases idle bases.
 
+### Changed
+
+- Forges shows unlocked materials in the selected base and the amount Auto
+  can use after reserves. Each forge row still shows its proposed loads.
+
 ### Fixed
 
 - The hosted build explicitly references the game's XML assembly.

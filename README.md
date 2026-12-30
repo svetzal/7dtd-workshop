@@ -154,7 +154,10 @@ the preview and stops Auto. Clicking the selected button leaves Auto alone.
 Click **Auto OFF** at the top right to start. The switch moves right and reads **Auto ON**.
 All pages capture the mouse. Press **Esc** to close Workshop and resume character control.
 **Option+Backslash** also toggles Auto.
-While Forges is open, the rows, melt times, fuel and proposed loads refresh every second,
+Each material box shows the unlocked total in the selected base's accessible
+storage. The smaller Auto count shows how much remains available after each
+box's reserve. Both counts exclude your backpack and materials already in forges.
+While Forges is open, these counts, melt times, fuel and proposed loads refresh every second,
 even with Auto off. The preview leaves the station queues and storage alone.
 Workshop keeps your page selected while it still has forges.
 

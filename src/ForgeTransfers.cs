@@ -6,7 +6,8 @@ namespace Workshop
 {
     internal static partial class Survey
     {
-        internal static IEnumerable<Source> Supplies(TileEntityComposite box, ItemStackGrid grid, int reservePercent)
+        internal static IEnumerable<Source> Supplies(TileEntityComposite box, ItemStackGrid grid, int reservePercent,
+            ForgeStock stock = null)
         {
             // Count locked stacks toward this box's floor first. Never withdraw from them.
             var remaining = new Dictionary<string, int>();
@@ -29,6 +30,11 @@ namespace Workshop
                 string name = stack.itemValue.ItemClass.GetItemName();
                 int keep = Math.Min(stack.count, remaining[name]);
                 remaining[name] -= keep;
+                if (stock != null && RawItems.TryGetValue(name, out var material))
+                {
+                    stock.Unlocked[material] += stack.count;
+                    stock.Auto[material] += stack.count - keep;
+                }
                 if (stack.count > keep) yield return new Source(box, grid, i, keep);
             }
         }

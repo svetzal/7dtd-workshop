@@ -6,10 +6,16 @@ namespace Workshop
 {
     internal enum MaterialKind { Iron, Clay, Brass, Lead, Sand, Stone }
 
+    internal sealed class ForgeStock
+    {
+        public readonly Dictionary<MaterialKind, long> Unlocked = SmallBatches.Materials.ToDictionary(m => m, m => 0L);
+        public readonly Dictionary<MaterialKind, long> Auto = SmallBatches.Materials.ToDictionary(m => m, m => 0L);
+    }
+
     internal sealed class ForgeBoard
     {
         public string Summary, Fuel;
-        public readonly Dictionary<MaterialKind, int> Totals = new Dictionary<MaterialKind, int>();
+        public ForgeStock Stock;
         public readonly List<ForgeRow> Rows = new List<ForgeRow>();
     }
 
@@ -96,19 +102,17 @@ namespace Workshop
             return batches;
         }
 
-        public static ForgeBoard Preview(List<Forge> forges, Dictionary<MaterialKind, long> stock,
+        public static ForgeBoard Preview(List<Forge> forges, ForgeStock stock,
             int wood, int coal, long availableWood, long availableCoal)
         {
-            var board = new ForgeBoard();
-            var plan = Plan(forges, stock);
+            var board = new ForgeBoard { Stock = stock };
+            var plan = Plan(forges, stock.Auto);
             var byForge = plan.ToLookup(b => b.Forge);
             var active = forges.Where(f => f.Unavailable == null).ToList();
             double Finish(Forge f) => Math.Max(f.Melt, byForge[f].Select(b => b.Seconds).DefaultIfEmpty().Max());
             double Extra(Forge f) => Math.Max(0, Math.Max(Finish(f), f.Queue) - f.Fuel);
             string Fuel(IEnumerable<Forge> set) => ForgePlan.ExtraFuel(set.Select(Extra), wood, coal);
             board.Summary = $"{forges.Count} forges    /    50 items or 2:00 per slot    /    Melt ~{Report.Duration(active.Select(Finish).DefaultIfEmpty().Max())}";
-            foreach (var material in Materials)
-                board.Totals[material] = plan.Where(b => b.Material == material).Sum(b => b.Count);
             board.Fuel = $"Extra   {Fuel(active)}    /    Available   {availableWood:N0} wood, {availableCoal:N0} coal";
             foreach (var f in forges)
             {

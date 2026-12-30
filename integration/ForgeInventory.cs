@@ -78,6 +78,16 @@ class ForgeInventory
         first.SetLocked(2, true);
         var second = new ItemStackGrid { items = new[] { Stack(1, 1510), Stack(3, 1501) } };
         second.SetSlotLocks(new PackedBoolArray(2));
+        ForgeStock Stock()
+        {
+            var stock = new ForgeStock();
+            foreach (var box in new[] { first, second })
+                Survey.Supplies(null, box, 25, stock).ToList();
+            return stock;
+        }
+        var before = Stock();
+        Check(before.Unlocked[MaterialKind.Iron] == 2990 && before.Auto[MaterialKind.Iron] == 90,
+            "Count unlocked iron across boxes and apply each reserve separately");
         var surplus = Scan(25, first, second);
         Check(surplus[names[1]].Sum(s => s.Available) == 90, "Preview must protect each box separately");
         foreach (int expected in new[] { 50, 40, 0 })
@@ -92,6 +102,9 @@ class ForgeInventory
         Check(first[0].count + first[1].count == 1400 && first[2].count == 100 && second[0].count == 1500 &&
             first[3].count == 1500 && first[4].count == 1499 && second[1].count == 1500 &&
             Scan(25, first, second).Count == 0, "Repeated passes must leave the floor intact");
+        var after = Stock();
+        Check(after.Unlocked[MaterialKind.Iron] == 2900 && after.Auto[MaterialKind.Iron] == 0,
+            "Keep showing reserved stock after Auto uses the surplus");
         second[0] = Stack(1, 6000);
         second[1] = Stack(1, 12);
         foreach (int percent in new[] { 0, 25, 50, 75, 100 })

@@ -69,7 +69,7 @@ namespace Workshop
             var bins = snapshot.Bins;
             var forges = new List<Forge>();
             var stations = snapshot.Stations;
-            var stock = SmallBatches.Materials.ToDictionary(m => m, m => 0L);
+            var stock = new ForgeStock();
             long availableWood = 0, availableCoal = 0;
             bool showForges = site == Bases.Selected;
             var tiles = snapshot.Loading ? Enumerable.Empty<TileEntity>() : InOrder(world, player, site);
@@ -105,13 +105,11 @@ namespace Workshop
                         if (grid == null) continue;
                         if (requested.Count > 0) AddSupplies(bins, CraftSupplies(box, grid, names));
                         if (!showForges) continue;
-                        foreach (var source in Supplies(box, grid, site.Reserve))
+                        foreach (var source in Supplies(box, grid, site.Reserve, stock))
                         {
                             string item = grid[source.Index].itemValue.ItemClass.GetItemName();
                             if (item == "resourceWood") availableWood += source.Available;
                             else if (item == "resourceCoal") availableCoal += source.Available;
-                            else if (RawItems.TryGetValue(item, out var material))
-                                stock[material] += source.Available;
                         }
                     }
                 }

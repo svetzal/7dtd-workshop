@@ -64,6 +64,9 @@ and uses the same selection at every base.
   retrieves 150 if you have 150. Stash combines partial stacks of Keep items
   in unlocked backpack slots, even when nothing goes to storage.
   Locked backpack stacks count toward Keep.
+- **Toolbelt** lets you set Keep for each stackable slot, from one item
+  to one full stack. Changes save immediately. Choose **Preview loadout**
+  and **Apply loadout** to change what you carry. Backpack Keep stays separate.
 - Click the loadout name to cycle selections. Keep targets take effect
   immediately. Stash can deposit unlisted items. Restock only fills
   listed supplies. Pins still give a box priority. Select **No loadout** to

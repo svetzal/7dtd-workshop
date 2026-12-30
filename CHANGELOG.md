@@ -7,6 +7,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Edit saved stack quantities in Loadouts > Toolbelt without recapturing the belt.
+
 - Create named loadouts from the backpack or locked slots and capture
   toolbelt positions. Keep targets control backpack Stash and Restock.
 - Preview equipment changes, mod and dye transfers and repair costs before

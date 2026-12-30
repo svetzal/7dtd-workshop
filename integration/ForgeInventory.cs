@@ -322,10 +322,24 @@ class ForgeInventory
             writer.Write(0);
         }
         Check(Loadouts.Read(".").Active.CraftMissing, "Previous loadout format lost its active selection");
-        var frameBelt = Slots(0,0,0,0,0,0,0,0,0,141);
+        var registry = (Dictionary<string, ItemClass>)typeof(ItemClass).GetField("nameToItem",
+            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public).GetValue(null);
+        registry[names[1]] = ItemClass.list[1];
+        var frameBelt = Slots(0,0,0,0,0,0,0,0,0,138);
         var frameBag = Slots(0);
         var builder = Loadout.Capture(new StorageGrid(frameBag, "Bag"), new StorageGrid(frameBelt, "Belt"), false);
-        frameBelt[9] = Stack(1,138);
+        var presets = new Loadouts();
+        presets.Name(builder, "Base repair");
+        var normal = builder.Copy();
+        presets.Name(normal, "Normal");
+        normal.Belt[9] = normal.Belt[9].AdjustCount(10).AdjustCount(-7);
+        presets.Save(".");
+        presets = Loadouts.Read(".");
+        builder = presets.Active;
+        Check(builder.Belt[9].Count == 141 && presets.All.First().Belt[9].Count == 138 &&
+            frameBelt[9].count == 138 && builder.Keep.Count == 0, "Editing a slot affected another loadout, backpack or live belt");
+        Check(builder.Belt[9].AdjustCount(-200).Count == 1 && builder.Belt[9].AdjustCount(6000).Count == 6000,
+            "Saved quantity escaped single stack bounds");
         var shortage = new LoadoutExchange(builder, new StorageGrid(frameBelt, "Belt"),
             new StorageGrid(frameBag, "Bag"), new List<StorageGrid>(), StashMode.Expand, name => name);
         Check(shortage.Missing[names[1]] == 3 && shortage.BeltNeeds[9] == 3, "Queue only three missing blocks");
@@ -431,8 +445,6 @@ class ForgeInventory
         tool.Effects.EffectGroups = new List<MinEffectGroup> { group };
         tool.RepairTools = new XMLData.Item.ItemData.DataItemArrayRepairTools(new[] { new DataItem<string>(names[3]) });
         ItemClass.list[3].RepairAmount = new DataItem<int>(50);
-        var registry = (Dictionary<string, ItemClass>)typeof(ItemClass).GetField("nameToItem",
-            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public).GetValue(null);
         registry[names[3]] = ItemClass.list[3];
         ItemStack Tool(ushort quality)
         {
@@ -446,6 +458,8 @@ class ForgeInventory
         }
         belt = Slots(0);
         belt[0] = Tool(4);
+        registry[names[4]] = tool;
+        Check(BeltItem.Capture(belt[0]).AdjustCount(10).Count == 1, "Quality tool quantity changed");
         belt[0].itemValue.SetModification(0, Stack(1, 1).itemValue);
         belt[0].itemValue.SetCosmeticMod(0, Stack(2, 1).itemValue);
         gear = Slots(0);

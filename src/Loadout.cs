@@ -11,6 +11,24 @@ namespace Workshop
         public int Count;
         public ushort Seed, Quality;
 
+        public int StackLimit
+        {
+            get
+            {
+                var item = ItemClass.GetItemClass(Name, false);
+                return item == null || item.HasQuality || item.IsQuestItem ? 1 : item.MaxCount;
+            }
+        }
+
+        public BeltItem AdjustCount(int delta)
+        {
+            int limit = StackLimit;
+            if (limit <= 1) return this;
+            int count = (int)Math.Max(1L, Math.Min(limit, (long)Count + delta));
+            // Duplicate loadouts share unchanged entries.
+            return new BeltItem { Name = Name, Count = count, Seed = Seed, Quality = Quality };
+        }
+
         public static BeltItem Capture(ItemStack stack) => stack.IsEmpty() ? null : new BeltItem {
             Name = stack.itemValue.ItemClass.GetItemName(), Count = stack.count,
             Seed = stack.itemValue.Seed, Quality = stack.itemValue.Quality

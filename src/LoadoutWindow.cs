@@ -57,6 +57,13 @@ namespace Workshop
             else inventoryMessage = null;
         }
 
+        int QuantityDelta(int y) => Button(new Rect(555, y + 4, 79, 43), "-100") ? -100 :
+            Button(new Rect(637, y + 4, 59, 43), "-10") ? -10 :
+            Button(new Rect(699, y + 4, 43, 43), "-") ? -1 :
+            Button(new Rect(745, y + 4, 43, 43), "+") ? 1 :
+            Button(new Rect(791, y + 4, 59, 43), "+10") ? 10 :
+            Button(new Rect(853, y + 4, 77, 43), "+100") ? 100 : 0;
+
         void DrawLoadouts(int offset, int rows)
         {
             if (inventory == null || loadouts == null) return;
@@ -98,9 +105,24 @@ namespace Workshop
                 else if (loadoutView == LoadoutView.Belt)
                 {
                     var item = active.Belt[i];
-                    string value = item == null ? "Empty" : ItemLabel(item.Name) +
-                        (item.Quality > 0 ? $"   Q{item.Quality}" : $"   x{item.Count}");
-                    Text(new Rect(16, y, 907, 51), $"Slot {i + 1}     {value}");
+                    Text(new Rect(16, y, 76, 51), $"Slot {i + 1}", 16, Secondary);
+                    if (item == null) { Text(new Rect(144, y, 300, 51), "Empty", 16, Secondary); continue; }
+                    Icon(new Rect(92, y, 48, 48), ItemClass.GetItemClass(item.Name, false)?.GetIconName());
+                    int limit = item.StackLimit;
+                    Text(new Rect(144, y, limit > 1 ? 251 : 535, 51), ItemLabel(item.Name), 16, wrap: true);
+                    if (limit <= 1)
+                    {
+                        if (item.Quality > 0) Text(new Rect(695, y, 226, 51), $"Quality {item.Quality}", 16, Secondary);
+                        continue;
+                    }
+                    Text(new Rect(399, y, 154, 51), $"Keep {item.Count:N0}", 16, Color.white, bold: true);
+                    int delta = QuantityDelta(y);
+                    if (delta != 0)
+                    {
+                        active.Belt[i] = item.AdjustCount(delta);
+                        SaveLoadout(loadoutView, false);
+                        return;
+                    }
                 }
                 else
                 {
@@ -111,12 +133,7 @@ namespace Workshop
                     int held = inventory.Bag.Before.Where(s => StorageGrid.Plain(s) && s.itemValue.ItemClass.GetItemName() == name).Sum(s => s.count);
                     Text(new Rect(316, y, 112, 51), $"Bag {held:N0}", 15, Secondary);
                     Text(new Rect(428, y, 127, 51), $"Keep {keep:N0}", 16, Color.white, bold: true);
-                    int delta = Button(new Rect(555, y + 4, 79, 43), "-100") ? -100 :
-                        Button(new Rect(637, y + 4, 59, 43), "-10") ? -10 :
-                        Button(new Rect(699, y + 4, 43, 43), "-") ? -1 :
-                        Button(new Rect(745, y + 4, 43, 43), "+") ? 1 :
-                        Button(new Rect(791, y + 4, 59, 43), "+10") ? 10 :
-                        Button(new Rect(853, y + 4, 77, 43), "+100") ? 100 : 0;
+                    int delta = QuantityDelta(y);
                     if (delta != 0)
                     {
                         if (keep + delta <= 0) active.Keep.Remove(name);
@@ -160,7 +177,8 @@ namespace Workshop
             }
             else if (inventoryMessage == null && loadoutView != LoadoutView.Preview)
                 Text(new Rect(16, 515, 911, 49), loadoutView == LoadoutView.Belt ?
-                    "Capture your current toolbelt in Manage. Empty loadouts leave it alone." :
+                    (active.Belt.Length == 0 ? "Capture your current toolbelt in Manage. Empty loadouts leave it alone." :
+                    "Keep sets the saved quantity for each slot, up to one stack. Apply loadout to refill.") :
                     "Keep sets backpack quantities. Stash moves excess. Restock fills shortages.", 16);
         }
 

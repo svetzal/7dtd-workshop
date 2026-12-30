@@ -235,7 +235,7 @@ unlocked fuel above the reserve. The preview assumes enough fuel for the full lo
 
 ## Download Workshop
 
-Open **Releases** in the private GitHub repository. Download
+Open [Workshop releases](https://github.com/svetzal/7dtd-workshop/releases). Download
 `Workshop-<version>.zip` from the release assets.
 Quit the game and extract the ZIP into `Mods`. Check that the manifest is at
 `Mods/Workshop/ModInfo.xml`.
@@ -247,7 +247,7 @@ a GitHub release. The release job attaches the verified ZIP after the build pass
 Pushes to `main` and manual runs produce test artifacts only. The workflow
 runs the .NET tests and compiles against the 7 Days to Die 3.5 dedicated server
 assemblies downloaded from Steam. The ZIP contains only the Workshop loader,
-planner, manifest, window patch and localization file. The Mac integration checks
+planner, manifest, window patch, localization file and MIT license. The Mac integration checks
 below still require the installed game.
 
 To build the same package locally with the Mac game references, run these commands.
@@ -342,3 +342,9 @@ transfers and rollback. The checks do not launch Unity or open a save.
     pickup enabled, check for Ingredients first. Submit once. Check Progress
     for ten cream and ten bandages, followed by ten First Aid Bandages.
     Confirm that only one final batch enters the workbench queues.
+
+## License
+
+Workshop is available under the [MIT License](LICENSE). The license covers
+Workshop's original code and documentation. Game assets shown in screenshots
+belong to their respective owners.

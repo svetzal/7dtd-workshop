@@ -34,6 +34,7 @@ if ! cmp -s ModInfo.xml "$destination/ModInfo.xml"; then
     cp ModInfo.xml "$stage"
     mv -f "$stage" "$destination/ModInfo.xml"
 fi
+cp LICENSE "$destination/"
 if cmp -s "$payload" "$destination/WorkshopPlans.bytes"; then
     echo "Workshop diagnostics already up to date."
     exit 0

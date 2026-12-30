@@ -13,6 +13,7 @@ windows = "Config/XUi_InGame/windows.xml"
 ET.parse(windows)
 target = Path("bin/Release/netstandard2.1")
 files = {
+    "LICENSE": Path("LICENSE"),
     "Workshop.dll": Path("host") / target / "Workshop.dll",
     "WorkshopPlans.bytes": target / "Workshop.Diagnostics.dll",
     "ModInfo.xml": Path("ModInfo.xml"),

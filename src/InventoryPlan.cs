@@ -13,17 +13,19 @@ namespace Workshop
         public readonly Action Notify;
         public readonly Dictionary<string, Home> Homes;
         public readonly bool Overflow;
+        public readonly Func<string, string> StashCategory;
         public readonly ItemStack[] Before, After;
         public readonly bool[] Locked;
 
         public StorageGrid(ItemStackGrid grid, string label, Action notify = null,
-            Dictionary<string, Home> homes = null, bool overflow = false)
+            Dictionary<string, Home> homes = null, bool overflow = false, Func<string, string> stashCategory = null)
         {
             Grid = grid;
             Label = label;
             Notify = notify;
             Homes = homes ?? new Dictionary<string, Home>();
             Overflow = overflow;
+            StashCategory = stashCategory;
             Before = grid.CloneItems();
             After = ItemStack.Clone(Before);
             Locked = Enumerable.Range(0, grid.Length).Select(grid.IsSlotLocked).ToArray();
@@ -196,7 +198,7 @@ namespace Workshop
             line.Note = line.Moved == 0 ? "No available stock" : $"Short {need - line.Moved:N0} in storage";
         }
 
-        enum Destination { Pinned, Existing, Remembered, Overflow, Skip }
+        enum Destination { Pinned, Category, Existing, Remembered, Overflow, Skip }
 
         static void Stash(StorageGrid cargo, int slot, List<StorageGrid> boxes, StashMode mode, InventoryLine line, int limit)
         {
@@ -207,10 +209,13 @@ namespace Workshop
                 long held = box.Before.Where(s => StorageGrid.Storable(s) &&
                     (s.itemValue.IsMod ? s.itemValue.type == cargo.After[slot].itemValue.type :
                         s.itemValue.EqualsForMerging(cargo.After[slot].itemValue))).Sum(s => (long)s.count);
+                string category = box.StashCategory?.Invoke(name);
                 var group = box.Overflow ? (mode == StashMode.Overflow ? Destination.Overflow : Destination.Skip) :
-                    home?.Pinned == true ? Destination.Pinned : held > 0 ? Destination.Existing :
+                    home?.Pinned == true ? Destination.Pinned :
+                    category != null && (held > 0 || mode != StashMode.TopUp) ? Destination.Category :
+                    held > 0 ? Destination.Existing :
                     home != null && mode != StashMode.TopUp ? Destination.Remembered : Destination.Skip;
-                return (Box: box, Group: group, Held: held);
+                return (Box: box, Group: group, Held: held, Category: category);
             }).Where(t => t.Group != Destination.Skip).OrderBy(t => t.Group)
                 .ThenByDescending(t => t.Held).GroupBy(t => t.Group);
 
@@ -234,6 +239,7 @@ namespace Workshop
                 if (moved > 0)
                 {
                     string reason = group.Key == Destination.Pinned ? "Pinned" :
+                        group.Key == Destination.Category ? "Category   /   " + target.Category :
                         group.Key == Destination.Remembered ? "Remembered" :
                         group.Key == Destination.Overflow ? "Overflow" : "Matching stack";
                     line.Routes.Add($"{box.Label} +{moved:N0}   /   {reason}");

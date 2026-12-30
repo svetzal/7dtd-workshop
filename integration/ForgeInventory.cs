@@ -258,6 +258,47 @@ class ForgeInventory
             Check(carried[0].IsEmpty() && carried[1].IsEmpty() && stock[2].count == 7, "Bulk pin requested missing items");
             Filtered(true, target).Apply();
             Check(carried[0].count == 4 && carried[1].IsEmpty() && stock[2].count == 7, "Keep from zero ignored category");
+            catalog.SetRoute("Warehouse", "Metals", true);
+            catalog.SetRoute("Warehouse", "Mods", true);
+            catalog.SetRoute("Reserve", "Metals", true);
+            catalog = new ItemCategories(dir);
+            Check(catalog.RouteFor("Warehouse", grip.pName) == "Mods" &&
+                new ItemCategories(".").RouteFor("Warehouse", grip.pName) == null, "Rule lost or leaked between worlds");
+            var haul = Slots(30);
+            var warehouse = Slots(0);
+            var reserve = Slots(5990);
+            var ordinary = Slots(200);
+            var pinBox = Slots(5995);
+            StorageGrid Routed(string key, ItemStackGrid grid) =>
+                new StorageGrid(grid, key, stashCategory: item => catalog.RouteFor(key, item));
+            InventoryPlan Deposit(StashMode mode = StashMode.Expand) =>
+                new InventoryPlan(new StorageGrid(haul, "Bag"), new List<StorageGrid> {
+                    new StorageGrid(ordinary, "Old stack"), Routed("Warehouse", warehouse), Routed("Reserve", reserve),
+                    new StorageGrid(pinBox, "Pinned box", homes: homes)
+                }, false, mode, true);
+            var topUp = Deposit(StashMode.TopUp);
+            Check(topUp.Lines.Single().Routes.Last().StartsWith("Old stack +15") && warehouse[0].IsEmpty(),
+                "Top up opened an empty category slot");
+            var proposed = Deposit();
+            Check(proposed.Lines.Single().Routes.SequenceEqual(new[] {
+                "Pinned box +5   /   Pinned", "Reserve +10   /   Category   /   Metals", "Warehouse +15   /   Category   /   Metals" }),
+                "Category route did not follow pins and fill matching category stacks first");
+            warehouse.SetLocked(0, true);
+            Check(!proposed.Matches(Deposit()) && Deposit().Lines.Single().Routes.Last().StartsWith("Old stack +15"),
+                "Locked category slot accepted or did not fall back");
+            warehouse.SetLocked(0, false);
+            proposed.Apply();
+            Check(warehouse[0].count == 15 && reserve[0].count == 6000 && pinBox[0].count == 6000 &&
+                ordinary[0].count == 200 && haul[0].IsEmpty(), "Wrong applied category destinations");
+            catalog.Assign(names[1], null);
+            Check(catalog.Names.Contains("Metals") && catalog.RouteFor("Warehouse", names[1]) == null,
+                "Rule did not follow reassignment or became impossible to remove");
+            catalog.SetRoute("Reserve", "Metals", false);
+            catalog.SetRoute("Warehouse", "Metals", false);
+            catalog = new ItemCategories(dir);
+            Check(!catalog.Names.Contains("Metals") && catalog.RouteFor("Warehouse", grip.pName) == "Mods" &&
+                homes[names[1]].Pinned, "Removing a rule affected a pin or another category");
+            Console.WriteLine("Category routing, pin precedence, locks, fallback and persistence passed.");
             Console.WriteLine("Category defaults, overrides, storage views, bulk pins and scoped transfers passed.");
         }
         CheckCategories();

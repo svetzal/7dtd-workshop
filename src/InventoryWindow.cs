@@ -22,7 +22,7 @@ namespace Workshop
         readonly List<StorageRow> homeItems = new List<StorageRow>();
         int InventoryCount => navigation.Inventory == InventoryPage.Find ? matches.Count :
             navigation.Inventory == InventoryPage.Loadouts ? LoadoutCount :
-            navigation.Inventory == InventoryPage.Homes ? homeItems.Count : transfer?.Lines.Count ?? 0;
+            navigation.Inventory == InventoryPage.Homes ? (storageView == StorageView.Rules ? ruleNames.Length : homeItems.Count) : transfer?.Lines.Count ?? 0;
 
         public bool CanLoadStorage(EntityPlayerLocal player) =>
             navigation.Inventory != InventoryPage.Find && InventorySurvey.InReach(player.position, Bases.Selected, inventoryOptions.Remote);
@@ -90,6 +90,7 @@ namespace Workshop
             inventory = null;
             transfer = null;
             homeItems.Clear();
+            ruleNames = Array.Empty<string>();
             filter = null;
             inventorySite = Bases.Selected;
             var world = GameManager.Instance.World;
@@ -110,7 +111,7 @@ namespace Workshop
                 loadingStorage = true;
                 return;
             }
-            inventory = new InventorySurvey(world, player, inventorySite, inventoryOptions);
+            inventory = new InventorySurvey(world, player, inventorySite, inventoryOptions, categories);
             filter = new CategoryFilter(categories, selection);
             if (navigation.Inventory == InventoryPage.Loadouts)
             {
@@ -123,9 +124,14 @@ namespace Workshop
                 boxChoices = BoxChoice.Sorted(inventory.Containers);
                 boxIndex = BoxChoice.Restore(boxChoices, PlayerPrefs.GetString(BoxPreference, ""));
                 var box = inventory.Boxes[boxChoices[boxIndex].Index];
-                if (!box.Overflow)
-                    homeItems.AddRange(StorageRow.For(box, inventory.Boxes, inventory.Bag, storageView)
-                        .Where(row => filter.Include(row.Name)).OrderBy(row => categories.For(row.Name)).ThenBy(row => ItemLabel(row.Name)));
+                if (box.Overflow) return;
+                if (storageView == StorageView.Rules)
+                {
+                    ruleNames = categories.Names.ToArray();
+                    return;
+                }
+                homeItems.AddRange(StorageRow.For(box, inventory.Boxes, inventory.Bag, storageView)
+                    .Where(row => filter.Include(row.Name)).OrderBy(row => categories.For(row.Name)).ThenBy(row => ItemLabel(row.Name)));
                 return;
             }
             if (!ReferenceEquals(cargoVehicle, null) &&
@@ -320,8 +326,9 @@ namespace Workshop
                     PlayerPrefs.SetString(BoxPreference, boxChoices[i].Key);
                     ResetInventory();
                 }))) return;
-            if (box.Overflow) { Text(new Rect(14, 156, 907, 34), "Overflow storage does not learn or accept pins.", 17, Secondary); return; }
+            if (box.Overflow) { Text(new Rect(14, 156, 907, 34), "Overflow storage skips stash rules, pins and learned locations.", 17, Secondary); return; }
             if (DrawStorageControls(box, storageKey)) return;
+            if (storageView == StorageView.Rules) { DrawRules(box, storageKey, offset, rows); return; }
             for (int i = offset; i < Math.Min(homeItems.Count, offset + rows); i++)
             {
                 int y = 179 + (i - offset) * 55;

@@ -11,12 +11,20 @@ namespace Workshop
         static readonly string[] defaults = { "Ammunition", "Weapons", "Tools", "Mods", "Armour",
             "Food", "Drinks", "Medical", "Resources", "Building", "Books", "Other" };
 
-        readonly string path;
+        readonly string path, routesPath;
+        HashSet<(string Box, string Category)> routes = new HashSet<(string, string)>();
         Dictionary<string, string> assignments = new Dictionary<string, string>();
-        public IEnumerable<string> Names => defaults.Concat(assignments.Values).Distinct().OrderBy(s => s);
+        public IEnumerable<string> Names => defaults.Concat(assignments.Values).Concat(routes.Select(r => r.Category)).Distinct().OrderBy(s => s);
 
         public ItemCategories(string directory)
         {
+            routesPath = Path.Combine(directory, "WorkshopStashRules.txt");
+            if (File.Exists(routesPath))
+                foreach (string line in File.ReadLines(routesPath))
+                {
+                    var rule = line.Split('\t');
+                    if (rule.Length == 2 && rule[0].Length > 0 && Valid(rule[1])) routes.Add((rule[0], rule[1]));
+                }
             path = Path.Combine(directory, "WorkshopCategories.txt");
             if (!File.Exists(path)) return;
             foreach (string line in File.ReadLines(path))
@@ -24,6 +32,26 @@ namespace Workshop
                 var fields = line.Split('\t');
                 if (fields.Length == 2 && Valid(fields[1])) assignments[fields[0]] = fields[1];
             }
+        }
+
+        public bool RoutesTo(string box, string category) => routes.Contains((box, category));
+
+        public string RouteFor(string box, string item)
+        {
+            if (routes.Count == 0) return null;
+            string category = For(item);
+            return RoutesTo(box, category) ? category : null;
+        }
+
+        public void SetRoute(string box, string category, bool enabled)
+        {
+            if (string.IsNullOrEmpty(box) || box.Any(char.IsControl) || !Names.Contains(category))
+                throw new InvalidOperationException("Choose a box and a current category.");
+            var updated = new HashSet<(string Box, string Category)>(routes);
+            if (enabled) updated.Add((box, category));
+            else updated.Remove((box, category));
+            Save(routesPath, updated.Select(r => r.Box + "\t" + r.Category));
+            routes = updated;
         }
 
         public static string Default(ItemClass item)
@@ -66,11 +94,16 @@ namespace Workshop
                 if (!Valid(category)) throw new InvalidOperationException("Choose a category name with 1 to 24 characters.");
                 updated[item] = Names.FirstOrDefault(n => string.Equals(n, category, StringComparison.OrdinalIgnoreCase)) ?? category;
             }
+            Save(path, updated.Select(p => p.Key + "\t" + p.Value));
+            assignments = updated;
+        }
+
+        static void Save(string path, IEnumerable<string> lines)
+        {
             string temp = path + ".tmp";
-            File.WriteAllLines(temp, updated.Select(p => p.Key + "\t" + p.Value));
+            File.WriteAllLines(temp, lines);
             if (File.Exists(path)) File.Replace(temp, path, null);
             else File.Move(temp, path);
-            assignments = updated;
         }
     }
 

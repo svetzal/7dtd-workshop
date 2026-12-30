@@ -7,6 +7,10 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Choose preferred boxes for built-in or custom categories under Inventory >
+  Storage > Stash rules. Stash tries individual pins first, then category
+  boxes, and shows the category in the preview and receipt.
+
 - Search accessible storage under Inventory > Find by item, box, base or
   category. See box coordinates, locked quantities and totals without
   counting boxes twice where bases overlap.

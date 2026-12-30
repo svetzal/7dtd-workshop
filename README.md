@@ -156,7 +156,8 @@ or grant repair experience.
 ### Stash modes
 
 **Expand** is the default. A pinned box gets first choice, including its empty
-slots. After pins, Workshop tops up matching stacks across containers before
+slots. Category boxes come next. Within each priority, Workshop fills
+matching stacks before opening new ones. It then tries other matching stacks before
 opening new stacks in boxes that hold the item. It prefers the box with the most
 of that item. Remembered boxes come next. For example, if 200 iron fits in an
 existing stack and you stash 2,000, Workshop can start a new stack with 1,800.
@@ -181,10 +182,28 @@ checks the entire loadout.
 Click the category below an item name to change it. Choose a category or
 type a new name in Search and click **Create category**. For example, you
 can split Resources into Metals and Fuel. Choose **Default** to restore
-Workshop's classification. A custom category disappears when you move its
-last item type elsewhere. Workshop saves these assignments in
-`WorkshopCategories.txt` in the world's save folder. Changing a category
-leaves pins, storage destinations and Keep quantities unchanged.
+Workshop's classification. A custom category stays available while any
+item or stash rule uses it. Workshop saves assignments in
+`WorkshopCategories.txt` in the world's save folder.
+
+### Stash rules
+
+In **Inventory > Storage**, select a box and open **Stash rules**. Click
+**Route here** beside a category. For example, route Ammunition to Ammo
+and pin shotgun shells to a separate box. Stash tries the shotgun shell
+pin first. Other ammunition goes straight to Ammo, even on the first
+deposit in Expand mode.
+
+One box can take several categories. Several boxes can share a category.
+The preview and receipt show which category directed each deposit.
+**Remove rule here** removes only that box's preference. Existing stacks
+and remembered locations still qualify under normal Stash rules.
+
+Rules apply to future deposits, including vehicle Stash and loadout
+exchanges. Changing an item's category changes its preferred destination
+on the next Stash. Rules leave Restock, Keep quantities, locked slots and
+protected equipment alone. Overflow boxes skip category rules. Rules use
+the same box identity as pins and live in the world's `WorkshopStashRules.txt`.
 
 ### Storage memory
 
@@ -202,6 +221,7 @@ Choose a view for the selected box.
 - **Backpack** shows eligible items you carry, including ones pinned elsewhere.
 - **Pinned** shows this box's pins, even when the box is empty.
 - **Remembered** shows empty, unpinned associations until they expire.
+- **Stash rules** lists all categories, including ones absent from the box.
 
 Click **Pin here** to link an item type to the selected box. Stash and Restock try
 that box first. A pin does not reserve a backpack slot. Items move only

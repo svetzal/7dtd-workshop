@@ -21,7 +21,7 @@ namespace Workshop
         }
     }
 
-    internal enum StorageView { Contents, Backpack, Pinned, Remembered }
+    internal enum StorageView { Contents, Backpack, Pinned, Remembered, Rules }
 
     internal sealed class StorageRow
     {
@@ -64,7 +64,8 @@ namespace Workshop
                 StorageView.Contents => StoredNames(selected.Grid),
                 StorageView.Backpack => StoredNames(bag.Grid),
                 StorageView.Pinned => selected.Homes.Where(p => p.Value.Pinned).Select(p => p.Key),
-                _ => selected.Homes.Where(p => !p.Value.Pinned && p.Value.EmptySince.HasValue).Select(p => p.Key)
+                StorageView.Remembered => selected.Homes.Where(p => !p.Value.Pinned && p.Value.EmptySince.HasValue).Select(p => p.Key),
+                _ => Array.Empty<string>()
             };
             foreach (string name in names.Distinct())
             {
@@ -106,7 +107,7 @@ namespace Workshop
             }
         }
 
-        public InventorySurvey(World world, EntityPlayerLocal player, WorkshopBase site, InventoryOptions options)
+        public InventorySurvey(World world, EntityPlayerLocal player, WorkshopBase site, InventoryOptions options, ItemCategories categories)
         {
             if (!InReach(player.position, site, options.Remote))
                 throw new InvalidOperationException("Outside this base. Select Nearby or enable remote transfers.");
@@ -124,7 +125,8 @@ namespace Workshop
                     GameUtils.WorldTimeToTotalMinutes(world.GetWorldTime()), (ulong)options.Days * 1440);
                 if (overflow) memory.ForgetLearned(key);
                 Containers.Add(new BoxChoice(Boxes.Count, key, sign, coordinates));
-                Boxes.Add(new StorageGrid(grid, label, box.SetModified, overflow ? null : Observe(), overflow));
+                Boxes.Add(new StorageGrid(grid, label, box.SetModified, overflow ? null : Observe(), overflow,
+                    name => categories.RouteFor(key, name)));
                 memory.Track(box, grid, key, overflow ? null : (Action)(() =>
                 {
                     if (!box.LocalPlayerIsOwner || box.IsRemoving || !Bases.IsCurrent(memory)) return;

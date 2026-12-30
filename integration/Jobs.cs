@@ -526,6 +526,9 @@ class Jobs : ICraftSubmission
         var delta = new UnityEngine.Vector3(20, 0, 0);
         Check(Settings.CanDeliver(away + delta, away, mine) && !Settings.CanDeliver(home + delta, home, firstBase),
             "Pickup ignored the assigned base radius");
+        Check(!InventorySurvey.InReach(away, firstBase, false) && InventorySurvey.InReach(away, firstBase, true) &&
+            InventorySurvey.InReach(home, firstBase, false) && InventorySurvey.InReach(away, Bases.Nearby, false),
+            "Inventory ignored the remote transfer switch or applied it to Nearby");
         Bases.SetReserve(3);
         void Manage(bool solo, bool planning, bool busy) =>
             Bases.Manage(world, solo, planning, false, site => busy && site == firstBase);
@@ -587,10 +590,17 @@ class Jobs : ICraftSubmission
         Watch(123, 134);
         Check(stove.isBurning, "Changed an unmanaged station");
         stove.isModuleUsed[(int)TileEntityWorkstation.Module.Fuel] = true;
+        string sharedBox = "-18,64,31/box";
+        string mineBox = "900,61,244/box";
+        Bases.Storage.Pin(sharedBox, "iron");
+        Bases.Storage.Pin(mineBox, "lead");
+        Bases.Storage.Save();
         Bases.Add("Quiet override", home, 5, false);
         Watch(135, 147);
         Check(stove.isBurning, "Overlapping base ignored the disabled setting");
         Bases.Remove(false);
+        Check(Bases.Storage.Observe(sharedBox, Array.Empty<string>(), 0, 10).ContainsKey("iron"),
+            "Removing one base forgot another base's shared storage");
         Watch(148, 158);
         Check(!stove.isBurning, "Removing the overlap did not restore shutdown");
         stove.isBurning = true;
@@ -642,6 +652,9 @@ class Jobs : ICraftSubmission
         catch (ArgumentException) { }
         XUiC_WorkshopPlan.Edit(true, true, null, 0, 0);
         Bases.Remove(false);
+        Check(!Bases.Storage.Observe(sharedBox, Array.Empty<string>(), 0, 10).ContainsKey("iron") &&
+            Bases.Storage.Observe(mineBox, Array.Empty<string>(), 0, 10).ContainsKey("lead"),
+            "Removing a base retained its exclusive pins or cleared a different base");
         Bases.Select(Bases.Locations.Last());
         Bases.Remove(false);
         Bases.Close();

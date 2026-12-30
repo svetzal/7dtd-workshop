@@ -11,6 +11,9 @@ namespace Workshop
     {
         static World session;
         static string path;
+        static StorageMemory storage;
+        public static StorageMemory Storage => storage ??= new StorageMemory(Path.GetDirectoryName(path));
+        public static bool IsCurrent(StorageMemory memory) => storage == memory;
         static readonly List<WorkshopBase> locations = new List<WorkshopBase>();
         public static IReadOnlyList<WorkshopBase> Locations => locations;
         public static WorkshopBase Nearby { get; private set; }
@@ -163,6 +166,7 @@ namespace Workshop
             catch { locations.Insert(index, site); throw; }
             site.Release();
             Selected = Nearby;
+            Storage.RemoveBase(site);
         }
 
         internal static void Manage(World world, bool solo, bool planning, bool forges, Func<WorkshopBase, bool> busy)
@@ -190,6 +194,7 @@ namespace Workshop
         {
             Suspend();
             locations.Clear();
+            storage = null;
             session = null;
             Selected = Nearby = null;
         }

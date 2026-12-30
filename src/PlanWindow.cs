@@ -111,19 +111,21 @@ namespace Workshop
             {
                 GUI.color = Color.white;
                 Fill(new Rect(0, 0, 940, 614), Ink);
-                Text(new Rect(12, 1, 135, 40), "WORKSHOP", 18, Color.white, TextAnchor.MiddleLeft, true);
-                if (Button(new Rect(148, 4, 88, 34), "CRAFT", tab == 0)) RequestedTab = 0;
-                if (Button(new Rect(239, 4, 94, 34), "FORGES", tab == 1)) RequestedTab = 1;
-                if (Button(new Rect(336, 4, 112, 34), "PROGRESS", tab == 2)) RequestedTab = 2;
-                if (Button(new Rect(451, 4, 89, 34), "BASES", tab == 4)) RequestedTab = 4;
-                if (Button(new Rect(543, 4, 109, 34), "SETTINGS", tab == 3)) RequestedTab = 3;
+                Text(new Rect(7, 1, 117, 40), "WORKSHOP", 16, Color.white, TextAnchor.MiddleLeft, true);
+                if (Button(new Rect(123, 4, 78, 34), "CRAFT", tab == 0)) RequestedTab = 0;
+                if (Button(new Rect(204, 4, 88, 34), "FORGES", tab == 1)) RequestedTab = 1;
+                if (Button(new Rect(295, 4, 109, 34), "PROGRESS", tab == 2)) RequestedTab = 2;
+                if (Button(new Rect(407, 4, 103, 34), "SETTINGS", tab == 3)) RequestedTab = 3;
+                if (Button(new Rect(513, 4, 75, 34), "BASES", tab == 4)) RequestedTab = 4;
+                if (Button(new Rect(591, 4, 121, 34), "INVENTORY", tab == InventoryKeys.Tab)) RequestedTab = InventoryKeys.Tab;
                 var header = Header(status);
                 bool stacked = header.Context.Length > 0;
                 if (stacked)
-                    Text(new Rect(656, 1, 277, 19), header.Context, 12, Gold, TextAnchor.MiddleRight);
-                Text(new Rect(656, stacked ? 20 : 1, 277, stacked ? 21 : 40), header.Indicator,
-                    header.Indicator.Length > 31 ? 12 : 14, Gold, TextAnchor.MiddleRight);
+                    Text(new Rect(715, 1, 219, 19), header.Context, 12, Gold, TextAnchor.MiddleRight);
+                Text(new Rect(715, stacked ? 20 : 1, 219, stacked ? 21 : 40), header.Indicator,
+                    header.Indicator.Length > 31 ? 11 : 14, Gold, TextAnchor.MiddleRight);
                 Fill(new Rect(2, 44, 936, 48), Slate);
+                if (tab != InventoryKeys.Tab) inventoryNeedsScan = true;
                 if (tab == 3)
                 {
                     Typing = false;
@@ -133,12 +135,13 @@ namespace Workshop
                     Text(new Rect(800, 574, 124, 32), "Esc close", 16, Gold, TextAnchor.MiddleRight);
                     return;
                 }
-                Text(new Rect(17, 44, 350, 48), tab == 0 ? $"Craft plan   /   {jobs.Count}" : tab == 1 ? "Forge plan" : tab == 4 ? "Bases" : "Craft progress",
+                if (tab != InventoryKeys.Tab) Text(new Rect(17, 44, 350, 48), tab == 0 ? $"Craft plan   /   {jobs.Count}" : tab == 1 ? "Forge plan" : tab == 4 ? "Bases" : "Craft progress",
                     23, Color.white, TextAnchor.MiddleLeft, true);
                 if (tab != 0) Typing = false;
                 if (tab == 0) DrawJobs(offset, rows);
                 else if (tab == 1) DrawForges(offset, rows);
                 else if (tab == 4) DrawBases(offset, rows);
+                else if (tab == InventoryKeys.Tab) DrawInventory(offset, rows);
                 else DrawProgress(offset, rows);
                 int count = LineCount(tab);
                 int last = Math.Max(1, (count + rows - 1) / rows);
@@ -148,6 +151,7 @@ namespace Workshop
                 int skipped = tab == 1 ? forgeSkipped : tab == 0 ? scanSkipped : 0;
                 bool failed = refreshFailed;
                 string hint = tab == 0 ? sourceChoices[(int)Settings.Sources] + "    /    Locked slots protected" :
+                    tab == InventoryKeys.Tab ? "Stash   " + InventoryKeys.Label(false) + "      Restock   " + InventoryKeys.Label(true) :
                     tab == 4 ? "Select a location to manage its forges" :
                     tab == 2 ? "Live station queues    /    " + deliveryChoices[(int)Settings.Pickup] :
                     "Alt+Up reserve     Alt+\\ Auto";

@@ -26,7 +26,7 @@ namespace Workshop
             }
         }
 
-        static IEnumerable<TileEntity> InOrder(World world, EntityPlayerLocal player, WorkshopBase site) =>
+        internal static IEnumerable<TileEntity> InOrder(World world, EntityPlayerLocal player, WorkshopBase site) =>
             Nearby(world, site.Origin(player.position), site.Radius).OrderBy(t => t.ToWorldPos().x)
                 .ThenBy(t => t.ToWorldPos().z).ThenBy(t => t.ToWorldPos().y);
 

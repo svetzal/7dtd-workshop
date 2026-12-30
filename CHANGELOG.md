@@ -7,6 +7,11 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Preview and apply Stash and Restock from Inventory. Choose your backpack or
+  a nearby owned vehicle. Configure shortcuts, overflow storage and optional
+  remote transfers in Inventory options.
+- Expand matching stacks into free slots. Pin preferred boxes and remember
+  empty locations for a configurable number of game days.
 - Turn off idle fuel-burning stations after 10 seconds, even with forge Auto
   off. This defaults to ON for each saved base. Change it in Bases.
 - Save multiple named bases with separate radii and forge reserves. Workshop

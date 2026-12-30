@@ -77,7 +77,8 @@ namespace Workshop
             int? selection = selectedButton;
             selectedButton = null;
             bool alt = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
-            bool toggle = (alt && Input.GetKeyDown(KeyCode.J)) || (open && Input.GetKeyDown(KeyCode.Escape));
+            bool shortcut = alt && !open && (InventoryKeys.Pressed(false) || InventoryKeys.Pressed(true));
+            bool toggle = shortcut || (alt && Input.GetKeyDown(KeyCode.J)) || (open && Input.GetKeyDown(KeyCode.Escape));
             var activity = view.Current as IWorkshopActivity;
             bool background = !stale && activity?.HasWork == true;
             if (!open && !toggle && !background && !Bases.Locations.Any(b => b.Active || b.Automatic)) return;
@@ -85,7 +86,8 @@ namespace Workshop
             var player = world?.GetPrimaryPlayer();
             bool solo = player != null && ConnectionManager.Instance.IsSinglePlayer;
             Bases.Manage(world, solo, open && tab == 0 && XUiC_WorkshopPlan.Jobs.Count > 0,
-                open && tab == 1, site => activity?.NeedsBase(site) == true);
+                open && (tab == 1 || (tab == InventoryKeys.Tab && solo &&
+                    view.Current is IInventoryView inventory && inventory.CanLoadStorage(player))), site => activity?.NeedsBase(site) == true);
             bool blocked = !solo || LocalPlayerUI.AnyCursorWindowOpen();
             bool planner = run != null && !blocked && open && tab == 1 && !toggle;
             if (planner && !selection.HasValue && alt && Input.GetKeyDown(KeyCode.UpArrow))
@@ -95,7 +97,14 @@ namespace Workshop
             bool dispatch = editor?.InvalidQuantity != true && request && open && !toggle && !blocked && !stale && captured != null &&
                 tab == 0 && view.Current is ICraftSubmission && Application.isFocused &&
                 !player.IsDead() && !GameManager.Instance.IsPaused();
-            bool refresh = dispatch || toggle || (open && alt && Input.GetKeyDown(KeyCode.DownArrow));
+            bool refreshKey = open && alt && Input.GetKeyDown(KeyCode.DownArrow);
+            if (refreshKey && !stale && tab == InventoryKeys.Tab && view.Current is IInventoryView organizer)
+            {
+                organizer.RefreshInventory();
+                refreshKey = false;
+                offset = 0;
+            }
+            bool refresh = dispatch || toggle || refreshKey;
             if (planner && !changeReserve && (click || (alt && Input.GetKeyDown(KeyCode.Backslash))))
                 run.Toggle(world, view.Current as IForgeAutomation, stale);
             foreach (var site in Bases.Locations)
@@ -145,6 +154,8 @@ namespace Workshop
                         Bases.StopAll();
                         Debug.Log($"[Workshop] Loaded diagnostics revision {view.Revision}.");
                     }
+                    if (shortcut && view.Current is IInventoryView storage)
+                        storage.PreviewInventory(InventoryKeys.Pressed(true));
                     stale = false;
                 }
                 catch (Exception failure)
@@ -153,7 +164,7 @@ namespace Workshop
                     Bases.StopAll();
                     stale = true;
                 }
-                if (toggle) tab = 0;
+                if (toggle) tab = shortcut && !stale && view.Current is IInventoryView ? InventoryKeys.Tab : 0;
                 offset = 0;
                 return;
             }
@@ -173,6 +184,7 @@ namespace Workshop
             if (editor?.Typing == true) step = 0;
             if (editor?.RequestedTab != null)
             {
+                offset = 0;
                 step = editor.RequestedTab.Value - tab;
                 editor.RequestedTab = null;
             }
@@ -184,7 +196,7 @@ namespace Workshop
             offset = WorkshopLayout.ClampPage(offset, Rows, view.Current.LineCount(tab));
             int page = editor?.PageStep ?? 0;
             if (editor != null) editor.PageStep = 0;
-            if ((page > 0 || Input.GetKeyDown(KeyCode.DownArrow)) && offset + Rows < view.Current.LineCount(tab)) offset += Rows;
+            if ((page > 0 || (!alt && Input.GetKeyDown(KeyCode.DownArrow))) && offset + Rows < view.Current.LineCount(tab)) offset += Rows;
             if (page < 0 || Input.GetKeyDown(KeyCode.UpArrow)) offset = Math.Max(0, offset - Rows);
         }
 

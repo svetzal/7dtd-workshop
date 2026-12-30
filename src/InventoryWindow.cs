@@ -1,0 +1,269 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace Workshop
+{
+    public sealed partial class Diagnostics
+    {
+        enum InventoryPage { Stash, Restock, Homes, Options }
+        static readonly string[] inventoryPages = { "Stash", "Restock", "Storage", "Options" };
+        static readonly string[] stashModes = { "Top up", "Expand", "Overflow" };
+        InventoryOptions inventoryOptions;
+        InventoryPage inventoryPage;
+        InventorySurvey inventory;
+        InventoryPlan transfer;
+        WorkshopBase inventorySite;
+        EntityVehicle cargoVehicle;
+        string storageKey, inventoryMessage, editOverflow;
+        bool inventoryNeedsScan = true, inventoryWarning, loadingStorage;
+        readonly List<string> homeItems = new List<string>();
+        int InventoryCount => inventoryPage == InventoryPage.Homes ? homeItems.Count : transfer?.Lines.Count ?? 0;
+
+        public bool CanLoadStorage(EntityPlayerLocal player) => inventoryPage != InventoryPage.Options &&
+            InventorySurvey.InReach(player.position, Bases.Selected, inventoryOptions.Remote);
+
+        public void PreviewInventory(bool restock)
+        {
+            inventoryPage = restock ? InventoryPage.Restock : InventoryPage.Stash;
+            inventoryNeedsScan = true;
+        }
+
+        public void RefreshInventory()
+        {
+            inventoryMessage = null;
+            inventoryNeedsScan = true;
+            inventoryWarning = false;
+        }
+
+        void ResetInventory()
+        {
+            RequestedTab = InventoryKeys.Tab;
+            RefreshInventory();
+            GUI.FocusControl(null);
+        }
+
+        static void CheckInventoryAccess(EntityPlayerLocal player)
+        {
+            if (player == null || player.IsDead() || !ConnectionManager.Instance.IsSinglePlayer ||
+                !Application.isFocused || GameManager.Instance.IsPaused() || LocalPlayerUI.AnyCursorWindowOpen())
+                throw new InvalidOperationException("Close other windows and return to solo play.");
+        }
+
+        void ScanInventory(bool apply)
+        {
+            inventoryNeedsScan = false;
+            loadingStorage = false;
+            var previous = transfer;
+            inventory = null;
+            transfer = null;
+            homeItems.Clear();
+            inventorySite = Bases.Selected;
+            if (inventoryPage == InventoryPage.Options) return;
+            var world = GameManager.Instance.World;
+            var player = world.GetPrimaryPlayer();
+            CheckInventoryAccess(player);
+            if (CanLoadStorage(player) && !inventorySite.Ready(world))
+            {
+                inventoryNeedsScan = true;
+                loadingStorage = true;
+                return;
+            }
+            inventory = new InventorySurvey(world, player, inventorySite, inventoryOptions);
+            if (inventoryPage == InventoryPage.Homes)
+            {
+                int index = Math.Max(0, inventory.Keys.IndexOf(storageKey));
+                if (inventory.Boxes.Count == 0) { storageKey = null; return; }
+                storageKey = inventory.Keys[index];
+                var box = inventory.Boxes[index];
+                homeItems.AddRange(box.Homes.Keys.Concat(inventory.Bag.Before.Where(StorageGrid.Plain)
+                    .Select(s => s.itemValue.ItemClass.GetItemName())).Distinct().OrderBy(ItemLabel));
+                return;
+            }
+            if (!ReferenceEquals(cargoVehicle, null) &&
+                !InventorySurvey.Vehicles(world, player, Radius).Any(v => ReferenceEquals(v, cargoVehicle)))
+                throw new InvalidOperationException("Vehicle unavailable. Choose another source or destination.");
+            transfer = inventory.Plan(cargoVehicle, inventoryPage == InventoryPage.Restock, inventoryOptions.Mode);
+            if (!apply) return;
+            if (previous == null || !previous.Matches(transfer))
+            {
+                inventoryMessage = "Inventory changed. Review the new preview before applying.";
+                inventoryWarning = true;
+                return;
+            }
+            int count = transfer.Total;
+            transfer.Apply();
+            transfer = null;
+            inventoryMessage = $"Moved {count:N0} items.";
+            inventoryWarning = false;
+            inventoryNeedsScan = true;
+            RequestedTab = InventoryKeys.Tab;
+        }
+
+        static string ItemLabel(string name) => ItemClass.GetItemClass(name, false)?.GetLocalizedItemName() ?? name;
+
+        void DrawInventory(int offset, int rows)
+        {
+            try
+            {
+                for (int i = 0; i < inventoryPages.Length; i++)
+                    if (Button(new Rect(9 + i * 139, 49, 134, 38), inventoryPages[i], (int)inventoryPage == i))
+                    {
+                        inventoryPage = (InventoryPage)i;
+                        ResetInventory();
+                    }
+                if (inventorySite != Bases.Selected && GUI.enabled) ResetInventory();
+                if (inventoryNeedsScan && GUI.enabled) ScanInventory(false);
+                if (inventoryPage == InventoryPage.Options) { DrawInventoryOptions(); return; }
+                if (Button(new Rect(775, 49, 155, 38), "Refresh")) ResetInventory();
+                if (Button(new Rect(8, 100, 305, 41), "Base   /   " + Bases.Selected.Name + "   >"))
+                {
+                    var sites = Bases.Locations;
+                    int index = sites.ToList().IndexOf(Bases.Selected);
+                    Bases.Select(sites[(index + 1) % sites.Count]);
+                    storageKey = null;
+                    Changed = true;
+                    ResetInventory();
+                    return;
+                }
+                if (inventoryPage == InventoryPage.Homes) DrawHomes(offset, rows);
+                else DrawTransfers(offset, rows);
+            }
+            catch (Exception error)
+            {
+                if (!(error is InvalidOperationException)) Debug.LogException(error);
+                transfer = null;
+                inventoryNeedsScan = false;
+                inventoryMessage = error is InvalidOperationException ? error.Message : "Inventory unavailable. Refresh or check the log.";
+                inventoryWarning = true;
+            }
+            if (loadingStorage) Text(new Rect(15, 515, 680, 49), "Loading base storage...", 16, Gold);
+            else if (!string.IsNullOrEmpty(inventoryMessage))
+            {
+                Fill(new Rect(5, 515, 701, 49), inventoryWarning ? Blocked : Slate);
+                Text(new Rect(15, 515, 680, 49), inventoryMessage, 16, Color.white, wrap: true);
+            }
+        }
+
+        void DrawTransfers(int offset, int rows)
+        {
+            bool restock = inventoryPage == InventoryPage.Restock;
+            var world = GameManager.Instance.World;
+            var player = world.GetPrimaryPlayer();
+            string cargo = ReferenceEquals(cargoVehicle, null) ? "Backpack" :
+                cargoVehicle == null ? "Unavailable" : $"{cargoVehicle.LocalizedEntityName} #{cargoVehicle.entityId}";
+            if (Button(new Rect(320, 100, 323, 41), (restock ? "To   " : "From   ") + cargo + "   >"))
+            {
+                var vehicles = InventorySurvey.Vehicles(world, player, Radius).ToList();
+                int next = vehicles.FindIndex(v => ReferenceEquals(v, cargoVehicle)) + 1;
+                cargoVehicle = next < vehicles.Count ? vehicles[next] : null;
+                ResetInventory();
+                if (vehicles.Count == 0) inventoryMessage = "No available owned vehicles nearby.";
+                return;
+            }
+            if (restock) Text(new Rect(655, 100, 275, 41), "Fill existing stacks", 16, Gold);
+            else if (Button(new Rect(650, 100, 280, 41), "Mode   /   " + stashModes[(int)inventoryOptions.Mode] + "   >"))
+            {
+                inventoryOptions.Mode = (StashMode)(((int)inventoryOptions.Mode + 1) % 3);
+                inventoryOptions.Save();
+                ResetInventory();
+                return;
+            }
+            Text(new Rect(16, 145, 282, 32), "ITEM", 15, Gold, bold: true);
+            Text(new Rect(300, 145, 180, 32), "HELD       MOVING", 15, Gold, bold: true);
+            Text(new Rect(492, 145, 425, 32), restock ? "FROM STORAGE" : "TO STORAGE", 15, Gold, bold: true);
+            if (transfer == null) return;
+            for (int i = offset; i < Math.Min(transfer.Lines.Count, offset + rows); i++)
+            {
+                var line = transfer.Lines[i];
+                int y = 179 + (i - offset) * 55;
+                Fill(new Rect(5, y, 929, 52), i % 2 == 0 ? Slate : Ink);
+                var item = line.Stack.itemValue.ItemClass;
+                Icon(new Rect(10, y + 2, 48, 48), item.GetIconName());
+                Text(new Rect(65, y, 222, 52), item.GetLocalizedItemName(), 16, wrap: true);
+                Text(new Rect(285, y, 74, 52), $"{line.Stack.count:N0}", 16, Gold, TextAnchor.MiddleRight);
+                Text(new Rect(368, y, 88, 52), $"{line.Moved:N0}", 17, line.Moved > 0 ? Complete : Gold, TextAnchor.MiddleRight, true);
+                Text(new Rect(490, y, 380, 52), line.Routes.Count == 0 ? line.Note :
+                    line.Routes[0] + (line.Note == null ? "" : "   /   " + line.Note), 15, line.Note == null ? Color.white : Warn, wrap: true);
+                if (line.Routes.Count > 1 && Button(new Rect(874, y + 5, 54, 42), $"{line.Routes.Count} >"))
+                {
+                    line.Routes.Add(line.Routes[0]);
+                    line.Routes.RemoveAt(0);
+                }
+            }
+            if (transfer.Lines.Count == 0) Text(new Rect(18, 198, 888, 45), cargo + " is empty.", 18, Gold);
+            if (inventoryMessage == null)
+                Text(new Rect(14, 515, 685, 49), $"{inventory.Boxes.Count} containers    /    {transfer.Total:N0} items to move", 17, Gold);
+            if (transfer.Total > 0 && Button(new Rect(711, 515, 220, 49), restock ? "Apply restock" : "Apply stash"))
+                ScanInventory(true);
+        }
+
+        void DrawHomes(int offset, int rows)
+        {
+            if (inventory == null) return;
+            if (inventory.Boxes.Count == 0) { Text(new Rect(330, 100, 575, 41), "No accessible storage here."); return; }
+            int index = inventory.Keys.IndexOf(storageKey);
+            var box = inventory.Boxes[index];
+            if (Button(new Rect(320, 100, 610, 41), $"{index + 1}/{inventory.Boxes.Count}    {box.Label}   >"))
+            {
+                storageKey = inventory.Keys[(index + 1) % inventory.Keys.Count];
+                ResetInventory();
+                return;
+            }
+            if (box.Overflow) { Text(new Rect(14, 156, 907, 34), "Overflow storage does not learn or accept pins.", 17, Gold); return; }
+            Text(new Rect(14, 144, 907, 32), "Pin items from this box or your backpack. Forget removes the pin and empty history.", 15, Gold);
+            for (int i = offset; i < Math.Min(homeItems.Count, offset + rows); i++)
+            {
+                int y = 179 + (i - offset) * 55;
+                string name = homeItems[i];
+                box.Homes.TryGetValue(name, out var home);
+                Fill(new Rect(5, y, 929, 52), i % 2 == 0 ? Slate : Ink);
+                Icon(new Rect(12, y + 2, 48, 48), ItemClass.GetItemClass(name, false)?.GetIconName());
+                Text(new Rect(67, y, 322, 52), ItemLabel(name), 17, wrap: true);
+                Text(new Rect(402, y, 220, 52), home == null ? "Backpack" : home.Pinned ? "Pinned" :
+                    home.EmptySince.HasValue ? "Remembered" : "In storage", 16, Gold);
+                bool pin = home?.Pinned != true && Button(new Rect(661, y + 5, 123, 42), "Pin");
+                if (pin || ((home?.Pinned == true || home?.EmptySince != null) && Button(new Rect(791, y + 5, 135, 42), "Forget")))
+                {
+                    CheckInventoryAccess(GameManager.Instance.World.GetPrimaryPlayer());
+                    if (pin) inventory.Memory.Pin(storageKey, name);
+                    else inventory.Memory.Forget(storageKey, name);
+                    inventory.Memory.Save();
+                    ResetInventory();
+                    return;
+                }
+            }
+        }
+
+        void DrawInventoryOptions()
+        {
+            Fill(new Rect(5, 98, 929, 466), Slate);
+            Text(new Rect(22, 112, 292, 44), "Stash mode", 19, Gold, bold: true);
+            var mode = (StashMode)Choice(112, stashModes, (int)inventoryOptions.Mode);
+            if (mode != inventoryOptions.Mode) { inventoryOptions.Mode = mode; inventoryOptions.Save(); }
+            Text(new Rect(22, 160, 886, 40), "Expand opens extra stacks in matching boxes. Overflow also uses the named box as a last resort.", 16);
+            Text(new Rect(22, 210, 271, 44), "Overflow box name", 18, Gold);
+            GUI.SetNextControlName("OverflowName");
+            baseField ??= new GUIStyle(GUI.skin.textField) { fontSize = 20, alignment = TextAnchor.MiddleLeft };
+            editOverflow = GUI.TextField(new Rect(302, 210, 444, 44), editOverflow ?? inventoryOptions.Overflow, 40, baseField);
+            Typing = GUI.GetNameOfFocusedControl() == "OverflowName";
+            if (Button(new Rect(753, 210, 162, 44), "Save name")) { inventoryOptions.Overflow = editOverflow.Trim(); inventoryOptions.Save(); GUI.FocusControl(null); }
+            Text(new Rect(22, 275, 275, 44), "Forget empty homes after", 18, Gold);
+            if (Button(new Rect(302, 275, 64, 44), "-")) { inventoryOptions.Days = Math.Max(1, inventoryOptions.Days - 1); inventoryOptions.Save(); }
+            Text(new Rect(370, 275, 182, 44), inventoryOptions.Days + " game days", 17, Color.white, TextAnchor.MiddleCenter);
+            if (Button(new Rect(556, 275, 64, 44), "+")) { inventoryOptions.Days = Math.Min(99, inventoryOptions.Days + 1); inventoryOptions.Save(); }
+            Text(new Rect(22, 337, 272, 44), "Remote transfers", 18, Gold);
+            if (Button(new Rect(302, 337, 162, 44), inventoryOptions.Remote ? "ON" : "OFF", inventoryOptions.Remote))
+            {
+                inventoryOptions.Remote = !inventoryOptions.Remote;
+                inventoryOptions.Save();
+            }
+            Text(new Rect(478, 337, 438, 44), "Allow access to saved bases while away.", 16);
+            Text(new Rect(22, 399, 275, 44), "Preview shortcuts", 18, Gold);
+            if (Button(new Rect(302, 399, 298, 44), "Stash    " + InventoryKeys.Label(false))) InventoryKeys.Cycle(false);
+            if (Button(new Rect(607, 399, 308, 44), "Restock    " + InventoryKeys.Label(true))) InventoryKeys.Cycle(true);
+            Text(new Rect(22, 463, 882, 82), "Click a shortcut to cycle keys or turn it off. Restock fills locked backpack stacks. Stash leaves all locked slots alone. The toolbelt stays untouched.", 16, wrap: true);
+        }
+    }
+}

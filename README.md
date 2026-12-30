@@ -10,16 +10,72 @@ Close other windows and press **Option+J** (Alt+J). The game keeps running.
 
 | Keys | Action |
 | --- | --- |
-| Left / Right | Cycle through Craft, Forges, Progress, Bases and Settings, or click a tab |
+| Left / Right | Cycle through Craft, Forges, Progress, Settings, Bases and Inventory, or click a tab |
 | Up / Down | Move one page within the current view |
 | Option+Up | On the forge plan, rescan and cycle through reserve percentages |
 | Option+Backslash | On the forge plan, start or stop automatic loading, fuelling and ignition |
-| Option+Down | Take a fresh snapshot |
+| Option+K / Option+L | Open the Stash or Restock preview when Workshop is closed |
+| Option+Down | Refresh the current inventory preview or reload Workshop on other tabs |
 | Esc or Option+J | Close Workshop |
 
 By default the scan uses a 15 m sphere around the player and checks block centres in loaded chunks.
-It reads player-placed storage owned by the local player. It skips busy boxes, world loot,
-vehicle cargo and drones. Opening Workshop always starts on Craft plan.
+It reads player-placed storage owned by the local player. It skips busy boxes, world loot
+and drones. Only Inventory can use explicitly selected vehicle cargo.
+
+## Inventory
+
+Open **Inventory** and choose **Stash** to put items away or **Restock** to fill
+stacks you already carry. Both actions show a preview. Click **Apply stash** or
+**Apply restock** to move items. If a transfer changes during the preview,
+Workshop shows a new preview for you to review. It leaves items that do not fit
+at their source.
+
+- Click **Base** to cycle through saved bases and Nearby. The selection also
+  controls Forges. Enter the base radius first, or turn on **Remote transfers**
+  under **Inventory > Options**. Remote inventory access defaults to off and
+  is separate from crafted item delivery.
+- Click **From Backpack** or **To Backpack** to cycle through nearby vehicles
+  you own. A vehicle must be unoccupied and available. The vehicle replaces
+  the backpack for that transfer. Remote access never extends the vehicle radius.
+- The toolbelt, quest items, equipment with quality, modified items, items
+  with custom metadata and non-stackable items stay put. Stash leaves all locked
+  slots alone. Restock can add to a locked backpack stack. It leaves locked
+  container and vehicle slots alone.
+- Under **Inventory > Options**, click each shortcut to cycle keys or turn it off.
+  On macOS, Alt means Option.
+
+### Stash modes
+
+**Expand** is the default. A pinned box gets first choice, including its empty
+slots. After pins, Workshop tops up matching stacks across containers before
+opening new stacks in boxes that hold the item. It prefers the box with the most
+of that item. Remembered boxes come next. For example, if 200 iron fits in an
+existing stack and you stash 2,000, Workshop can start a new stack with 1,800.
+
+**Top up** only fills partial stacks. **Overflow** uses Expand first, then
+sends leftovers to containers labelled `[Overflow]`. To change that label, edit
+**Overflow box name** in Options and click **Save name**. Matching ignores case
+and surrounding spaces. An overflow box is reserved for Overflow deposits and
+does not learn new homes. Restock can draw from it.
+
+### Storage memory
+
+Open **Inventory > Storage**. Click the container name to cycle boxes. Click
+**Pin** beside an item in the box or your backpack to give that box priority.
+Click **Forget** to remove a pin or an empty association. If stock remains,
+the box still qualifies as a matching destination.
+
+Workshop learns the contents of accessible boxes when Inventory scans them.
+The countdown starts when Workshop observes the last stack disappear, including
+a manual withdrawal. Putting the item back resets the countdown. Empty homes
+expire after seven game days by default. Change the threshold in Options.
+Pins never expire.
+
+Workshop saves associations by block type and position in the world's
+`WorkshopStorage.txt`. Renaming a box keeps its history. Destroying a watched
+box clears its history. A replacement of the same type at the same coordinates
+can inherit history if Workshop missed the destruction. Removing a base clears
+its exclusive associations and keeps those shared with other saved bases.
 
 ## Settings
 
@@ -328,7 +384,7 @@ transfers and rollback. The checks do not launch Unity or open a save.
 ## In-game checks
 
 1. Open Workshop and verify that Craft plan has both the base and submission controls.
-2. Press Right four times. Check Forges, Progress, Settings and the return to Craft.
+2. Press Right six times. Check Forges, Progress, Settings, Bases, Inventory and the return to Craft.
 3. Add crushed sand with the recipe hammer. Check the proposed split across nearby cement mixers.
    Submit the plan and compare Progress with the mixer queues. Close Workshop,
    reopen it and check that the counts advance. Check the backpack after the last craft finishes.

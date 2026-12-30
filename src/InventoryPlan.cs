@@ -1,0 +1,196 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Workshop
+{
+    internal enum StashMode { TopUp, Expand, Overflow }
+
+    internal sealed class StorageGrid
+    {
+        public readonly ItemStackGrid Grid;
+        public readonly string Label;
+        public readonly Action Notify;
+        public readonly Dictionary<string, Home> Homes;
+        public readonly bool Overflow;
+        public readonly ItemStack[] Before, After;
+        public readonly bool[] Locked;
+
+        public StorageGrid(ItemStackGrid grid, string label, Action notify = null,
+            Dictionary<string, Home> homes = null, bool overflow = false)
+        {
+            Grid = grid;
+            Label = label;
+            Notify = notify;
+            Homes = homes ?? new Dictionary<string, Home>();
+            Overflow = overflow;
+            Before = grid.CloneItems();
+            After = ItemStack.Clone(Before);
+            Locked = Enumerable.Range(0, grid.Length).Select(grid.IsSlotLocked).ToArray();
+        }
+
+        public static bool Plain(ItemStack stack)
+        {
+            if (stack == null || stack.IsEmpty()) return false;
+            var value = stack.itemValue;
+            return !value.HasQuality && !value.HasMods() && !(value.Metadata?.Count > 0) &&
+                !value.ItemClass.IsQuestItem && value.ItemClass.MaxCount > 1;
+        }
+
+        public static bool Same(ItemStack a, ItemStack b) =>
+            a.IsEmpty() ? b.IsEmpty() : !b.IsEmpty() && a.count == b.count && a.itemValue.Equals(b.itemValue);
+
+        public void Prepare(List<(Action, Action)> writes)
+        {
+            if (Grid.Length != Before.Length) throw new InvalidOperationException("Storage size changed");
+            int start = writes.Count;
+            for (int i = 0; i < Before.Length; i++)
+            {
+                if (Before[i].count == After[i].count) continue;
+                if (!Same(Before[i], Grid[i]) || Locked[i] != Grid.IsSlotLocked(i))
+                    throw new InvalidOperationException("Inventory changed. Preview again.");
+                int slot = i;
+                writes.Add((() => Grid[slot] = After[slot], () => Grid[slot] = Before[slot]));
+            }
+            if (Notify != null && writes.Count > start) writes.Add((Notify, Notify));
+        }
+    }
+
+    internal sealed class InventoryLine
+    {
+        public ItemStack Stack;
+        public int Moved;
+        public string Note;
+        public readonly List<string> Routes = new List<string>();
+    }
+
+    internal sealed class InventoryPlan
+    {
+        public readonly List<InventoryLine> Lines = new List<InventoryLine>();
+        readonly StorageGrid[] grids;
+        public int Total => Lines.Sum(l => l.Moved);
+
+        public InventoryPlan(StorageGrid cargo, List<StorageGrid> boxes, bool restock, StashMode mode, bool backpack)
+        {
+            grids = new[] { cargo }.Concat(boxes).ToArray();
+            if (grids.Select(g => g.Grid).Distinct().Count() != grids.Length)
+                throw new InvalidOperationException("Cannot transfer between the same storage slots.");
+            for (int slot = 0; slot < cargo.Before.Length; slot++)
+            {
+                var stack = cargo.Before[slot];
+                if (stack.IsEmpty()) continue;
+                var line = new InventoryLine { Stack = stack };
+                Lines.Add(line);
+                if (cargo.Locked[slot] && !(restock && backpack)) line.Note = "Locked";
+                else if (!StorageGrid.Plain(stack)) line.Note = "Protected item";
+                else if (restock) Restock(cargo, slot, boxes, line);
+                else Stash(cargo, slot, boxes, mode, line);
+            }
+        }
+
+        static int Move(StorageGrid from, int source, StorageGrid to, int target)
+        {
+            var item = from.After[source];
+            var dest = to.After[target];
+            if (item.IsEmpty() || !item.CanMoveTo(to.Grid.StackLocation, target)) return 0;
+            int count = Math.Min(item.count, item.itemValue.ItemClass.MaxCount);
+            if (!dest.IsEmpty() && (!StorageGrid.Plain(dest) || !dest.itemValue.EqualsForMerging(item.itemValue) ||
+                !dest.CanStackPartlyWith(item, out count))) return 0;
+            if (count <= 0) return 0;
+            if (dest.IsEmpty())
+            {
+                to.After[target] = item.Clone();
+                to.After[target].count = count;
+            }
+            else dest.count += count;
+            item.count -= count;
+            if (item.count == 0) from.After[source] = ItemStack.Empty;
+            return count;
+        }
+
+        static void Restock(StorageGrid cargo, int slot, List<StorageGrid> boxes, InventoryLine line)
+        {
+            int need = line.Stack.itemValue.ItemClass.MaxCount - line.Stack.count;
+            if (need <= 0) { line.Note = "Full"; return; }
+            foreach (var box in boxes)
+            {
+                int moved = 0;
+                for (int i = 0; i < box.After.Length && line.Moved < need; i++)
+                {
+                    if (box.Locked[i] || !StorageGrid.Plain(box.After[i])) continue;
+                    int amount = Move(box, i, cargo, slot);
+                    moved += amount;
+                    line.Moved += amount;
+                }
+                if (moved > 0) line.Routes.Add($"{box.Label} +{moved:N0}");
+                if (line.Moved == need) return;
+            }
+            line.Note = $"Short {need - line.Moved:N0} in storage";
+        }
+
+        enum Destination { Pinned, Existing, Remembered, Overflow, Skip }
+
+        static void Stash(StorageGrid cargo, int slot, List<StorageGrid> boxes, StashMode mode, InventoryLine line)
+        {
+            string name = line.Stack.itemValue.ItemClass.GetItemName();
+            var targets = boxes.Select(box =>
+            {
+                box.Homes.TryGetValue(name, out var home);
+                long held = box.Before.Where(s => StorageGrid.Plain(s) &&
+                    s.itemValue.EqualsForMerging(line.Stack.itemValue)).Sum(s => (long)s.count);
+                var group = box.Overflow ? (mode == StashMode.Overflow ? Destination.Overflow : Destination.Skip) :
+                    home?.Pinned == true ? Destination.Pinned : held > 0 ? Destination.Existing :
+                    home != null && mode != StashMode.TopUp ? Destination.Remembered : Destination.Skip;
+                return (Box: box, Group: group, Held: held);
+            }).Where(t => t.Group != Destination.Skip).OrderBy(t => t.Group)
+                .ThenByDescending(t => t.Held).GroupBy(t => t.Group);
+
+            // Use the original box contents for ranking, but fill stacks opened earlier in this plan too.
+            bool matched = false;
+            foreach (var group in targets)
+            for (int pass = 0; pass < (mode == StashMode.TopUp ? 1 : 2); pass++)
+            foreach (var target in group)
+            {
+                var box = target.Box;
+                bool empty = pass == 1;
+                matched = true;
+                int moved = 0;
+                for (int i = 0; i < box.After.Length && line.Moved < line.Stack.count; i++)
+                {
+                    if (box.Locked[i] || box.After[i].IsEmpty() != empty) continue;
+                    int amount = Move(cargo, slot, box, i);
+                    moved += amount;
+                    line.Moved += amount;
+                }
+                if (moved > 0) line.Routes.Add($"{box.Label} +{moved:N0}");
+                if (line.Moved == line.Stack.count) return;
+            }
+            line.Note = matched ? $"No space for {line.Stack.count - line.Moved:N0}" : "No matching storage";
+        }
+
+        public bool Matches(InventoryPlan other)
+        {
+            if (grids.Length != other.grids.Length) return false;
+            for (int i = 0; i < grids.Length; i++)
+            {
+                var a = grids[i];
+                var b = other.grids[i];
+                if (a.Grid != b.Grid || a.Label != b.Label || a.Before.Length != b.Before.Length) return false;
+                for (int j = 0; j < a.Before.Length; j++)
+                {
+                    if (a.Before[j].count == a.After[j].count && b.Before[j].count == b.After[j].count) continue;
+                    if (!StorageGrid.Same(a.Before[j], b.Before[j]) || !StorageGrid.Same(a.After[j], b.After[j]) ||
+                        a.Locked[j] != b.Locked[j]) return false;
+                }
+            }
+            return true;
+        }
+
+        public void Apply()
+        {
+            var writes = new List<(Action, Action)>();
+            foreach (var grid in grids) grid.Prepare(writes);
+            Transfers.Commit(writes);
+        }
+    }
+}

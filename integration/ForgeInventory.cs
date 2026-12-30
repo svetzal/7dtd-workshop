@@ -110,6 +110,134 @@ class ForgeInventory
         foreach (int percent in new[] { 0, 25, 50, 75, 100 })
             Check(Scan(percent, second)[names[1]].Sum(s => s.Available) == 6012 - percent * 60,
                 "Only one reserve per material per box");
+        ItemStackGrid Slots(params int[] amounts)
+        {
+            var slots = new ItemStackGrid { items = amounts.Select(n => n == 0 ? ItemStack.Empty : Stack(1, n)).ToArray() };
+            slots.SetSlotLocks(new PackedBoolArray(amounts.Length));
+            return slots;
+        }
+        var pack = Slots(2000, 50);
+        pack.SetLocked(1, true);
+        var metal = Slots(5800, 0);
+        InventoryPlan Plan(bool restock = false, StashMode mode = StashMode.Expand, bool backpack = true) =>
+            new InventoryPlan(new StorageGrid(pack, "Bag"), new List<StorageGrid> { new StorageGrid(metal, "Metal") },
+                restock, mode, backpack);
+        Check(Plan(false, StashMode.TopUp).Total == 200, "Top up opened a slot");
+        try
+        {
+            new InventoryPlan(new StorageGrid(pack, "Bag"), new List<StorageGrid> { new StorageGrid(pack, "Duplicate") },
+                false, StashMode.Expand, true);
+            throw new Exception("Allowed a transfer back to the same inventory");
+        }
+        catch (InvalidOperationException) {}
+        var preview = Plan();
+        Check(preview.Total == 2000 && preview.Matches(Plan()) && pack[0].count == 2000 && metal[1].IsEmpty(),
+            "Preview changed the inventory or ignored extra slots");
+        metal.SetLocked(1, true);
+        Check(!preview.Matches(Plan()), "Stale preview accepted");
+        try { preview.Apply(); throw new Exception("Wrote to a locked slot"); }
+        catch (InvalidOperationException) {}
+        Check(pack[0].count == 2000 && metal[0].count == 5800, "Partial stale transfer");
+        metal.SetLocked(1, false);
+        Plan().Apply();
+        Check(pack[0].IsEmpty() && pack[1].count == 50 && metal[0].count == 6000 && metal[1].count == 1800,
+            "Expand failed or stashed a locked item");
+        Check(Plan(true, backpack: false).Total == 0, "Touched locked vehicle slot");
+        metal.SetLocked(0, true);
+        Plan(true).Apply();
+        Check(pack[0].IsEmpty() && pack[1].count == 1850 && metal[0].count == 6000 && metal[1].IsEmpty(),
+            "Restock changed an empty slot or withdrew locked stock");
+        metal.SetLocked(0, false);
+        Plan(true).Apply();
+        Check(pack[1].count == 6000 && metal[0].count == 1850, "Restock exceeded limit");
+        var memory = new StorageMemory(".");
+        var remembered = memory.Observe("Home", new[] { names[1] }, 0, 100);
+        memory.Observe("Home", Array.Empty<string>(), 30, 100);
+        memory.Pin("Pinned", names[1]);
+        memory.Save();
+        memory = new StorageMemory(".");
+        var pinned = memory.Observe("Pinned", Array.Empty<string>(), 1000, 100);
+        remembered = memory.Observe("Home", Array.Empty<string>(), 129, 100);
+        Check(remembered.ContainsKey(names[1]) && pinned[names[1]].Pinned, "Lost remembered or pinned home on reload");
+        var primary = Slots(0);
+        var alternate = Slots(5900, 0);
+        var old = Slots(0);
+        var extra = Slots(0);
+        pack = Slots(500);
+        InventoryPlan Route(Action notify = null) => new InventoryPlan(new StorageGrid(pack, "Bag"),
+            new List<StorageGrid> {
+                new StorageGrid(extra, "Overflow", overflow: true),
+                new StorageGrid(old, "Old", homes: remembered),
+                new StorageGrid(alternate, "Existing"),
+                new StorageGrid(primary, "Pinned", notify, pinned)
+            }, false, StashMode.Overflow, true);
+        try { Route(() => throw new InvalidOperationException("notification")).Apply(); throw new Exception("Missing rollback"); }
+        catch (AggregateException) {}
+        Check(primary[0].IsEmpty() && pack[0].count == 500, "Rollback duplicated or lost items");
+        Route().Apply();
+        Check(primary[0].count == 500 && alternate[0].count == 5900, "Partial stack outranked explicit pin");
+        primary[0] = Stack(1, 6000);
+        pack = Slots(500);
+        Route().Apply();
+        Check(alternate[0].count == 6000 && alternate[1].count == 400 && old[0].IsEmpty(), "Default route failed");
+        pack = Slots(500);
+        alternate[1] = Stack(1, 6000);
+        Route().Apply();
+        Check(old[0].count == 500 && extra[0].IsEmpty(), "Remembered home lost to overflow");
+        memory.Observe("Home", new[] { names[1] }, 129, 100);
+        memory.Observe("Home", Array.Empty<string>(), 131, 100);
+        memory.Observe("Home", Array.Empty<string>(), 230, 100);
+        Check(remembered.Count == 1, "Deposit did not refresh memory");
+        memory.Observe("Home", Array.Empty<string>(), 231, 100);
+        Check(remembered.Count == 0, "Didn't forget after threshold");
+        old[0] = ItemStack.Empty;
+        pack = Slots(500);
+        Route().Apply();
+        Check(extra[0].count == 500, "Overflow missing");
+        memory.Forget("Pinned", names[1]);
+        memory.Save();
+        Check(new StorageMemory(".").Observe("Pinned", Array.Empty<string>(), 1001, 100).Count == 0, "Forgotten pin returned");
+        pack = Slots(100, 200);
+        metal = Slots(6000, 0);
+        Plan().Apply();
+        Check(pack[0].IsEmpty() && pack[1].IsEmpty() && metal[1].count == 300, "Split stacks fought for empty slot");
+        pack = Slots(400);
+        metal = Slots(5900);
+        Plan().Apply();
+        Check(pack[0].count == 300 && metal[0].count == 6000, "No room for remainder");
+        metal = Slots(0);
+        Check(Plan().Total == 0, "Stored in an unrelated empty box");
+        metal = Slots(30);
+        var changed = Plan();
+        metal[0] = Stack(1, 26);
+        Check(!changed.Matches(Plan()), "Accepted changed count");
+        ItemClass.list[1].IsQuestItem = true;
+        Check(Plan().Total == 0 && Plan(true).Total == 0, "Moved quest item");
+        ItemClass.list[1].IsQuestItem = false;
+        memory.Observe("mixed", new[] { "iron", "wood" }, 1, 10);
+        memory.Pin("mixed", "iron");
+        memory.ForgetLearned("mixed");
+        var preserved = memory.Observe("mixed", Array.Empty<string>(), 2, 10);
+        Check(preserved.Count == 1 && preserved["iron"].Pinned, "Overflow kept inferred homes or forgot pins");
+        var storageTile = (TileEntityComposite)FormatterServices.GetUninitializedObject(typeof(TileEntityComposite));
+        storageTile.modulesInternalOrder = Array.Empty<ITileEntityFeature>();
+        var watched = Slots(20);
+        watched[0].BindGridSlot(watched, 0);
+        memory.Observe("watched", new[] { names[1] }, 5, 100);
+        memory.Track(storageTile, watched, "watched", () =>
+        {
+            memory.Observe("watched", watched[0].IsEmpty() ? Array.Empty<string>() : new[] { names[1] }, 15, 100);
+            memory.Save();
+        });
+        watched[0] = ItemStack.Empty;
+        var reloaded = new StorageMemory(".");
+        Check(reloaded.Observe("watched", Array.Empty<string>(), 115, 100).Count == 0, "Manual removal didn't start expiry");
+        memory.Pin("watched", "iron");
+        memory.Save();
+        storageTile.OnDestroy();
+        Check(new StorageMemory(".").Observe("watched", Array.Empty<string>(), 15, 100).Count == 0,
+            "Replacement storage inherited a destroyed box's pins");
+        Console.WriteLine("Stash, expansion, top-up, locks, vehicle slots, rollback, memory, pins and overflow passed.");
         Console.WriteLine("Game grid transfers, per-box reserves, locked slots, mixed fuels and rollback passed.");
     }
 }

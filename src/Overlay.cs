@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Workshop
 {
-    public sealed partial class Diagnostics : IWorkshopView, IForgeAutomation, ICraftSubmission, IPlanEditor, IWorkshopActivity
+    public sealed partial class Diagnostics : IWorkshopView, IForgeAutomation, ICraftSubmission, IPlanEditor, IWorkshopActivity, IInventoryView
     {
         List<CraftRow> jobs;
         ForgeBoard board;
@@ -42,7 +42,8 @@ namespace Workshop
             Changed = false;
             history = CraftHistory.For(world);
             plan = history.NextPlan;
-            return 5;
+            inventoryOptions ??= new InventoryOptions();
+            return 6;
         }
 
         public void Tick(World world, EntityPlayerLocal player, float now)
@@ -119,6 +120,6 @@ namespace Workshop
             return () => Survey.Replenish(world, world.GetPrimaryPlayer(), reservePercent, lit, site);
         }
 
-        public int LineCount(int tab) => tab == 0 ? jobs.Count : tab == 1 ? board.Rows.Count : tab == 2 ? history.Jobs.Count : tab == 4 ? Bases.Locations.Count : 0;
+        public int LineCount(int tab) => tab == 0 ? jobs.Count : tab == 1 ? board.Rows.Count : tab == 2 ? history.Jobs.Count : tab == 4 ? Bases.Locations.Count : tab == InventoryKeys.Tab ? InventoryCount : 0;
     }
 }

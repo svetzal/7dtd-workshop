@@ -32,14 +32,19 @@ at their source. After the transfer, check the receipt for the box coordinates
 and quantities. Stash shows why it chose each box. A pin takes priority even
 if Restock just emptied a different box. Click **New preview** to continue.
 
+Click a box, base, loadout or vehicle name in Inventory to open a searchable
+grid. The current choice is gold. Click an entry to select it or **Back** to
+leave it unchanged. Use the arrows beside a name or scroll over it to step
+in either direction. Scrolling over the grid changes pages.
+
 - **Nearby** always follows you. For remote access, stand near your crates
   and click **Nearby / Pin a base** to save the location in this world.
   Use **Inventory > Storage** to pin individual items.
-- Click **Base** to cycle through saved bases and Nearby. The selection also
+- Click **Base** to choose among saved bases and Nearby. The selection also
   controls Forges. Enter the base radius first, or turn on **Remote transfers**
   under **Inventory > Options**. Remote inventory access defaults to off and
   is separate from crafted item delivery.
-- Click **From Backpack** or **To Backpack** to cycle through nearby vehicles
+- Click **From Backpack** or **To Backpack** to choose among nearby vehicles
   you own. A vehicle must be unoccupied and available. The vehicle replaces
   the backpack for that transfer. Remote access never extends the vehicle radius.
 - Stash and Restock leave the toolbelt, quest items, equipment with quality,
@@ -70,7 +75,7 @@ and uses the same selection at every base.
 - **Toolbelt** lets you set Keep for each stackable slot, from one item
   to one full stack. Changes save immediately. Choose **Preview loadout**
   and **Apply loadout** to change what you carry. Backpack Keep stays separate.
-- Click the loadout name to cycle selections. Keep targets take effect
+- Click the loadout name to choose a loadout. Keep targets take effect
   immediately. Stash can deposit unlisted items. Restock only fills
   listed supplies. Pins still give a box priority. Select **No loadout** to
   restore ordinary Stash and Restock. Vehicle transfers ignore loadouts.
@@ -122,7 +127,12 @@ does not learn new homes. Restock can draw from it.
 
 ### Storage memory
 
-Open **Inventory > Storage**. Click the container name to cycle boxes. Click
+Open **Inventory > Storage**. Click the container name to see up to 18 boxes
+per page. Named boxes appear alphabetically, followed by unnamed boxes.
+Duplicate and unnamed boxes show coordinates. Workshop remembers your last
+choice for each base in each save on this device.
+
+Click
 **Pin here** to link an item type to the selected box. Stash and Restock try
 that box first. A pin does not reserve a backpack slot. Items move only
 when you apply a transfer. Each pinned item lists its

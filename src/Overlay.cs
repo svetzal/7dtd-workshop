@@ -45,6 +45,7 @@ namespace Workshop
             history = CraftHistory.For(world);
             plan = history.NextPlan;
             inventoryOptions ??= new InventoryOptions();
+            if (picker != null) RefreshInventory();
             return WorkshopTabs.Count;
         }
 

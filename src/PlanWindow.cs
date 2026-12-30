@@ -128,7 +128,7 @@ namespace Workshop
                 Text(new Rect(715, stacked ? 20 : 1, 219, stacked ? 21 : 40), header.Indicator,
                     header.Indicator.Length > 31 ? 11 : 14, Secondary, TextAnchor.MiddleRight);
                 Fill(new Rect(2, 44, 936, 48), Slate);
-                if (tab != WorkshopTabs.Inventory && !inventoryNeedsScan) RefreshInventory();
+                if (tab != WorkshopTabs.Inventory && (!inventoryNeedsScan || picker != null)) RefreshInventory();
                 if (tab == WorkshopTabs.Settings)
                 {
                     Typing = false;
@@ -144,7 +144,11 @@ namespace Workshop
                 if (tab == WorkshopTabs.Craft) DrawJobs(offset, rows);
                 else if (tab == WorkshopTabs.Forges) DrawForges(offset, rows);
                 else if (tab == WorkshopTabs.Bases) DrawBases(offset, rows);
-                else if (tab == WorkshopTabs.Inventory) DrawInventory(offset, rows);
+                else if (tab == WorkshopTabs.Inventory)
+                {
+                    DrawInventory(offset, rows);
+                    if (picker != null) return;
+                }
                 else DrawProgress(offset, rows);
                 int count = LineCount(tab);
                 int last = Math.Max(1, (count + rows - 1) / rows);

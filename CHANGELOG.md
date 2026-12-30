@@ -7,6 +7,10 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Browse Inventory boxes, bases, loadouts and vehicles in both directions
+  with arrows or the mouse wheel. Click a name to search the grid. Storage
+  remembers the last box selected at each base.
+
 - Edit saved stack quantities in Loadouts > Toolbelt without recapturing the belt.
 
 - Create named loadouts from the backpack or locked slots and capture

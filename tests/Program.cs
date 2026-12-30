@@ -7,6 +7,52 @@ static void Check(bool pass, string scenario)
     if (!pass) throw new Exception(scenario);
 }
 
+var surveyed = new[]
+{
+    new BoxChoice(0, "west", "Tools", "1, 2, 3"),
+    new BoxChoice(1, "north", null, "4, 5, 6"),
+    new BoxChoice(2, "east", "tools", "7, 8, 9"),
+    new BoxChoice(3, "south", " Ammo ", "10, 11, 12")
+};
+var boxes = BoxChoice.Sorted(surveyed);
+Check(boxes.Select(b => b.Label).SequenceEqual(new[] { "Ammo", "tools (7, 8, 9)", "Tools (1, 2, 3)", "Box (4, 5, 6)" }),
+    "Show duplicate coordinates and sort unnamed storage last");
+Check(boxes[0].Index == 3 && surveyed[0].Key == "west", "Picker sort changed routing or selected the wrong grid");
+int chosen = -1;
+var storageMenu = new InventoryPicker("Storage", boxes.Select(b => b.Label), 0, i => chosen = boxes[i].Index);
+storageMenu.Step(-1);
+Check(chosen == 1, "Previous from first must wrap to last");
+storageMenu.Filter(" TOOLS ");
+storageMenu.Choose(1);
+Check(chosen == 0, "Filtered cell targeted the wrong box");
+storageMenu.Filter("8, 9");
+storageMenu.Choose(0);
+Check(chosen == 2, "Coordinate search lost the physical destination");
+storageMenu.Filter("missing");
+Check(storageMenu.Matches.Length == 0 && chosen == 2, "Empty search changed the selected box");
+Check(BoxChoice.Preference("A", "Home") != BoxChoice.Preference("A", "Mine") &&
+    BoxChoice.Preference("A", "Home") != BoxChoice.Preference("B", "Home"), "Last box must be scoped by base and save");
+var rescanned = BoxChoice.Sorted(surveyed.Reverse().Skip(1));
+Check(rescanned[BoxChoice.Restore(rescanned, "west")].Key == "west" && BoxChoice.Restore(rescanned, "south") == 0,
+    "Remember the box by identity and fall back when it disappears");
+var menu = new InventoryPicker("Loadouts", Enumerable.Range(1, 39).Select(n => $"Kit {n}"), 38, i => chosen = i);
+Check(menu.Pages == 3 && menu.Page == 2, "Picker did not open at selection");
+menu.Step(1);
+Check(chosen == 0, "Next from last did not wrap");
+menu.Turn(-1);
+menu.Choose(2);
+Check(chosen == 20, "Second page did not select the displayed item");
+menu.Filter("Kit 38");
+menu.Choose(0);
+Check(chosen == 37 && menu.Page == 0, "Filtering on last page did not reset to first result");
+menu.Filter("");
+Check(menu.Page == 2 && menu.Matches.Length == 39, "Clearing search lost selection");
+var unavailable = new InventoryPicker("Vehicle", new[] { "Backpack", "Bike" }, -1, i => chosen = i);
+unavailable.Step(1);
+Check(chosen == 0, "Unable to return to backpack after vehicle left range");
+unavailable.Step(-1);
+Check(chosen == 1, "Previous did not select the last available vehicle");
+
 Check(Report.InRange(-9, 12, 0, 15) && !Report.InRange(9, 12, .5f, 15), "Spherical scan boundary");
 Check(!Report.InRange(6, 0, 0, 5) && Report.InRange(18, 24, 0, 30), "Configured scan range");
 var panels = Enumerable.Range(0, WorkshopTabs.Count).Select(WorkshopTabs.At).ToArray();

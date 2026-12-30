@@ -52,7 +52,7 @@ namespace Workshop
     internal sealed class InventorySurvey
     {
         public readonly List<StorageGrid> Boxes = new List<StorageGrid>();
-        public readonly List<string> Keys = new List<string>();
+        public readonly List<BoxChoice> Containers = new List<BoxChoice>();
         public readonly StorageGrid Bag;
         public readonly StorageMemory Memory;
         public static IEnumerable<EntityVehicle> Vehicles(World world, EntityPlayerLocal player, int radius) =>
@@ -88,7 +88,7 @@ namespace Workshop
                     StorageRow.StoredNames(grid),
                     GameUtils.WorldTimeToTotalMinutes(world.GetWorldTime()), (ulong)options.Days * 1440);
                 if (overflow) memory.ForgetLearned(key);
-                Keys.Add(key);
+                Containers.Add(new BoxChoice(Boxes.Count, key, sign, $"{p.x}, {p.y}, {p.z}"));
                 Boxes.Add(new StorageGrid(grid, label, box.SetModified, overflow ? null : Observe(), overflow));
                 memory.Track(box, grid, key, overflow ? null : (Action)(() =>
                 {

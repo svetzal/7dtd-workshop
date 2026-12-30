@@ -237,7 +237,9 @@ class ForgeInventory
                 "Filtered loadout restock moved hidden items");
             carried[0] = carried[1] = ItemStack.Empty;
             Filtered(true).Apply();
-            Check(carried[0].count == 7 && carried[1].IsEmpty() && stock[2].count == 7, "Filtered pin restock moved hidden items");
+            Check(carried[0].IsEmpty() && carried[1].IsEmpty() && stock[2].count == 7, "Bulk pin requested missing items");
+            Filtered(true, target).Apply();
+            Check(carried[0].count == 4 && carried[1].IsEmpty() && stock[2].count == 7, "Keep from zero ignored category");
             Console.WriteLine("Category defaults, overrides, storage views, bulk pins and scoped transfers passed.");
         }
         CheckCategories();
@@ -253,15 +255,18 @@ class ForgeInventory
             var box = ModsBox();
             return StorageRow.For(box, new[] { box }, new StorageGrid(loose, "Bag"), view).Single();
         }
-        InventoryPlan MoveMods(bool restock) => new InventoryPlan(new StorageGrid(loose, "Bag"),
-            new List<StorageGrid> { ModsBox() }, restock, StashMode.Expand, true);
+        InventoryPlan MoveMods(bool restock, Loadout target = null) => new InventoryPlan(new StorageGrid(loose, "Bag"),
+            new List<StorageGrid> { ModsBox() }, restock, StashMode.Expand, true, target);
         Check(GripRow(StorageView.Backpack).Name == grip.pName && GripRow(StorageView.Backpack).Status == "Backpack", "Loose grip hidden from Storage");
         modBox[0] = loose[0];
         loose[0] = ItemStack.Empty;
         Check(GripRow(StorageView.Contents).Status == "In storage", "Box-only grip missing from Storage");
         memory.Pin("Mods", grip.pName);
         Check(GripRow(StorageView.Pinned).Status == "Pinned to Mods", "Loose mod pin missing");
-        MoveMods(true).Apply();
+        Check(MoveMods(true).Total == 0, "Pinned grip requested a restock");
+        var keepGrip = new Loadout { Keep = { [grip.pName] = 1 } };
+        MoveMods(true, keepGrip).Apply();
+        Check(MoveMods(false, keepGrip).Total == 0 && MoveMods(true, keepGrip).Total == 0, "Loose mod Keep ignored");
         Check(modBox[0].IsEmpty() && loose[0].itemValue.Seed == 42, "Pinned grip not retrieved intact");
         loose.SetLocked(0, true);
         Check(MoveMods(false).Total == 0, "Stashed locked mod");
@@ -291,12 +296,17 @@ class ForgeInventory
         var spare = Slots(6000);
         var bag = Slots(0, 0, 0);
         bag.SetLocked(0, true);
-        InventoryPlan Refill(bool backpack = true) => new InventoryPlan(new StorageGrid(bag, "Bag"),
+        var keepIron = new Loadout { Keep = { [names[1]] = 6000 } };
+        InventoryPlan Refill(bool backpack = true, bool keep = true) => new InventoryPlan(new StorageGrid(bag, "Bag"),
             new List<StorageGrid> {
                 new StorageGrid(spare, "Spare", homes: remembered),
                 new StorageGrid(supplies, "Pinned", homes: pinned)
-            }, true, StashMode.Expand, backpack);
+            }, true, StashMode.Expand, backpack, keep ? keepIron : null);
         Check(Refill(false).Total == 0, "Backpack pins opened a vehicle stack");
+        Check(Refill(keep: false).Lines.Count == 0, "Storage pin opened an empty slot");
+        bag[1] = Stack(1, 5999);
+        Check(Refill(keep: false).Lines.Single().Routes.Single().StartsWith("Pinned +1"), "Ordinary top-up ignored pin");
+        bag[1] = ItemStack.Empty;
         var refill = Refill();
         Check(refill.Lines.Single().Held == 0 && refill.Total == 6000 && bag[1].IsEmpty() &&
             refill.Lines.Single().Routes.First().StartsWith("Pinned +40"), "Missing pin preview or wrong source priority");
@@ -310,12 +320,12 @@ class ForgeInventory
         bag[1] = ItemStack.Empty;
         bag.SetLocked(1, true);
         bag.SetLocked(2, true);
-        Check(Refill().Lines.Single().Note == "No unlocked backpack space", "Missing full backpack warning");
+        Check(Refill().Lines.Single().Note == "No compatible backpack space", "Missing full backpack warning");
         bag.SetLocked(2, false);
         Refill().Apply();
         Check(bag[2].count == 40 && spare[0].IsEmpty(), "Partial fallback from another box");
         bag[2] = ItemStack.Empty;
-        Check(Refill().Lines.Single().Note == "No available stock", "Missing pin had no shortage explanation");
+        Check(Refill().Lines.Single().Missing == 6000, "Missing pin had no shortage explanation");
         spare[0] = Stack(1, 5);
         var tools = new StorageGrid(supplies, "Tools (1, 2, 3)", homes: pinned);
         var other = new StorageGrid(spare, "Spare (4, 5, 6)", homes: remembered);
@@ -337,7 +347,7 @@ class ForgeInventory
         remembered[names[1]] = priorHome;
         memory.Forget("Pinned", names[1]);
         Check(Display(other).Status == "Remembered", "Forgotten destination still shown");
-        Check(Refill().Lines.Count == 0, "Forgotten pins still requested missing items");
+        Check(Refill().Total == 5 && Refill(keep: false).Lines.Count == 0, "Forgetting a pin changed Keep");
         memory.Pin("Pinned", names[1]);
         var primary = Slots(0);
         var alternate = Slots(5900, 0);

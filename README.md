@@ -40,7 +40,7 @@ off. Stations in use hide their queue details.
 ## Inventory
 
 Open **Inventory** and choose **Stash** to put items away or **Restock** to fill
-existing stacks and replace missing pinned items. Both actions show a preview. Click **Apply stash** or
+existing stacks or meet your active loadout's Keep quantities. Both actions show a preview. Click **Apply stash** or
 **Apply restock** to move items. If a transfer changes during the preview,
 Workshop shows a new preview for you to review. It leaves items that do not fit
 at their source. After the transfer, check the receipt for the box coordinates
@@ -81,7 +81,7 @@ until you capture it in **Manage**. You can rename, duplicate or delete a
 loadout there. Workshop saves loadouts in the world's `WorkshopLoadouts.bin`
 and uses the same selection at every base.
 
-- **Supplies** shows stackable items you carry or can access. Set **Keep** to
+- **Supplies** shows stackable items and loose mods you carry or can access. Set **Keep** to
   the quantity you want in your backpack, separate from toolbelt assignments.
   For example, with Keep at 300 rounds, Stash deposits 50 of 350 and Restock
   retrieves 150 if you have 150. Stash combines partial stacks of Keep items
@@ -184,9 +184,12 @@ pinned an item to several accessible boxes, click the arrow beside the
 destination to see each one. The box selected at the top stays the same.
 
 Backpack Restock checks pinned boxes first, then other accessible storage.
-With no active loadout, if you have none of a pinned item, Restock starts one stack in an unlocked
-empty backpack slot. Multiple pins for the same item still request one stack.
-Vehicles only refill existing stacks. Remembered items do not start new stacks.
+Without a loadout, Restock only tops up stacks you already carry. Pinning
+an entire box will never add its contents to your packing list. To replace
+an item after you run out, set **Keep** in **Loadouts > Supplies**. For
+example, pin lock picks to Tools and set Keep to 10. Restock can then
+retrieve 10 from zero, starting with Tools. Removing the pin leaves the
+Keep quantity intact. Vehicles only refill existing stacks.
 
 Click **Forget here** to remove a pin or an empty association for the selected box. If stock remains,
 the box still qualifies as a matching destination.

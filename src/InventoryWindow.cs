@@ -213,7 +213,7 @@ namespace Workshop
             })) return;
             if (loadouts?.Active != null && ReferenceEquals(cargoVehicle, null))
                 Text(new Rect(655, 100, 275, 41), "Keep   /   " + loadouts.Active.Name, 16, Color.white);
-            else if (restock) Text(new Rect(655, 100, 275, 41), ReferenceEquals(cargoVehicle, null) ? "Fill stacks + missing pins" : "Fill existing stacks", 16, Secondary);
+            else if (restock) Text(new Rect(655, 100, 275, 41), "Fill existing stacks", 16, Secondary);
             else if (Button(new Rect(650, 100, 280, 41), "Mode   /   " + stashModes[(int)inventoryOptions.Mode] + "   >"))
             {
                 inventoryOptions.Mode = (StashMode)(((int)inventoryOptions.Mode + 1) % 3);
@@ -247,7 +247,8 @@ namespace Workshop
             if (transfer.Lines.Count == 0) Text(new Rect(18, 198, 888, 45),
                 filter.Selected != ItemCategories.All ? "No matches. Select All categories to see other items." :
                 restock && loadouts.Active != null && ReferenceEquals(cargoVehicle, null) ?
-                    "Set Keep quantities in Loadouts to restock supplies." : cargo + " is empty.", 18, Secondary);
+                    "Set Keep quantities in Loadouts to restock supplies." :
+                restock && ReferenceEquals(cargoVehicle, null) ? "Backpack empty. Set Keep in Loadouts to restock from zero." : cargo + " is empty.", 18, Secondary);
             if (inventoryMessage == null && CanCraft)
                 Text(new Rect(14, 515, 685, 49), $"Move {transfer.Total:N0} items and queue {supplyCrafts.Count(o => o.Recipe != null)} craft jobs", 17);
             else if (inventoryMessage == null && transfer.Combined > 0)

@@ -24,8 +24,8 @@ namespace Workshop
             var active = loadouts.Active;
             if (active == null) { loadoutView = LoadoutView.Manage; return; }
             supplies.Clear();
-            var carried = inventory.Bag.Before.Where(StorageGrid.Plain).Select(s => s.itemValue.ItemClass.GetItemName());
-            var stored = inventory.Boxes.SelectMany(box => box.Before.Where((s, i) => !box.Locked[i] && StorageGrid.Plain(s)))
+            var carried = inventory.Bag.Before.Where(StorageGrid.Storable).Select(s => s.itemValue.ItemClass.GetItemName());
+            var stored = inventory.Boxes.SelectMany(box => box.Before.Where((s, i) => !box.Locked[i] && StorageGrid.Storable(s)))
                 .Select(s => s.itemValue.ItemClass.GetItemName());
             if (loadoutView == LoadoutView.Supplies)
                 supplies.AddRange(active.Keep.Keys.Concat(carried).Concat(stored).Distinct()
@@ -133,7 +133,7 @@ namespace Workshop
                     active.Keep.TryGetValue(name, out int keep);
                     Icon(new Rect(9, y, 48, 48), ItemClass.GetItemClass(name, false)?.GetIconName());
                     if (ItemWithCategory(new Rect(63, y, 253, 51), name)) return;
-                    int held = inventory.Bag.Before.Where(s => StorageGrid.Plain(s) && s.itemValue.ItemClass.GetItemName() == name).Sum(s => s.count);
+                    int held = inventory.Bag.Before.Where(s => StorageGrid.Storable(s) && s.itemValue.ItemClass.GetItemName() == name).Sum(s => s.count);
                     Text(new Rect(316, y, 112, 51), $"Bag {held:N0}", 15, Secondary);
                     Text(new Rect(428, y, 127, 51), $"Keep {keep:N0}", 16, Color.white, bold: true);
                     int delta = QuantityDelta(y);

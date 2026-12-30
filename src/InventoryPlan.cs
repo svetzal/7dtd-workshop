@@ -146,26 +146,12 @@ namespace Workshop
                     if (limit <= 0 && line.Combined == 0) line.Note = "Keep for " + loadout.Name;
                 }
             }
-
-            if (!restock || !backpack) return;
-            var missing = boxes.SelectMany(box => box.Homes).Where(pair => pair.Value.Pinned)
-                .Select(pair => pair.Key).Except(Lines.Select(line => line.Name)).OrderBy(name => name, StringComparer.Ordinal);
-            foreach (string name in missing)
-            {
-                if (filter?.Include(name) == false) continue;
-                var line = new InventoryLine { Name = name };
-                Lines.Add(line);
-                int slot = 0;
-                while (slot < cargo.After.Length && (cargo.Locked[slot] || !cargo.After[slot].IsEmpty())) slot++;
-                if (slot == cargo.After.Length) line.Note = "No unlocked backpack space";
-                else Restock(cargo, slot, boxes, line, null);
-            }
         }
 
         static bool MatchesSupply(ItemStack stack, string name) =>
-            StorageGrid.Plain(stack) && stack.itemValue.ItemClass.GetItemName() == name;
+            StorageGrid.Storable(stack) && stack.itemValue.ItemClass.GetItemName() == name;
 
-        static int Available(StorageGrid bag, string name) => bag.After.Where(s => MatchesSupply(s, name)).Sum(s => s.count);
+        internal static int Available(StorageGrid bag, string name) => bag.After.Where(s => MatchesSupply(s, name)).Sum(s => s.count);
 
         internal static int Move(StorageGrid from, int source, StorageGrid to, int target, int limit)
         {

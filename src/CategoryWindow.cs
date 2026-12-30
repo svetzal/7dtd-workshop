@@ -82,7 +82,7 @@ namespace Workshop
             {
                 Text(new Rect(14, 515, 690, 24), "Pins make this box a preferred Stash and Restock location. Click a category to edit it.", 15);
                 Text(new Rect(14, 539, 690, 24), loadouts.Active == null ?
-                    "Restock also starts one stack of each missing pinned item." :
+                    "Restock tops up existing stacks. Set Keep in Loadouts to refill from zero." :
                     "Restock follows Keep quantities from " + loadouts.Active.Name + ".", 15, Secondary);
             }
             return false;

@@ -5,6 +5,12 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Storage pins now select preferred boxes only. Without a loadout, Restock
+  tops up existing stacks. Set Keep in Loadout Supplies to refill from zero,
+  including loose mods. Existing pins and loadouts stay in place.
+
 ### Added
 
 - Browse box contents, backpack items, pins and remembered items separately.

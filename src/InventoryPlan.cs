@@ -29,12 +29,18 @@ namespace Workshop
             Locked = Enumerable.Range(0, grid.Length).Select(grid.IsSlotLocked).ToArray();
         }
 
-        public static bool Plain(ItemStack stack)
+        public static bool Plain(ItemStack stack) =>
+            Eligible(stack, allowLooseMods: false);
+
+        public static bool Storable(ItemStack stack) => Eligible(stack, allowLooseMods: true);
+
+        static bool Eligible(ItemStack stack, bool allowLooseMods)
         {
             if (stack == null || stack.IsEmpty()) return false;
             var value = stack.itemValue;
-            return !value.HasQuality && !value.HasMods() && !value.HasCosmetics() && !(value.Metadata?.Count > 0) &&
-                !value.ItemClass.IsQuestItem && value.ItemClass.MaxCount > 1;
+            return !value.HasMods() && !value.HasCosmetics() && !(value.Metadata?.Count > 0) &&
+                !value.ItemClass.IsQuestItem && ((allowLooseMods && value.IsMod) ||
+                (!value.HasQuality && value.ItemClass.MaxCount > 1));
         }
 
         public static bool Same(ItemStack a, ItemStack b) =>
@@ -110,7 +116,7 @@ namespace Workshop
                 var line = new InventoryLine { Name = stack.itemValue.ItemClass.GetItemName(), Held = stack.count };
                 Lines.Add(line);
                 if (cargo.Locked[slot] && !(restock && backpack)) line.Note = "Locked";
-                else if (!StorageGrid.Plain(stack)) line.Note = "Protected item";
+                else if (!StorageGrid.Storable(stack)) line.Note = "Protected item";
                 else if (restock) Restock(cargo, slot, boxes, line, null);
                 else
                 {
@@ -189,7 +195,7 @@ namespace Workshop
                 for (int i = 0; i < box.After.Length && line.Moved < need; i++)
                 {
                     var source = box.After[i];
-                    if (box.Locked[i] || !StorageGrid.Plain(source) || source.itemValue.ItemClass.GetItemName() != line.Name) continue;
+                    if (box.Locked[i] || !StorageGrid.Storable(source) || source.itemValue.ItemClass.GetItemName() != line.Name) continue;
                     need = target ?? (source.itemValue.ItemClass.MaxCount - line.Held);
                     int amount = Move(box, i, cargo, slot, need - line.Moved);
                     moved += amount;
@@ -209,8 +215,9 @@ namespace Workshop
             var targets = boxes.Select(box =>
             {
                 box.Homes.TryGetValue(name, out var home);
-                long held = box.Before.Where(s => StorageGrid.Plain(s) &&
-                    s.itemValue.EqualsForMerging(cargo.After[slot].itemValue)).Sum(s => (long)s.count);
+                long held = box.Before.Where(s => StorageGrid.Storable(s) &&
+                    (s.itemValue.IsMod ? s.itemValue.type == cargo.After[slot].itemValue.type :
+                        s.itemValue.EqualsForMerging(cargo.After[slot].itemValue))).Sum(s => (long)s.count);
                 var group = box.Overflow ? (mode == StashMode.Overflow ? Destination.Overflow : Destination.Skip) :
                     home?.Pinned == true ? Destination.Pinned : held > 0 ? Destination.Existing :
                     home != null && mode != StashMode.TopUp ? Destination.Remembered : Destination.Skip;

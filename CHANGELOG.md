@@ -51,6 +51,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Show loose mods in Storage so you can pin, stash and restock them.
+
 - Stash combines split stacks of loadout supplies in unlocked backpack slots.
 
 - The hosted build explicitly references the game's XML assembly.

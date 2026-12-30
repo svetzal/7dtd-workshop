@@ -31,7 +31,7 @@ class ForgeInventory
 
         // The game normally fills this registry from XML during world startup.
         string[] names = { "", "resourceScrapIron", "resourceCoal", "resourceWood", "resourceForgedIron" };
-        ItemClass.list = new ItemClass[names.Length];
+        ItemClass.list = new ItemClass[names.Length + 1];
         ItemClass.MaxStackSizeModifier = 1;
         for (int i = 1; i < names.Length; i++)
         {
@@ -151,6 +151,45 @@ class ForgeInventory
         Plan(true).Apply();
         Check(pack[1].count == 6000 && metal[0].count == 1850, "Restock exceeded limit");
         var memory = new StorageMemory(".");
+        var grip = (ItemClassModifier)FormatterServices.GetUninitializedObject(typeof(ItemClassModifier));
+        grip.pName = "modMeleeErgonomicGrip";
+        grip.Stacknumber = new DataItem<int>(1);
+        ItemClass.list[5] = grip;
+        var modBox = Slots(0, 0);
+        var loose = Slots(0, 0);
+        loose[0] = Stack(5, 1);
+        loose[0].itemValue.Seed = 42;
+        StorageGrid ModsBox() => new StorageGrid(modBox, "Mods",
+            homes: memory.Observe("Mods", StorageRow.StoredNames(modBox), 0, 100));
+        StorageRow GripRow()
+        {
+            var box = ModsBox();
+            return StorageRow.For(box, new[] { box }, new StorageGrid(loose, "Bag")).Single();
+        }
+        InventoryPlan MoveMods(bool restock) => new InventoryPlan(new StorageGrid(loose, "Bag"),
+            new List<StorageGrid> { ModsBox() }, restock, StashMode.Expand, true);
+        Check(GripRow().Name == grip.pName && GripRow().Status == "Backpack", "Loose grip hidden from Storage");
+        modBox[0] = loose[0];
+        loose[0] = ItemStack.Empty;
+        Check(GripRow().Status == "In storage", "Box-only grip missing from Storage");
+        memory.Pin("Mods", grip.pName);
+        Check(GripRow().Status == "Pinned to Mods", "Loose mod pin missing");
+        MoveMods(true).Apply();
+        Check(modBox[0].IsEmpty() && loose[0].itemValue.Seed == 42, "Pinned grip not retrieved intact");
+        loose.SetLocked(0, true);
+        Check(MoveMods(false).Total == 0, "Stashed locked mod");
+        loose.SetLocked(0, false);
+        modBox.SetLocked(0, true);
+        MoveMods(false).Apply();
+        Check(loose[0].IsEmpty() && modBox[0].IsEmpty() && modBox[1].itemValue.Seed == 42, "Pinned stash lost mod or ignored lock");
+        modBox.SetLocked(0, false);
+        memory.Forget("Mods", grip.pName);
+        loose[0] = Stack(5, 1);
+        MoveMods(false).Apply();
+        Check(modBox[0].count == 1 && modBox[1].count == 1 && loose[0].IsEmpty(), "Identical loose mods need separate slots");
+        grip.IsQuestItem = true;
+        Check(!StorageRow.StoredNames(modBox).Any(), "Quest mod visible as storage stock");
+        grip.IsQuestItem = false;
         var remembered = memory.Observe("Home", new[] { names[1] }, 0, 100);
         memory.Observe("Home", Array.Empty<string>(), 30, 100);
         memory.Pin("Pinned", names[1]);

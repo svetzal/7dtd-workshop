@@ -43,7 +43,10 @@ if Restock just emptied a different box. Click **New preview** to continue.
   you own. A vehicle must be unoccupied and available. The vehicle replaces
   the backpack for that transfer. Remote access never extends the vehicle radius.
 - Stash and Restock leave the toolbelt, quest items, equipment with quality,
-  modified items, items with custom metadata and non-stackable items in place. Stash leaves all locked
+  modified items and items with custom metadata in place. Loose mods are
+  the exception to the stackable item rule. You can pin them from your
+  backpack or a box. Use Expand to stash each in its own slot. Workshop
+  leaves installed mods on their equipment. Stash leaves all locked
   slots alone. Restock can add to a locked backpack stack. It leaves locked
   container and vehicle slots alone.
 - Under **Inventory > Options**, click each shortcut to cycle keys or turn it off.

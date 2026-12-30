@@ -30,13 +30,17 @@ namespace Workshop
         public string Status => Pins.Length > 0 ? "Pinned to " + Pins[Index] :
             Local == null ? "Backpack" : Local.EmptySince.HasValue ? "Remembered" : "In storage";
 
+        public static IEnumerable<string> StoredNames(ItemStackGrid grid) =>
+            Enumerable.Range(0, grid.Length).Select(i => grid[i]).Where(StorageGrid.Storable)
+                .Select(s => s.itemValue.ItemClass.GetItemName());
+
         public static IEnumerable<StorageRow> For(StorageGrid selected, IEnumerable<StorageGrid> boxes, StorageGrid bag)
         {
             var pins = boxes.OrderByDescending(box => box == selected)
                 .SelectMany(box => box.Homes.Where(pair => pair.Value.Pinned)
                     .Select(pair => (Name: pair.Key, box.Label)))
                 .ToLookup(pin => pin.Name, pin => pin.Label);
-            var carried = bag.Before.Where(StorageGrid.Plain).Select(stack => stack.itemValue.ItemClass.GetItemName());
+            var carried = bag.Before.Where(StorageGrid.Storable).Select(stack => stack.itemValue.ItemClass.GetItemName());
             foreach (string name in selected.Homes.Keys.Concat(carried).Concat(pins.Select(group => group.Key)).Distinct())
             {
                 selected.Homes.TryGetValue(name, out var local);
@@ -81,8 +85,7 @@ namespace Workshop
                 string label = (string.IsNullOrWhiteSpace(sign) ? "Box" : sign) + $" ({p.x}, {p.y}, {p.z})";
                 var memory = Memory;
                 Dictionary<string, Home> Observe() => memory.Observe(key,
-                    Enumerable.Range(0, grid.Length).Select(i => grid[i]).Where(StorageGrid.Plain)
-                        .Select(s => s.itemValue.ItemClass.GetItemName()),
+                    StorageRow.StoredNames(grid),
                     GameUtils.WorldTimeToTotalMinutes(world.GetWorldTime()), (ulong)options.Days * 1440);
                 if (overflow) memory.ForgetLearned(key);
                 Keys.Add(key);

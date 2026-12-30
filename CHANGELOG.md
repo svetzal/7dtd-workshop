@@ -7,6 +7,9 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Read the [Workshop player guide](https://vetzal.ca/7dtd-workshop/) for
+  installation, inventory, crafting, base management and troubleshooting.
+
 - Stash spare quality equipment in explicitly pinned or category-designated
   boxes. Preserve mods, dyes, durability and ammunition. Keep active loadout
   equipment and locked slots in place. Show the source slot, quality and

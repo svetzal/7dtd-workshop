@@ -1,0 +1,61 @@
+# Unload loot and restock
+
+Open **Inventory** and choose **Stash** to put items away or **Restock** to fill
+existing stacks or meet your active loadout's Keep quantities. Both actions show a preview. Click **Apply stash** or
+**Apply restock** to move items. If a transfer changes during the preview,
+Workshop shows a new preview for you to review. It leaves items that do not fit
+at their source. After the transfer, check the receipt for the box coordinates
+and quantities. Stash shows why it chose each box. A pin takes priority even
+if Restock just emptied a different box. Click **New preview** to continue.
+
+![Stash preview with ammunition in a locked slot and stew kept for Combat](images/stash.jpg)
+
+*Workshop v0.24.0. The two stew stacks add up to five. The locked stack stays in place. The older Protected item message for equipment changed in v0.25.0.*
+
+Click a box, base, loadout or vehicle name in Inventory to open a searchable
+grid. The current choice is gold. Click an entry to select it or **Back** to
+leave it unchanged. Use the arrows beside a name or scroll over it to step
+in either direction. Scrolling over the grid changes pages.
+
+- **Nearby** always follows you. For remote access, stand near your crates
+  and click **Nearby / Pin a base** to save the location in this world.
+  Use **Inventory > Storage** to pin individual items.
+- Click **Base** to choose among saved bases and Nearby. The selection also
+  controls Forges. Enter the base radius first, or turn on **Remote transfers**
+  under **Settings > Inventory**. Remote inventory access defaults to off and
+  is separate from crafted item delivery.
+- Click **From Backpack** or **To Backpack** to choose among nearby vehicles
+  you own. A vehicle must be unoccupied and available. The vehicle replaces
+  the backpack for that transfer. Remote access never extends the vehicle radius.
+- Stash and Restock leave toolbelt slots and quest items alone. Stash skips
+  locked slots. Restock can add to a locked backpack stack. It leaves locked
+  container and vehicle slots alone. You can pin loose mods from your backpack
+  or a box. Use Expand to stash each in its own slot.
+- To stash spare weapons, tools or armour with quality, pin the item type or
+  assign its category in **Storage > Stash rules**. Expand and Overflow modes
+  use one free, unlocked slot per piece in a designated box. Equipment never
+  goes to a general overflow box or a remembered location. Top up skips it.
+  Stash preserves durability, installed mods, dyes and loaded ammunition.
+- The preview shows equipment quality and source slot. Stash keeps equipment
+  matching the active loadout's saved toolbelt by type, quality and seed, even
+  in vehicle cargo. Lock a slot to keep other gear. Use Loadouts to equip gear.
+  Restock handles supplies only.
+- Under **Settings > Shortcuts**, click each shortcut to cycle keys or turn it off.
+  On macOS, Alt means Option.
+
+## Choose a stash mode
+
+**Expand** is the default. A pinned box gets first choice, including its empty
+slots. Category boxes come next. Within each priority, Workshop fills
+matching stacks before opening new ones. It then tries other matching stacks before
+opening new stacks in boxes that hold the item. It prefers the box with the most
+of that item. Remembered boxes come next. For example, if 200 iron fits in an
+existing stack and you stash 2,000, Workshop can start a new stack with 1,800.
+
+**Top up** only fills partial stacks. **Overflow** uses Expand first, then
+sends leftovers to containers labelled `[Overflow]`. To change that label, edit
+**Overflow box name** in **Settings > Inventory** and click **Save name**. Matching ignores case
+and surrounding spaces. An overflow box is reserved for Overflow deposits and
+does not learn new homes. Restock can draw from it.
+
+[Set up pins and category rules](storage.md) or [choose what to keep](loadouts.md).

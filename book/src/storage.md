@@ -1,0 +1,92 @@
+# Organize your boxes
+
+A **pin** tells Workshop where a particular item belongs. A **stash rule** gives a whole category a destination. **Keep** tells Workshop how many you want to carry.
+
+For example, route ammunition to Ammo, pin shotgun shells to Hunting and set Keep to 30 shells in [Loadouts](loadouts.md). With 42 shells and enough space, Stash keeps 30 and sends 12 to Hunting.
+
+## Choose a box
+
+Open **Inventory > Storage**. Click the container name to see up to 24 boxes
+per page. Named boxes appear alphabetically, followed by unnamed boxes.
+Duplicate and unnamed boxes show coordinates. Workshop remembers your last
+choice for each base in each save on this device.
+
+Choose a view for the selected box.
+
+- **In box** shows eligible items currently in the box. **Pin all contents**
+  pins every unpinned type across all pages. With a category selected,
+  **Pin filtered** pins only matching types. The number shows how many pins
+  the action will add.
+- **Backpack** shows eligible items you carry, including ones pinned elsewhere.
+- **Pinned** shows this box's pins, even when the box is empty.
+- **Remembered** shows empty, unpinned associations until they expire.
+- **Stash rules** lists all categories, including ones absent from the box.
+
+Click **Pin here** to link an item type to the selected box. Stash and Restock try
+that box first. A pin does not reserve a backpack slot. Items move only
+when you apply a transfer. Each pinned item lists its
+destination by name and coordinates, even if your backpack is empty. If you
+pinned an item to several accessible boxes, click the arrow beside the
+destination to see each one. The box selected at the top stays the same.
+
+Backpack Restock checks pinned boxes first, then other accessible storage.
+Without a loadout, Restock only tops up stacks you already carry. Pinning
+an entire box will never add its contents to your packing list. To replace
+an item after you run out, set **Keep** in **Loadouts > Supplies**. For
+example, pin lock picks to Tools and set Keep to 10. Restock can then
+retrieve 10 from zero, starting with Tools. Removing the pin leaves the
+Keep quantity intact. Vehicles only refill existing stacks.
+
+## Change item categories
+
+Click **All categories** in Stash, Restock, Storage or Loadouts > Supplies.
+Search the list or use the arrows to change categories. Counts show distinct
+item types in the current view. Storage keeps the filter when you switch boxes.
+
+**Apply stash** and **Apply restock** include only the selected category
+across all pages. The keyboard shortcuts open a preview with all categories.
+The Supplies filter helps you edit Keep quantities. **Preview loadout** still
+checks the entire loadout.
+
+Click the category below an item name to change it. Choose a category or
+type a new name in Search and click **Create category**. For example, you
+can split Resources into Metals and Fuel. Choose **Default** to restore
+Workshop's classification. A custom category stays available while any
+item or stash rule uses it. Workshop saves assignments in
+`WorkshopCategories.txt` in the world's save folder.
+
+## Route a category
+
+In **Inventory > Storage**, select a box and open **Stash rules**. Click
+**Route here** beside a category. For example, route Ammunition to Ammo
+and pin shotgun shells to a separate box. Stash tries the shotgun shell
+pin first. Other ammunition goes straight to Ammo, even on the first
+deposit in Expand mode.
+
+One box can take several categories. Several boxes can share a category.
+The preview and receipt show which category directed each deposit.
+**Remove rule here** removes only that box's preference. Existing stacks
+and remembered locations still qualify under normal Stash rules.
+
+Rules apply to future deposits, including vehicle Stash and loadout
+exchanges. Changing an item's category changes its preferred destination
+on the next Stash. Rules leave Restock, Keep quantities, locked slots and
+active loadout equipment alone. Overflow boxes skip category rules. Rules use
+the same box identity as pins and live in the world's `WorkshopStashRules.txt`.
+
+## How Workshop remembers boxes
+
+Click **Forget here** to remove a pin or an empty association for the selected box. If stock remains,
+the box still qualifies as a matching destination.
+
+Workshop learns the contents of accessible boxes when Inventory scans them.
+The countdown starts when Workshop observes the last stack disappear, including
+a manual withdrawal. Putting the item back resets the countdown. Empty homes
+expire after seven game days by default. Change the threshold in **Settings > Inventory**.
+Pins never expire.
+
+Workshop saves associations by block type and position in the world's
+`WorkshopStorage.txt`. Renaming a box keeps its history. Destroying a watched
+box clears its history. A replacement of the same type at the same coordinates
+can inherit history if Workshop missed the destruction. Removing a base clears
+its exclusive associations and keeps those shared with other saved bases.

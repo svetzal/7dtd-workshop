@@ -1,0 +1,32 @@
+# Troubleshooting
+
+## Why did Stash leave this item behind?
+
+| What you see | What to check |
+| --- | --- |
+| Locked slot | Unlock the slot in the game if you want to move the item. |
+| Keep for Combat | Check Supplies and the saved toolbelt in the active loadout. Locked stacks count toward Keep. |
+| No matching storage | Select the correct base. Put one stack in a box, pin the item, or add a [stash rule](storage.md). |
+| Equipment needs Expand mode | Choose Expand in Settings > Inventory. Pick a designated box with an empty unlocked slot. |
+| Pin this item or set a Stash rule | Give the equipment an explicit destination in Storage. A matching weapon in a box is insufficient. |
+| No free compatible slot | Free a slot in the pinned or category box. Equipment skips general overflow. |
+
+## Why won't Restock replace my last lock pick?
+
+A pin sets the preferred source. Open **Inventory > Loadouts > Supplies** and set Keep for lock picks. If the item is absent from your backpack, make sure an accessible box contains it.
+
+## Why is my base missing from Find?
+
+Check the coverage line, then your distance from the saved base. **Remote transfers** in Settings > Inventory controls access to distant boxes. **Finished items** in Settings > Crafting controls station delivery separately.
+
+## Why can't I make First Aid Bandages?
+
+Select the job in [Plan](crafting.md). Check the skill warning first. If Medical requires level 5, read Medical Journals to reach it. For ten crafts with no bandages or cream on hand, check for 40 Aloe Vera Leaves and 100 Cloth Fragments. Enable backpack ingredients and automatic pickup so Workshop can use the intermediate items.
+
+## Why has my repair kit order stopped?
+
+Expand Duct Tape under the submitted order in [Progress](progress.md). Check the first unfinished step, including the workbench queue and output tray. If the order says **Auto retry**, free the station and allow pickup. If it says **Stopped**, resolve the warning and select **Resume**.
+
+## Why does my forge show stock but take nothing?
+
+Check the smaller Auto count. A reserve applies separately to each box. Check the [reserve example](forges.md#reserve-per-box), fuel and empty input slots before lowering the reserve.

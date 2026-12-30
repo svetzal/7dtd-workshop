@@ -1,0 +1,11 @@
+[book]
+title = "Workshop player guide"
+language = "en"
+src = "src"
+
+[output.html]
+default-theme = "coal"
+preferred-dark-theme = "coal"
+git-repository-url = "https://github.com/svetzal/7dtd-workshop"
+additional-css = ["guide.css"]
+site-url = "/7dtd-workshop/"

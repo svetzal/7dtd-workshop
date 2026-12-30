@@ -1,0 +1,133 @@
+# Working on Workshop
+
+## Keep the player guide current
+
+When you change what players see or do, update the relevant task in
+[the player guide](book/src/SUMMARY.md) and the [changelog](CHANGELOG.md)
+in the same commit. Include a specific recovery step for new warnings.
+For new screens, capture a solo game without private information. Add the
+image to `book/src/images/` with alt text and a caption naming the build.
+
+Use Python 3.9 or later and mdBook 0.5.4. Run these commands at the repository root.
+
+```sh
+python3 book/build.py
+python3 -m http.server 8000 --directory book/book
+```
+
+Open <http://localhost:8000/>. The build checks rendered links, images,
+chapter inclusion and version labels. It reads the version from `ModInfo.xml`.
+Use `GITHUB_REF=refs/tags/v<version>` with the actual version to test the release label locally.
+
+Pushes to main check the guide. The **Build Workshop** workflow can publish
+a preview from main with **preview_guide** before the first GitHub release.
+For a release tag, the guide must pass before the ZIP publishes. Only after
+the release succeeds does GitHub Pages deploy the matching guide.
+The published site is <https://vetzal.ca/7dtd-workshop/>.
+
+## Build a distribution ZIP
+
+Record changes under **Unreleased** in the [changelog](CHANGELOG.md).
+Before a release, set the version in `ModInfo.xml` and move the changes under
+a heading such as `## [0.13.0] - 2026-12-29`. Keep an empty Unreleased heading
+above it. Commit and push to `main`, then push the matching tag (for example,
+`git tag -a v0.13.0 -m "Workshop 0.13.0"` and `git push origin v0.13.0`).
+After the build passes, GitHub publishes that entry with the verified ZIP.
+Pushes to `main` and manual runs never create a mod release. The workflow
+runs the .NET tests and compiles against the 7 Days to Die 3.5 dedicated server
+assemblies downloaded from Steam. The ZIP contains only the Workshop loader,
+planner, manifest, window patch, localization file and MIT license. The Mac integration checks
+below still require the installed game.
+
+To build the same package locally with the Mac game references, run these commands.
+
+```sh
+dotnet run --project tests -c Release
+dotnet build Workshop.csproj -c Release
+python3 package.py
+```
+
+Find the ZIP in `dist/`.
+
+## Build and install
+
+Use the .NET 8 SDK and the Steam installation on this Mac. Quit the game for the
+first install or when changing the loader, UI XML, localization or manifest. Run `./install.sh` to test,
+build and install. For another installation, set `GameDir` to the directory containing
+`7DaysToDie.app`. To uninstall, quit and move the Workshop directory out of Mods.
+
+### Update during play
+
+1. Edit the planner, survey or window in `src/`. Run `./install.sh` while playing.
+2. In the open overlay, press **Option+Down**. If closed, press **Option+J**.
+3. Check the loaded version at the right of the header, after Auto. The suffix
+   `+r1` counts successful code loads in this session. Forges shows chunk
+   coverage for a saved base instead of the counter. A refresh keeps the selected reserve and tab index, and
+   returns to the first row. An identical build only refreshes the snapshot.
+
+The loader in `host/` owns the game callbacks, keyboard controls and view contract.
+It calls the current view's background update during active solo play. The reloadable
+code owns pickup timing and delivery. The loader reads `WorkshopPlans.bytes` on demand. The installer replaces
+that file atomically. Install only trusted builds, since the code runs inside the game.
+A failed load or scan leaves the prior snapshot marked stale. Correct the build and
+refresh again. On a first-load failure, check the game log and retry with Option+Down.
+A successful scan does not guarantee that a changed renderer will draw correctly.
+
+Mono retains loaded code until exit. Restart after a long series of changes if memory
+use grows. Set the Workshop release in `ModInfo.xml` using semantic versioning
+(`major.minor.patch`). The planner build reads that version. A version bump alone
+can load during play. The game updates its mod listing on restart. Other manifest
+changes and changes to the loader, contract or startup hooks require a restart. This workflow does not reload other mods.
+
+### Verify hot reload outside the game
+
+Run `./integration/check.sh` on the Mac with the command line developer tools and
+Rosetta available. It starts the game's bundled Intel Mono runtime in a separate process,
+loads two builds with the same assembly name, checks failure recovery and instantiates
+the production view. A separate check uses the game's stack and grid types with a
+small in-memory item registry and a stand-in for Unity's profiler marker. It checks
+transfers and rollback. The checks do not launch Unity or open a save.
+
+## In-game checks
+
+1. Open Workshop and verify that Craft plan has both the base and submission controls.
+2. Select Forges under Crafting. Press Right five times and check Inventory, Bases, Settings, Home and the return to Forges.
+3. Add crushed sand with the recipe hammer. Check the proposed split across nearby cement mixers.
+   Submit the plan and compare Progress with the mixer queues. Close Workshop,
+   reopen it and check that the counts advance. Check the backpack after the last craft finishes.
+4. Use a long craft plan to check paging. Check that opening inventory closes
+   the overlay. Compare stack counts and queues before and after scanning an idle base.
+5. Check that the frame is centred and the reserve, Auto, pin and submit buttons
+   respond within their visible edges. Watch a burning forge with Auto off. Check that
+   fuel and melt times decrease without pressing **Option+Down**. Turn Auto on and
+   watch the next load appear. Compare the forge plan with every forge in range. Check that Small batches leaves loaded slots alone.
+   Cycle the reserve and verify that only surplus items are available. Compare the estimate with a timed melt under uninterrupted
+   burning. Confirm that refreshing the preview leaves inventory and ignition unchanged.
+6. Check the latest game log for `[Workshop]` and any scan errors.
+7. With the overlay open, change a visible label in `src/Overlay.cs`, run `./install.sh`
+   and refresh. Check the new label and revision. Refresh again without rebuilding
+   and check that the revision stays the same. Restore the label, reinstall and refresh.
+8. In a disposable solo world, test a cold empty forge with iron, clay and no fuel.
+   Start automation. Check that nothing moves. Add coal or wood above the reserve, close the box and
+   check for ignition and corresponding withdrawals. Check locked stacks and compare
+   raw counts plus smelted units by weight. Walk out of range until the batch ends.
+   Return and check that loading resumes. Stop automation and check that it stays off.
+9. Check the Auto switch with the mouse and shortcut. Confirm that the switch,
+   header and actual transfers agree. Check that clicking does not attack or turn
+   the camera. Switch tabs and check that the camera stays still. Close each page with Esc
+   and check that camera control returns without pausing. Press Esc again to pause. Check that Option+J still works.
+10. Put raw meat in an unlocked backpack slot and fuel in a campfire. Submit charred
+    meat with no meat in storage. Check delivery with Workshop closed. Repeat with
+    a full pack and make room to check the retry. Pin the base, leave its radius
+    and compare At base and Remote. Check the saved options after restarting.
+11. With a cooking pot at a campfire and a chemistry station nearby, add two
+    campfire paint crafts. Compare As selected and Fewer inputs. Queue work at
+    the chemistry station and check the Fastest estimate. Verify that the tray
+    or backpack receives exactly 500 paint.
+12. Below Medical level 5, plan ten First Aid Bandages with 40 Aloe Leaves and
+    100 Cloth Fragments. Check the skill level, Medical Journal hint and both
+    ingredient branches. Submit and verify that stock and queues stay unchanged.
+    Raise Medical to 5 and refresh. With backpack ingredients and automatic
+    pickup enabled, check for Ingredients first. Submit once. Check Progress
+    for ten cream and ten bandages, followed by ten First Aid Bandages.
+    Confirm that only one final batch enters the workbench queues.

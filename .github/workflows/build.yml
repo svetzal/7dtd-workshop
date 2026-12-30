@@ -4,6 +4,11 @@ on:
     branches: [main]
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      preview_guide:
+        description: Publish a development guide before the first release
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -44,8 +49,31 @@ jobs:
           archive: false
           if-no-files-found: error
 
+  guide:
+    name: Check player guide
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install mdBook
+        run: |
+          archive=mdbook-v0.5.4-x86_64-unknown-linux-gnu.tar.gz
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$archive" "https://github.com/rust-lang/mdBook/releases/download/v0.5.4/$archive"
+          echo "3f28de05dafca9d0f2eab99c662116b0e37b89b1d96a08f8f430b9eeae958cd7  $RUNNER_TEMP/$archive" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/guide-tools"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/guide-tools" mdbook
+          echo "$RUNNER_TEMP/guide-tools" >> "$GITHUB_PATH"
+      - name: Build and validate chapters, links and images
+        run: python3 book/build.py
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.preview_guide
+        with:
+          path: book/book
+
   release:
-    needs: build
+    needs: [build, guide]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     permissions:
@@ -64,3 +92,33 @@ jobs:
           unzip -t "$zip"
           test -n "$NOTES"
           gh release create "$GITHUB_REF_NAME" "$zip" --repo "$GITHUB_REPOSITORY" --verify-tag --notes "$NOTES"
+
+  publish-guide:
+    needs: [guide, release]
+    if: >-
+      !cancelled() && needs.guide.result == 'success' &&
+      (needs.release.result == 'success' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.preview_guide))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: workshop-pages
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Prevent a preview from replacing a published release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          count=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq 'length')
+          test "$count" = 0
+      - name: Publish player guide
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -159,6 +159,46 @@ class ForgeInventory
         var pinned = memory.Observe("Pinned", Array.Empty<string>(), 1000, 100);
         remembered = memory.Observe("Home", Array.Empty<string>(), 129, 100);
         Check(remembered.ContainsKey(names[1]) && pinned[names[1]].Pinned, "Lost remembered or pinned home on reload");
+        var supplies = Slots(12, 40, 6000);
+        supplies[0] = Stack(2, 12);
+        supplies.SetLocked(2, true);
+        var spare = Slots(6000);
+        var bag = Slots(0, 0, 0);
+        bag.SetLocked(0, true);
+        InventoryPlan Refill(bool backpack = true) => new InventoryPlan(new StorageGrid(bag, "Bag"),
+            new List<StorageGrid> {
+                new StorageGrid(spare, "Spare", homes: remembered),
+                new StorageGrid(supplies, "Pinned", homes: pinned)
+            }, true, StashMode.Expand, backpack);
+        Check(Refill(false).Total == 0, "Backpack pins opened a vehicle stack");
+        var refill = Refill();
+        Check(refill.Lines.Single().Held == 0 && refill.Total == 6000 && bag[1].IsEmpty() &&
+            refill.Lines.Single().Routes.First().StartsWith("Pinned +40"), "Missing pin preview or wrong source priority");
+        bag.SetLocked(1, true);
+        Check(!refill.Matches(Refill()), "Accepted a changed target slot");
+        bag.SetLocked(1, false);
+        refill.Apply();
+        Check(bag[0].IsEmpty() && bag[1].count == 6000 && bag[2].IsEmpty() && spare[0].count == 40 &&
+            supplies[0].count == 12 && supplies[1].IsEmpty() && supplies[2].count == 6000 && Refill().Total == 0,
+            "Restock must open one stack, skip unrelated and locked stock and stop at the limit");
+        bag[1] = ItemStack.Empty;
+        bag.SetLocked(1, true);
+        bag.SetLocked(2, true);
+        Check(Refill().Lines.Single().Note == "No unlocked backpack space", "Missing full backpack warning");
+        bag.SetLocked(2, false);
+        Refill().Apply();
+        Check(bag[2].count == 40 && spare[0].IsEmpty(), "Partial fallback from another box");
+        bag[2] = ItemStack.Empty;
+        Check(Refill().Lines.Single().Note == "No available stock", "Missing pin had no shortage explanation");
+        spare[0] = Stack(1, 5);
+        var priorHome = remembered[names[1]];
+        memory.Pin("Home", names[1]);
+        Check(Refill().Lines.Count == 1 && Refill().Total == 5, "Duplicate pins requested two stacks");
+        memory.Forget("Home", names[1]);
+        remembered[names[1]] = priorHome;
+        memory.Forget("Pinned", names[1]);
+        Check(Refill().Lines.Count == 0, "Forgotten pins still requested missing items");
+        memory.Pin("Pinned", names[1]);
         var primary = Slots(0);
         var alternate = Slots(5900, 0);
         var old = Slots(0);

@@ -171,7 +171,7 @@ namespace Workshop
                 if (vehicles.Count == 0) inventoryMessage = "No available owned vehicles nearby.";
                 return;
             }
-            if (restock) Text(new Rect(655, 100, 275, 41), "Fill existing stacks", 16, Secondary);
+            if (restock) Text(new Rect(655, 100, 275, 41), ReferenceEquals(cargoVehicle, null) ? "Fill stacks + missing pins" : "Fill existing stacks", 16, Secondary);
             else if (Button(new Rect(650, 100, 280, 41), "Mode   /   " + stashModes[(int)inventoryOptions.Mode] + "   >"))
             {
                 inventoryOptions.Mode = (StashMode)(((int)inventoryOptions.Mode + 1) % 3);
@@ -188,10 +188,10 @@ namespace Workshop
                 var line = transfer.Lines[i];
                 int y = 179 + (i - offset) * 55;
                 Fill(new Rect(5, y, 929, 52), i % 2 == 0 ? Slate : Ink);
-                var item = line.Stack.itemValue.ItemClass;
-                Icon(new Rect(10, y + 2, 48, 48), item.GetIconName());
-                Text(new Rect(65, y, 222, 52), item.GetLocalizedItemName(), 16, wrap: true);
-                Text(new Rect(285, y, 74, 52), $"{line.Stack.count:N0}", 16, Secondary, TextAnchor.MiddleRight);
+                var item = ItemClass.GetItemClass(line.Name, false);
+                Icon(new Rect(10, y + 2, 48, 48), item?.GetIconName());
+                Text(new Rect(65, y, 222, 52), item?.GetLocalizedItemName() ?? line.Name, 16, wrap: true);
+                Text(new Rect(285, y, 74, 52), $"{line.Held:N0}", 16, Secondary, TextAnchor.MiddleRight);
                 Text(new Rect(368, y, 88, 52), $"{line.Moved:N0}", 17, line.Moved > 0 ? Complete : Color.white, TextAnchor.MiddleRight, true);
                 Text(new Rect(490, y, 380, 52), line.Routes.Count == 0 ? line.Note :
                     line.Routes[0] + (line.Note == null ? "" : "   /   " + line.Note), 15, line.Note == null ? Color.white : Warn, wrap: true);
@@ -230,7 +230,7 @@ namespace Workshop
                 return;
             }
             if (box.Overflow) { Text(new Rect(14, 156, 907, 34), "Overflow storage does not learn or accept pins.", 17, Secondary); return; }
-            Text(new Rect(14, 144, 907, 32), "Pin items from this box or your backpack. Forget removes the pin and empty history.", 15, Secondary);
+            Text(new Rect(14, 144, 907, 32), "Pin to stash here and restock a missing backpack stack. Forget removes the pin.", 15, Secondary);
             for (int i = offset; i < Math.Min(homeItems.Count, offset + rows); i++)
             {
                 int y = 179 + (i - offset) * 55;

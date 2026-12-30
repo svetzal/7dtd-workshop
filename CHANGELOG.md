@@ -23,6 +23,9 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Restock checks pinned boxes first and replaces a missing pinned item with
+  up to one stack in an unlocked backpack slot.
+
 - Move Settings to the right end of the tab bar. Arrow keys follow the same order.
 - Use white headings, grey hints and outlined buttons across Workshop panels.
   Hide New base while the form is open to prevent accidental resets.

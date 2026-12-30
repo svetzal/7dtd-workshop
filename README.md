@@ -25,7 +25,7 @@ and drones. Only Inventory can use explicitly selected vehicle cargo.
 ## Inventory
 
 Open **Inventory** and choose **Stash** to put items away or **Restock** to fill
-stacks you already carry. Both actions show a preview. Click **Apply stash** or
+existing stacks and replace missing pinned items. Both actions show a preview. Click **Apply stash** or
 **Apply restock** to move items. If a transfer changes during the preview,
 Workshop shows a new preview for you to review. It leaves items that do not fit
 at their source. After the transfer, check the receipt for the box coordinates
@@ -34,7 +34,7 @@ if Restock just emptied a different box. Click **New preview** to continue.
 
 - **Nearby** always follows you. For remote access, stand near your crates
   and click **Nearby / Pin a base** to save the location in this world.
-  A pin for an individual item only controls where Stash puts that item.
+  Use **Inventory > Storage** to pin individual items.
 - Click **Base** to cycle through saved bases and Nearby. The selection also
   controls Forges. Enter the base radius first, or turn on **Remote transfers**
   under **Inventory > Options**. Remote inventory access defaults to off and
@@ -67,6 +67,11 @@ does not learn new homes. Restock can draw from it.
 
 Open **Inventory > Storage**. Click the container name to cycle boxes. Click
 **Pin** beside an item in the box or your backpack to give that box priority.
+Backpack Restock checks pinned boxes first, then other accessible storage.
+If you have none of a pinned item, Restock starts one stack in an unlocked
+empty backpack slot. Multiple pins for the same item still request one stack.
+Vehicles only refill existing stacks. Remembered items do not start new stacks.
+
 Click **Forget** to remove a pin or an empty association. If stock remains,
 the box still qualifies as a matching destination.
 

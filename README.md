@@ -65,7 +65,7 @@ and uses the same selection at every base.
   in unlocked backpack slots, even when nothing goes to storage.
   Locked backpack stacks count toward Keep.
 - Click the loadout name to cycle selections. Keep targets take effect
-  immediately. Stash can deposit unlisted items. Restock only retrieves
+  immediately. Stash can deposit unlisted items. Restock only fills
   listed supplies. Pins still give a box priority. Select **No loadout** to
   restore ordinary Stash and Restock. Vehicle transfers ignore loadouts.
 - **Preview loadout** shows the proposed toolbelt, backpack and storage
@@ -73,7 +73,24 @@ and uses the same selection at every base.
   equipment is missing or displaced items cannot fit, Workshop blocks the
   exchange. Supply shortages appear in the preview and allow partial refills.
 
-**Upgrade and repair** starts on for each new loadout. Workshop looks for
+**Craft missing** starts on for each loadout, including existing ones.
+Workshop checks available stacks first. Preview shows the proposed craft
+quantity and direct ingredient costs. Apply loadout can queue missing
+stackable toolbelt items and backpack supplies. Apply restock does this for
+backpack Keep quantities only. Turn the option off to use existing stock only.
+
+For example, if slot 10 needs 141 Building Blocks and you have 138 with none
+in storage, Workshop offers to make three for six wood. Check **Progress**
+for the order and any ingredient jobs. Workshop checks each job again after
+moving items. If jobs compete for materials or queue space, earlier jobs
+can start while later ones report a shortage. Inventory moves still stand.
+
+After automatic delivery, Workshop tops up the saved toolbelt slot if the
+same loadout is active, crafting is enabled and the slot can accept the item.
+Keep the backpack and toolbelt slots unlocked. With **Leave in tray**, collect
+the items and apply the loadout again.
+
+**Upgrade + repair** starts on for each new loadout. Workshop looks for
 the saved item by type, quality and seed. It can exchange it for a higher
 quality item of the same type with empty, compatible mod and cosmetic slots.
 The original goes into the replacement's source slot. The active loadout then

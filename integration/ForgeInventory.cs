@@ -312,6 +312,37 @@ class ForgeInventory
         Console.WriteLine("Stash, expansion, top-up, locks, vehicle slots, rollback, memory, pins and overflow passed.");
         Console.WriteLine("Game grid transfers, per-box reserves, locked slots, mixed fuels and rollback passed.");
 
+        using (var writer = new System.IO.BinaryWriter(System.IO.File.Create("WorkshopLoadouts.bin")))
+        {
+            writer.Write(1);
+            writer.Write("Old");
+            writer.Write("Old");
+            writer.Write(false);
+            writer.Write((ushort)0);
+            writer.Write(0);
+        }
+        Check(Loadouts.Read(".").Active.CraftMissing, "Previous loadout format lost its active selection");
+        var frameBelt = Slots(0,0,0,0,0,0,0,0,0,141);
+        var frameBag = Slots(0);
+        var builder = Loadout.Capture(new StorageGrid(frameBag, "Bag"), new StorageGrid(frameBelt, "Belt"), false);
+        frameBelt[9] = Stack(1,138);
+        var shortage = new LoadoutExchange(builder, new StorageGrid(frameBelt, "Belt"),
+            new StorageGrid(frameBag, "Bag"), new List<StorageGrid>(), StashMode.Expand, name => name);
+        Check(shortage.Missing[names[1]] == 3 && shortage.BeltNeeds[9] == 3, "Queue only three missing blocks");
+        var deliveryOrder = new SupplyCraft { Name = names[1], Slots = { [9] = 3 } };
+        frameBag[0] = Stack(1,3);
+        void Equip() => deliveryOrder.Equip(builder, new StorageGrid(frameBag,"Bag"), new StorageGrid(frameBelt,"Belt"));
+        frameBelt.SetLocked(9,true);
+        Equip();
+        Check(frameBag[0].count == 3, "Delivery ignored a new toolbelt lock");
+        frameBelt.SetLocked(9,false);
+        Equip();
+        Check(frameBelt[9].count == 141 && frameBag[0].IsEmpty(), "Delivery missed saved slot 10");
+        builder.Keep[names[1]] = 10;
+        var refillPlan = new InventoryPlan(new StorageGrid(frameBag,"Bag"),
+            new List<StorageGrid> { new StorageGrid(Slots(7),"Box") }, true, StashMode.Expand, true, builder);
+        Check(refillPlan.Lines.Single().Missing == 3, "Restock did not subtract available supplies");
+
         var belt = Slots(5, 0);
         belt[1] = Stack(2, 1);
         var gear = Slots(10, 20, 0);
@@ -327,9 +358,10 @@ class ForgeInventory
         book.Name(mining.Copy(), "Spare");
         book.Active.Keep[names[1]] = 0;
         book.Active = mining;
+        mining.CraftMissing = false;
         book.Save(".");
         book = Loadouts.Read(".");
-        Check(book.Active.Name == "Mining" && book.Active.Keep[names[1]] == 10 &&
+        Check(!book.Active.CraftMissing && book.Active.Name == "Mining" && book.Active.Keep[names[1]] == 10 &&
             book.Active.Belt[1].Name == names[2], "Active loadout did not survive a save");
         InventoryPlan Supplies(bool restock) => new InventoryPlan(new StorageGrid(gear, "Bag"),
             new List<StorageGrid> { new StorageGrid(locker, "Supplies") }, restock, StashMode.Expand, true, book.Active);
@@ -374,6 +406,8 @@ class ForgeInventory
         belt[1] = ItemStack.Empty;
         Check(Exchange().Blocker?.Contains(names[2]) == true, "Did not identify missing belt item");
 
+        book.Active.CraftMissing = true;
+        Check(Exchange().BeltNeeds[1] == 1, "Missing toolbelt stack was not sent for recipe lookup");
         belt[0] = ItemStack.Empty;
         belt[1] = Stack(2, 1);
         var movedBelt = Capture(false);

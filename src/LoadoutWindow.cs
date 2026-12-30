@@ -29,8 +29,21 @@ namespace Workshop
                 .Select(s => s.itemValue.ItemClass.GetItemName());
             supplies.AddRange(active.Keep.Keys.Concat(carried).Distinct().OrderBy(ItemLabel));
             supplies.AddRange(stored.Except(supplies.ToArray()).OrderBy(ItemLabel));
-            if (loadoutView == LoadoutView.Preview)
-                exchange = new LoadoutExchange(active, toolbelt, inventory.Bag, inventory.Boxes, inventoryOptions.Mode, ItemLabel);
+            if (loadoutView != LoadoutView.Preview) return;
+            exchange = new LoadoutExchange(active, toolbelt, inventory.Bag, inventory.Boxes, inventoryOptions.Mode, ItemLabel);
+            if (exchange.Blocker != null) return;
+            foreach (var need in exchange.Missing)
+            {
+                var order = PreviewSupply(player, need.Key, need.Value);
+                foreach (var slot in exchange.BeltNeeds.Where(p => active.Belt[p.Key].Name == need.Key))
+                    order.Slots.Add(slot.Key, slot.Value);
+                string destination = order.Slots.Count == 0 ? "Backpack" :
+                    "Toolbelt " + string.Join(", ", order.Slots.Keys.Select(i => "#" + (i + 1)));
+                string detail = $"{destination}   /   {ItemLabel(need.Key)}   /   {order.Summary}";
+                if (order.Slots.Count > 0 && order.Recipe == null)
+                { exchange.Blocker = detail; return; }
+                exchange.Preview.Add(detail);
+            }
         }
 
         void SaveLoadout(LoadoutView view, bool reset = true)
@@ -69,8 +82,10 @@ namespace Workshop
                 { loadoutView = LoadoutView.Belt; ResetInventory(); return; }
                 if (Button(new Rect(326, 147, 154, 34), "Manage", loadoutView == LoadoutView.Manage))
                 { loadoutView = LoadoutView.Manage; ResetInventory(); return; }
-                if (Button(new Rect(486, 147, 444, 34), "Upgrade and repair   /   " + (active.Upgrades ? "On" : "Off"), active.Upgrades))
+                if (Button(new Rect(486, 147, 218, 34), "Upgrade + repair   " + (active.Upgrades ? "On" : "Off"), active.Upgrades))
                 { active.Upgrades = !active.Upgrades; SaveLoadout(loadoutView); return; }
+                if (Button(new Rect(709, 147, 221, 34), "Craft missing   " + (active.CraftMissing ? "On" : "Off"), active.CraftMissing))
+                { active.CraftMissing = !active.CraftMissing; SaveLoadout(loadoutView); return; }
             }
             if (loadoutView == LoadoutView.Manage || loadoutView == LoadoutView.Delete)
             { ManageLoadouts(active); return; }
@@ -120,9 +135,10 @@ namespace Workshop
                 }
                 else
                 {
-                    Text(new Rect(16, 515, 675, 49), exchange.Changes == 0 ? "No items to move." :
+                    Text(new Rect(16, 515, 675, 49), CanCraft ? "Apply to move items and queue missing supplies at this base." :
+                        exchange.Changes == 0 ? "No items to move." :
                         $"{exchange.Changes} slot changes   /   Apply to move items and pay repair costs.", 16);
-                    if (exchange.Changes > 0 && Button(new Rect(707, 515, 223, 49), "Apply loadout"))
+                    if ((CanCraft || exchange.Changes > 0) && Button(new Rect(707, 515, 223, 49), "Apply loadout"))
                     {
                         var preview = exchange;
                         var player = GameManager.Instance.World.GetPrimaryPlayer();
@@ -138,7 +154,7 @@ namespace Workshop
                         }
                         loadoutView = LoadoutView.Supplies;
                         ResetInventory();
-                        inventoryMessage = "Loadout applied.";
+                        inventoryMessage = QueueSupplies("Loadout applied.");
                     }
                 }
             }

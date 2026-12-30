@@ -18,7 +18,8 @@ namespace Workshop
         float nextPickup;
         public int Radius => Settings.Radius;
 
-        public bool HasWork => Bases.Locations.Any(site => site != Bases.Nearby && site.ShutDownIdle) ||
+        public bool HasWork => beltDeliveries.Any(e => e.Job.Stations.Count > 0 && e.Job.Stations.All(p => p.PickupFinished)) ||
+            Bases.Locations.Any(site => site != Bases.Nearby && site.ShutDownIdle) ||
             (history.AwaitingPickup && Bases.Locations.Any(NeedsBase));
         public bool NeedsBase(WorkshopBase site) => history.NeedsBase(site);
         List<string> results;
@@ -40,6 +41,7 @@ namespace Workshop
             forgeSkipped = scanSkipped;
             refreshFailed = false;
             Changed = false;
+            if (history != CraftHistory.For(world)) beltDeliveries.Clear();
             history = CraftHistory.For(world);
             plan = history.NextPlan;
             inventoryOptions ??= new InventoryOptions();
@@ -74,6 +76,7 @@ namespace Workshop
                 history.FinishIngredients((recipe, count, tier, number, continuation) =>
                     Survey.Submit(world, player, recipe, count, tier, number, continuation.Root.Site, continuation), site);
             }
+            if (beltDeliveries.Count > 0) FinishBeltDeliveries(player);
         }
 
         void RefreshPanel(int tab)

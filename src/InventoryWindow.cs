@@ -57,6 +57,8 @@ namespace Workshop
             inventoryNeedsScan = false;
             loadingStorage = showingReceipt = false;
             var previous = transfer;
+            var earlierOrders = supplyCrafts.Select(o => (o.Name, o.Recipe, o.Crafts, o.Summary)).ToList();
+            supplyCrafts.Clear();
             exchange = null;
             inventory = null;
             transfer = null;
@@ -100,8 +102,12 @@ namespace Workshop
                 !InventorySurvey.Vehicles(world, player, Radius).Any(v => ReferenceEquals(v, cargoVehicle)))
                 throw new InvalidOperationException("Vehicle unavailable. Choose another source or destination.");
             transfer = inventory.Plan(cargoVehicle, inventoryPage == InventoryPage.Restock, inventoryOptions.Mode, loadouts.Active);
+            if (loadouts.Active?.CraftMissing == true)
+                foreach (var line in transfer.Lines.Where(l => l.Missing > 0))
+                    line.Note = PreviewSupply(player, line.Name, line.Missing).Summary;
             if (!apply) return;
-            if (previous == null || !previous.Matches(transfer))
+            if (previous == null || !previous.Matches(transfer) ||
+                !earlierOrders.SequenceEqual(supplyCrafts.Select(o => (o.Name, o.Recipe, o.Crafts, o.Summary))))
             {
                 inventoryMessage = "Inventory changed. Review the new preview before applying.";
                 inventoryWarning = true;
@@ -110,15 +116,16 @@ namespace Workshop
             int count = transfer.Total;
             transfer.Apply();
             showingReceipt = true;
-            transfer.Lines.RemoveAll(line => line.Moved == 0 && line.Combined == 0);
+            transfer.Lines.RemoveAll(line => line.Moved == 0 && line.Combined == 0 && line.Missing == 0);
             inventoryMessage = transfer.Combined > 0 ?
                 $"Stashed {count:N0} items. Combined {transfer.Combined:N0} in your backpack." :
                 $"Moved {count:N0} items. Review the containers above or refresh for a new preview.";
             inventoryWarning = false;
+            inventoryMessage = QueueSupplies(inventoryMessage);
             RequestedTab = WorkshopTabs.Inventory;
         }
 
-        static string ItemLabel(string name) => ItemClass.GetItemClass(name, false)?.GetLocalizedItemName() ?? name;
+        static string ItemLabel(string name) => ItemClass.GetItemClass(name, false) is ItemClass item ? SupplyNames.Display(item) : name;
 
         void DrawInventory(int offset, int rows)
         {
@@ -211,7 +218,7 @@ namespace Workshop
                 Fill(new Rect(5, y, 929, 52), i % 2 == 0 ? Slate : Ink);
                 var item = ItemClass.GetItemClass(line.Name, false);
                 Icon(new Rect(10, y + 2, 48, 48), item?.GetIconName());
-                Text(new Rect(65, y, 222, 52), item?.GetLocalizedItemName() ?? line.Name, 16, wrap: true);
+                Text(new Rect(65, y, 222, 52), item == null ? line.Name : SupplyNames.Display(item), 16, wrap: true);
                 Text(new Rect(285, y, 74, 52), $"{line.Held:N0}", 16, Secondary, TextAnchor.MiddleRight);
                 int moving = line.Moved + line.Combined;
                 Text(new Rect(368, y, 88, 52), $"{moving:N0}", 17, moving > 0 ? Complete : Color.white, TextAnchor.MiddleRight, true);
@@ -226,7 +233,9 @@ namespace Workshop
             if (transfer.Lines.Count == 0) Text(new Rect(18, 198, 888, 45),
                 restock && loadouts.Active != null && ReferenceEquals(cargoVehicle, null) ?
                     "Set Keep quantities in Loadouts to restock supplies." : cargo + " is empty.", 18, Secondary);
-            if (inventoryMessage == null && transfer.Combined > 0)
+            if (inventoryMessage == null && CanCraft)
+                Text(new Rect(14, 515, 685, 49), $"Move {transfer.Total:N0} items and queue {supplyCrafts.Count(o => o.Recipe != null)} craft jobs", 17);
+            else if (inventoryMessage == null && transfer.Combined > 0)
                 Text(new Rect(14, 515, 685, 49), $"Stash {transfer.Total:N0}   /   Combine {transfer.Combined:N0} in backpack", 17, Secondary);
             else if (inventoryMessage == null && inventoryOptions.Remote && Bases.Selected == Bases.Nearby && inventory.Boxes.Count == 0)
                 Text(new Rect(14, 515, 685, 49), Bases.Locations.Count == 1 ?
@@ -239,7 +248,7 @@ namespace Workshop
                 if (Button(new Rect(711, 515, 220, 49), "New preview")) ResetInventory();
                 return;
             }
-            if ((transfer.Total > 0 || transfer.Combined > 0) && Button(new Rect(711, 515, 220, 49), restock ? "Apply restock" : "Apply stash"))
+            if ((CanCraft || transfer.Total > 0 || transfer.Combined > 0) && Button(new Rect(711, 515, 220, 49), restock ? "Apply restock" : "Apply stash"))
                 ScanInventory(true);
         }
 

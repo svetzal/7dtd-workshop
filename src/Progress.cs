@@ -167,7 +167,7 @@ namespace Workshop
             else
                 foreach (var item in recipe.ingredients)
                     Branches.Add(new ProgressBranch(new IngredientRow {
-                        Name = item.itemValue.ItemClass.GetLocalizedItemName(), Icon = item.itemValue.ItemClass.GetIconName(),
+                        Name = SupplyNames.Display(item.itemValue.ItemClass), Icon = item.itemValue.ItemClass.GetIconName(),
                         Need = (long)item.count * Total }));
         }
 
@@ -201,7 +201,7 @@ namespace Workshop
             Product = recipe.itemValueType;
             secondsPerCraft = Math.Max(.01, recipe.craftingTime);
             var product = recipe.GetOutputItemClass();
-            Name = product.GetLocalizedItemName() + (product.HasQuality ? $"  T{recipe.craftingTier}" : "");
+            Name = SupplyNames.Display(product) + (product.HasQuality ? $"  T{recipe.craftingTier}" : "");
             Icon = product.GetIconName();
             Stations = parts.Select(p => new StationProgress(p.Key, recipe, p.Value)).ToList();
             Total = waitingCount ?? parts.Values.Sum();

@@ -63,14 +63,14 @@ namespace Workshop
                     if (ingredient.count <= 0) continue;
                     if (crafts > long.MaxValue / ingredient.count)
                     {
-                        rows.Add(new IngredientRow { Name = item.GetLocalizedItemName(), Icon = item.GetIconName(),
+                        rows.Add(new IngredientRow { Name = SupplyNames.Display(item), Icon = item.GetIconName(),
                             Depth = depth, Have = have, Action = "Quantity too large", Blocked = true, Need = -1 });
                         continue;
                     }
                     long need = crafts * ingredient.count;
                     long missing = Math.Max(0, need - have);
                     stock[key] = Math.Max(0, have - need);
-                    var row = new IngredientRow { Name = item.GetLocalizedItemName(), Icon = item.GetIconName(),
+                    var row = new IngredientRow { Name = SupplyNames.Display(item), Icon = item.GetIconName(),
                         Depth = depth, Have = have, Need = need, Action = "In stock" };
                     rows.Add(row);
                     if (missing == 0) continue;
@@ -141,7 +141,7 @@ namespace Workshop
                             fallbackStock = stock;
                         }
                         rows.RemoveRange(start - 1, rows.Count - start + 1);
-                        row = new IngredientRow { Name = item.GetLocalizedItemName(), Icon = item.GetIconName(),
+                        row = new IngredientRow { Name = SupplyNames.Display(item), Icon = item.GetIconName(),
                             Depth = depth, Have = have, Need = need, Blocked = true };
                         rows.Add(row);
                     }

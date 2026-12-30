@@ -1,0 +1,142 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Workshop
+{
+    internal static class SupplyNames
+    {
+        public static string Display(ItemClass item)
+        {
+            var key = item.GetItemName();
+            if (key != null && key.EndsWith(":VariantHelper", StringComparison.Ordinal))
+            {
+                var localized = Localization.Get(key);
+                if (!string.IsNullOrEmpty(localized) && localized != key) return localized;
+            }
+            return item.GetLocalizedItemName();
+        }
+    }
+
+    internal sealed class SupplyCraft
+    {
+        public Recipe Recipe;
+        public int Crafts;
+        public string Name, Summary;
+        public readonly Dictionary<int, int> Slots = new Dictionary<int, int>();
+
+        public static SupplyCraft Preview(string name, int shortage, IEnumerable<Recipe> recipes,
+            CraftHistory history, WorkshopBase site, Func<Recipe, int> yield,
+            Func<Recipe, int, Action<RecipeOption>, string> check, Func<string, string> label)
+        {
+            var result = new SupplyCraft { Name = name, Summary = $"Short {shortage}   /   No stackable recipe" };
+            foreach (var recipe in recipes)
+            {
+                if (recipe == null || recipe.IsScrap || recipe.isChallenge || recipe.isQuest ||
+                    recipe.ingredients == null || recipe.ingredients.Count == 0 ||
+                    recipe.wildcardCampfireCategory || recipe.wildcardForgeCategory) continue;
+                var output = recipe.GetOutputItemClass();
+                if (output == null || output.GetItemName() != name || output.HasQuality ||
+                    output.MaxCount <= 1 || output.IsQuestItem) continue;
+                var pending = history.Jobs.FirstOrDefault(job => job.Site == site && job.Product == recipe.itemValueType &&
+                    (job.Stations.Count == 0 || job.Stations.Any(s => !s.PickupFinished)));
+                if (pending != null)
+                {
+                    result.Summary = $"Plan {pending.Plan}   /   " + (pending.Stopped ? "Stopped. Check Progress" : "Already queued");
+                    return result;
+                }
+                int batch = yield(recipe);
+                if (batch <= 0) continue;
+                int count = 1 + (shortage - 1) / batch;
+                if (count > short.MaxValue) { result.Summary = "Reduce the Keep quantity"; continue; }
+                RecipeOption chosen = null;
+                string error = check(recipe, count, option => chosen = option);
+                if (error != null || chosen == null) { result.Summary = error ?? "Cannot craft here"; continue; }
+                result.Recipe = recipe;
+                result.Crafts = count;
+                string inputs = string.Join(", ", chosen.Prepared.ingredients.Select(stack =>
+                    $"{(long)stack.count * chosen.Crafts:N0} {label(stack.itemValue.ItemClass.GetItemName())}"));
+                result.Summary = $"Craft {(long)chosen.Crafts * chosen.Prepared.count:N0}   /   {inputs}";
+                break;
+            }
+            return result;
+        }
+
+        // Only fill the approved slot deficits. Never replace anything placed there during crafting.
+        public void Equip(Loadout active, StorageGrid bag, StorageGrid belt)
+        {
+            foreach (var pair in Slots)
+            {
+                int i = pair.Key;
+                if (i >= belt.After.Length || i >= active.Belt.Length || active.Belt[i]?.Name != Name || belt.Locked[i]) continue;
+                var current = belt.After[i];
+                if (!current.IsEmpty() && (!StorageGrid.Plain(current) || current.itemValue.ItemClass.GetItemName() != Name)) continue;
+                int remaining = Math.Min(pair.Value, active.Belt[i].Count - current.count);
+                for (int j = 0; j < bag.After.Length && remaining > 0; j++)
+                {
+                    var stack = bag.After[j];
+                    if (!bag.Locked[j] && StorageGrid.Plain(stack) && stack.itemValue.ItemClass.GetItemName() == Name)
+                        remaining -= InventoryPlan.Move(bag, j, belt, i, remaining);
+                }
+            }
+            var writes = new List<(Action, Action)>();
+            bag.Prepare(writes);
+            belt.Prepare(writes);
+            Transfers.Commit(writes);
+        }
+    }
+
+    public sealed partial class Diagnostics
+    {
+        readonly List<SupplyCraft> supplyCrafts = new List<SupplyCraft>();
+        readonly List<(Loadout Target, SubmittedJob Job, SupplyCraft Order)> beltDeliveries =
+            new List<(Loadout, SubmittedJob, SupplyCraft)>();
+        bool CanCraft => supplyCrafts.Any(order => order.Recipe != null);
+
+        SupplyCraft PreviewSupply(EntityPlayerLocal player, string name, int shortage)
+        {
+            var order = SupplyCraft.Preview(name, shortage, CraftingManager.GetAllRecipes(), history, inventorySite,
+                recipe => XUiM_Recipes.GetRecipeCraftOutputCount(ui, recipe),
+                (recipe, count, show) => Survey.Submit(GameManager.Instance.World, player, recipe, count, 1,
+                    history.NextPlan, inventorySite, preview: show), ItemLabel);
+            supplyCrafts.Add(order);
+            return order;
+        }
+
+        string QueueSupplies(string message)
+        {
+            if (!CanCraft) return message;
+            var world = GameManager.Instance.World;
+            var player = world.GetPrimaryPlayer();
+            int number = history.NextPlan;
+            var failures = new List<string>();
+            foreach (var order in supplyCrafts.Where(o => o.Recipe != null))
+            {
+                string error = Survey.Submit(world, player, order.Recipe, order.Crafts, 1, number, inventorySite);
+                if (error != null) { failures.Add(ItemLabel(order.Name) + "   /   " + error); continue; }
+                if (order.Slots.Count > 0 && Settings.Pickup != Delivery.Manual)
+                    beltDeliveries.Add((loadouts.Active, history.Jobs.Single(j => j.Plan == number && j.Product == order.Recipe.itemValueType), order));
+            }
+            plan = history.NextPlan;
+            inventoryWarning = failures.Count > 0;
+            string receipt = plan > number ? $"Plan {number} queued. See Progress." : message;
+            return failures.Count == 0 ? receipt : receipt + "   /   " + string.Join("   /   ", failures);
+        }
+
+        void FinishBeltDeliveries(EntityPlayerLocal player)
+        {
+            foreach (var entry in beltDeliveries.ToArray())
+            {
+                if (entry.Target != loadouts?.Active || !entry.Target.CraftMissing)
+                { beltDeliveries.Remove(entry); continue; }
+                var parts = entry.Job.Stations;
+                if (parts.Count == 0 || parts.Any(p => !p.PickupFinished)) continue;
+                if (player.inventory.IsHoldingItemActionRunning() || LocalPlayerUI.AnyCursorWindowOpen()) continue;
+                beltDeliveries.Remove(entry);
+                if (parts.All(p => p.Delivered))
+                    entry.Order.Equip(entry.Target, new StorageGrid(player.bag.ItemGrid, "Backpack"),
+                        new StorageGrid(player.inventory.ItemGrid, "Toolbelt"));
+            }
+        }
+    }
+}

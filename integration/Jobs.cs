@@ -140,11 +140,21 @@ class Jobs : ICraftSubmission
         Settings.Set(15, 1, 0, (int)RecipePreference.Fastest);
         pack[0].count = 2;
         var world = (World)FormatterServices.GetUninitializedObject(typeof(World));
+        SupplyCraft QuoteSupply() => SupplyCraft.Preview("foodCharredMeat", 3, new[] { small },
+            CraftHistory.For(world), null, r => r.count, (recipe, count, show) =>
+                Survey.Dispatch(world, 42, new CraftRequest { Options = { new RecipeOption(recipe, recipe, count) } },
+                    Both(), bins, 1, preview: show), n => n);
+        pack[0].count = 6;
+        var supply = QuoteSupply();
+        Check(supply.Crafts == 3 && supply.Summary.Contains("6 foodRawMeat") && pack[0].count == 6 &&
+            a.Tile.Queue.All(q => q == null) && !CraftHistory.For(world).Jobs.Any(), "Unsafe supply preview " + supply.Summary);
+        pack[0].count = 2;
         Check(Survey.Dispatch(world, 42, order, Both(), bins, 1) == null && pack[0].IsEmpty() &&
             a.Tile.Queue.All(q => q == null) && b.Tile.Queue.Last().Recipe == large &&
             b.Tile.Queue.Last().Multiplier == 1 && CraftHistory.For(world).Jobs.Single().Total == 1,
             "Submission did not switch to the affordable recipe and track its actual craft count");
         Settings.Set(15, 1, 0);
+        Check(QuoteSupply().Summary.Contains("Already queued"), "Repeated restock offered duplicate crafting");
         Console.WriteLine("Recipe choice passed queue time, equal output, stock, station capacity and dispatch.");
     }
 
@@ -362,7 +372,7 @@ class Jobs : ICraftSubmission
         bag.SetSlotLocks(new PackedBoolArray(8));
         bool benchInRange = true, tapeAvailable = true;
         int freeSlots = 4;
-        string Submit(CraftContinuation allowed, bool preview = false)
+        string Submit(CraftContinuation allowed, bool preview = false, Action<RecipeOption> supplyPreview = null)
         {
             var bins = new Dictionary<string, List<Survey.Source>>();
             Survey.IncludeBackpack(bins, bag, new HashSet<string>(names));
@@ -384,7 +394,7 @@ class Jobs : ICraftSubmission
                     row.Tree.Count(i => i.Action.StartsWith("First")) == 2, "Wrong stage labels");
                 return row.Warning;
             }
-            return Survey.Dispatch(world, 42, order, stations, bins, 1, tree, 1, allowed);
+            return Survey.Dispatch(world, 42, order, stations, bins, 1, tree, 1, allowed, preview: supplyPreview);
         }
         void Tick()
         {
@@ -402,6 +412,10 @@ class Jobs : ICraftSubmission
         Check(error != null && error.Contains("Cotton") && error.Contains("Short 1") &&
             bag[4].count == 772 && !history.Jobs.Any(), "Missing leaf spent resources or wrong message: " + error);
         bag[6].count = 44;
+        RecipeOption proposed = null;
+        Check(Submit(null, supplyPreview: choice => proposed = choice) == null && proposed?.Prepared == kit &&
+            proposed.Crafts == 20 && !history.Jobs.Any() && bag[6].count == 44 && bag[4].count == 772 &&
+            bench.queue.All(q => q == null) && lab.queue.All(q => q == null), "Supply preview started dependency jobs");
         Check(Submit(null, true) == null && bag[6].count == 44 && !history.Jobs.Any(), "Preview mutated stock");
         Check(Submit(null) == null && bag[4].count == 724 && bag[5].count == 81 && bag[6].IsEmpty(),
             "Parallel ingredient costs wrong");

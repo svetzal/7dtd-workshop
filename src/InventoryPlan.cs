@@ -60,7 +60,7 @@ namespace Workshop
     {
         public string Name;
         public int Held;
-        public int Moved, Combined;
+        public int Moved, Combined, Missing;
         public string Note;
         public readonly List<string> Routes = new List<string>();
     }
@@ -94,7 +94,12 @@ namespace Workshop
                         if (pass == 0 ? !MatchesSupply(stack, target.Key) : cargo.Locked[i] || !stack.IsEmpty()) continue;
                         Restock(cargo, i, boxes, line, need);
                     }
-                    if (line.Moved < need) line.Note = $"Short {need - line.Moved:N0} (stock or space)";
+                    if (line.Moved < need)
+                    {
+                        bool stocked = boxes.Any(box => box.After.Where((s, i) => !box.Locked[i]).Any(s => MatchesSupply(s, target.Key)));
+                        if (!stocked) line.Missing = need - line.Moved;
+                        line.Note = stocked ? "No compatible backpack space" : $"Short {line.Missing:N0} in storage";
+                    }
                 }
                 return;
             }

@@ -99,7 +99,7 @@ namespace Workshop
         {
             var product = job.Recipe.GetOutputItemClass();
             var row = new CraftRow {
-                Name = product.GetLocalizedItemName() + (product.HasQuality ? $"  T{job.Tier}" : ""),
+                Name = SupplyNames.Display(product) + (product.HasQuality ? $"  T{job.Tier}" : ""),
                 Icon = product.GetIconName(), Count = job.Count
             };
             row.Proposal = job;
@@ -133,7 +133,7 @@ namespace Workshop
             foreach (var ingredient in option.Prepared.ingredients)
             {
                 var item = ingredient.itemValue.ItemClass;
-                row.Ingredients.Add((item.GetIconName(), item.GetLocalizedItemName(), (long)ingredient.count * option.Crafts));
+                row.Ingredients.Add((item.GetIconName(), SupplyNames.Display(item), (long)ingredient.count * option.Crafts));
             }
             row.Seconds = quote.Finish;
             row.Inputs = option.Units;

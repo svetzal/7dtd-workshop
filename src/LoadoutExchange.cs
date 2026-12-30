@@ -13,8 +13,19 @@ namespace Workshop
         readonly Func<string, string> label;
         readonly Loadout target;
         readonly BeltItem[] assignments;
+        public readonly Dictionary<string, int> Missing = new Dictionary<string, int>();
+        public readonly Dictionary<int, int> BeltNeeds = new Dictionary<int, int>();
+
+        void Short(int slot, int count)
+        {
+            string name = assignments[slot].Name;
+            BeltNeeds.Add(slot, count);
+            Missing.TryGetValue(name, out int previous);
+            Missing[name] = previous + count;
+        }
+
         public readonly List<string> Preview = new List<string>();
-        public string Blocker { get; private set; }
+        public string Blocker;
         public int Changes { get; private set; }
 
         public LoadoutExchange(Loadout target, StorageGrid belt, StorageGrid bag, List<StorageGrid> boxes,
@@ -36,7 +47,14 @@ namespace Workshop
             var stash = new InventoryPlan(bag, boxes, false, mode, true, target);
             var refill = new InventoryPlan(bag, boxes, true, mode, true, target);
             foreach (var line in refill.Lines.Where(l => l.Held + l.Moved < target.Keep[l.Name]))
-                Preview.Add($"{label(line.Name)}   /   {line.Note}");
+            {
+                if (line.Missing > 0 && target.CraftMissing)
+                {
+                    Missing.TryGetValue(line.Name, out int previous);
+                    Missing[line.Name] = previous + line.Missing;
+                }
+                else Preview.Add($"{label(line.Name)}   /   {line.Note}");
+            }
             foreach (var line in stash.Lines.Where(l => l.Note == "No matching storage" || l.Note?.StartsWith("No space") == true))
                 Preview.Add($"{label(line.Name)}   /   {line.Note}");
             foreach (var grid in grids)
@@ -100,6 +118,11 @@ namespace Workshop
                         Fits(s.Grid.After[s.Slot], belt, i) && Fits(current, s.Grid, s.Slot));
                     if (source.Grid == null)
                     {
+                        if (target.CraftMissing && wanted.Quality == 0)
+                        {
+                            Short(i, wanted.Count);
+                            continue;
+                        }
                         Blocker = $"Toolbelt #{i + 1} needs {label(wanted.Name)}" +
                             (wanted.Quality > 0 ? $" Q{wanted.Quality} (saved item)" : "");
                         return;
@@ -121,7 +144,11 @@ namespace Workshop
                             InventoryPlan.Move(source.Grid, source.Slot, belt, i, wanted.Count - belt.After[i].count);
                     }
                     if (belt.After[i].count < wanted.Count)
-                    { Blocker = $"Toolbelt #{i + 1} needs {wanted.Count} {label(wanted.Name)}"; return; }
+                    {
+                        if (!target.CraftMissing)
+                        { Blocker = $"Toolbelt #{i + 1} needs {wanted.Count} {label(wanted.Name)}"; return; }
+                        Short(i, wanted.Count - belt.After[i].count);
+                    }
                 }
             }
 
@@ -129,7 +156,7 @@ namespace Workshop
             {
                 var stack = belt.After[i];
                 if (stack.IsEmpty()) continue;
-                int excess = stack.count - (assignments[i]?.Count ?? 0);
+                int excess = stack.count - (assignments[i] != null && Exact(stack, assignments[i]) ? assignments[i].Count : 0);
                 if (excess <= 0) continue;
                 if (belt.Locked[i] || stack.itemValue.ItemClass.IsQuestItem)
                 { Blocker = $"Toolbelt #{i + 1} is protected."; return; }
@@ -147,7 +174,7 @@ namespace Workshop
             }
             if (!target.Upgrades) return;
             for (int i = 0; i < assignments.Length; i++)
-                if (assignments[i] != null && !belt.Locked[i] && belt.After[i].itemValue.HasQuality &&
+                if (assignments[i] != null && !belt.Locked[i] && !belt.After[i].IsEmpty() && belt.After[i].itemValue.HasQuality &&
                     !belt.After[i].itemValue.ItemClass.IsQuestItem) Upgrade(i);
         }
 

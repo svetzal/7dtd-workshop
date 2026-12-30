@@ -11,6 +11,9 @@ and [Semantic Versioning](https://semver.org/).
   toolbelt positions. Keep targets control backpack Stash and Restock.
 - Preview equipment changes, mod and dye transfers and repair costs before
   applying a loadout. Turn off upgrades for individual loadouts.
+- Queue missing stackable supplies from Apply loadout or backpack Restock.
+  Set Craft missing per loadout. Automatic delivery fills saved toolbelt
+  slots. Workshop now shows Building Block in place of the shape helper name.
 
 - Preview and apply Stash and Restock from Inventory. Choose your backpack or
   a nearby owned vehicle. Configure shortcuts, overflow storage and optional

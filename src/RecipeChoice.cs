@@ -176,7 +176,7 @@ namespace Workshop
                     if (need > have || need > int.MaxValue || !transfer.Take(item, option.Crafts))
                     {
                         shortage = true;
-                        return $"Short of {item.itemValue.ItemClass.GetLocalizedItemName()}  /  Have {have:N0}, need {need:N0}";
+                        return $"Short of {SupplyNames.Display(item.itemValue.ItemClass)}  /  Have {have:N0}, need {need:N0}";
                     }
                 }
             foreach (var station in parts.Keys)

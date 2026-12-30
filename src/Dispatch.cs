@@ -98,7 +98,7 @@ namespace Workshop
             return capacity;
         }
 
-        internal static string Submit(World world, EntityPlayerLocal player, Recipe original, int count, int tier, int plan, WorkshopBase site, CraftContinuation continuation = null)
+        internal static string Submit(World world, EntityPlayerLocal player, Recipe original, int count, int tier, int plan, WorkshopBase site, CraftContinuation continuation = null, Action<RecipeOption> preview = null)
         {
             if (!ConnectionManager.Instance.IsSinglePlayer || player == null || player.IsDead() ||
                 GameManager.Instance.IsPaused() || LocalPlayerUI.AnyCursorWindowOpen()) return "Unavailable";
@@ -136,7 +136,7 @@ namespace Workshop
             }
             if (names.Count > 0 && player.bag?.ItemGrid is ItemStackGrid backpack)
                 IncludeBackpack(bins, backpack, names);
-            return Dispatch(world, player.entityId, request, stations, bins, plan, tree, tier, continuation, site);
+            return Dispatch(world, player.entityId, request, stations, bins, plan, tree, tier, continuation, site, preview);
         }
 
         internal static void IncludeBackpack(Dictionary<string, List<Source>> bins, ItemStackGrid backpack,
@@ -178,7 +178,7 @@ namespace Workshop
 
         internal static string Dispatch(World world, int owner, CraftRequest request,
             List<CraftStation> stations, Dictionary<string, List<Source>> bins, int plan, IngredientTree tree = null, int tier = 1,
-            CraftContinuation continuation = null, WorkshopBase site = null)
+            CraftContinuation continuation = null, WorkshopBase site = null, Action<RecipeOption> preview = null)
         {
             var planner = new CraftPlanner(stations, bins);
             var quote = planner.Choose(request, out string reason);
@@ -187,8 +187,10 @@ namespace Workshop
                 var root = request.Options[0];
                 var rows = tree.Describe(root, planner);
                 var steps = planner.Components(root, rows, ref reason, continuation?.Remaining, out var remaining);
+                if (steps != null && preview != null) { preview(root); return null; }
                 if (steps != null) return Enqueue(world, owner, steps, plan, continuation, site, root, tier, remaining, rows);
             }
+            if (quote != null && preview != null) { preview(quote.Option); return null; }
             if (quote != null) return Enqueue(world, owner, new List<CraftQuote> { quote }, plan, continuation, site);
             if (continuation != null) continuation.WaitForStation = planner.WaitForStation;
             return reason;

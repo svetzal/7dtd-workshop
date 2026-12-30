@@ -20,7 +20,7 @@ namespace Workshop
     internal sealed class Loadout
     {
         public string Name;
-        public bool Upgrades = true;
+        public bool Upgrades = true, CraftMissing = true;
         public BeltItem[] Belt = Array.Empty<BeltItem>();
         public Dictionary<string, int> Keep = new Dictionary<string, int>();
 
@@ -38,7 +38,7 @@ namespace Workshop
             return result;
         }
 
-        public Loadout Copy() => new Loadout { Belt = (BeltItem[])Belt.Clone(), Upgrades = Upgrades,
+        public Loadout Copy() => new Loadout { Belt = (BeltItem[])Belt.Clone(), Upgrades = Upgrades, CraftMissing = CraftMissing,
             Keep = new Dictionary<string, int>(Keep) };
     }
 
@@ -63,11 +63,13 @@ namespace Workshop
             string path = Path.Combine(directory, "WorkshopLoadouts.bin");
             if (!File.Exists(path)) return result;
             using var input = new BinaryReader(File.OpenRead(path));
-            if (input.ReadInt32() != 1) throw new InvalidOperationException("Unknown loadout format.");
+            int version = input.ReadInt32();
+            if (version != 1 && version != 2) throw new InvalidOperationException("Unknown loadout format.");
             string active = input.ReadString();
             while (input.BaseStream.Position < input.BaseStream.Length)
             {
                 var entry = new Loadout { Name = input.ReadString(), Upgrades = input.ReadBoolean() };
+                entry.CraftMissing = version == 1 || input.ReadBoolean();
                 entry.Belt = new BeltItem[input.ReadUInt16()];
                 for (int i = 0; i < entry.Belt.Length; i++)
                     if (input.ReadBoolean()) entry.Belt[i] = new BeltItem { Name = input.ReadString(),
@@ -85,12 +87,13 @@ namespace Workshop
             string path = Path.Combine(directory, "WorkshopLoadouts.bin");
             using (var output = new BinaryWriter(File.Create(path + ".tmp")))
             {
-                output.Write(1);
+                output.Write(2);
                 output.Write(Active?.Name ?? "");
                 foreach (var entry in All)
                 {
                     output.Write(entry.Name);
                     output.Write(entry.Upgrades);
+                    output.Write(entry.CraftMissing);
                     output.Write(checked((ushort)entry.Belt.Length));
                     foreach (var item in entry.Belt)
                     {

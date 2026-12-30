@@ -364,6 +364,27 @@ class Jobs : ICraftSubmission
         var history = CraftHistory.For(world);
         var bench = Tile();
         var lab = Tile();
+        bench.chunk = lab.chunk = (Chunk)FormatterServices.GetUninitializedObject(typeof(Chunk));
+        bench.chunk.m_BlockLayers = new ChunkBlockLayer[64];
+        bench.chunk.chnDamage = new ChunkBlockChannel(0, 2);
+        bench.chunkPos = new Vector3i(1, 2, 3);
+        lab.chunkPos = new Vector3i(4, 5, 6);
+        var directory = System.IO.Directory.CreateDirectory("recovery").FullName;
+        var recipes = new[] { kit, glue, tape, cloth };
+        Bases.Open(directory, world, 15);
+        Bases.Add("Workshop", new UnityEngine.Vector3(3, 4, 5), 15);
+        var site = Bases.Selected;
+        history.Open(directory, recipes);
+        void Reload()
+        {
+            world = (World)FormatterServices.GetUninitializedObject(typeof(World));
+            Bases.Open(directory, world, 15);
+            site = Bases.Selected;
+            history = CraftHistory.For(world);
+            history.Open(directory, recipes);
+            history.Open(directory, recipes);
+            Check(history.Warning == null, "Unable to restore craft history");
+        }
         lab.isModuleUsed[(int)TileEntityWorkstation.Module.Fuel] = true;
         lab.fuel = new[] { ItemStack.Empty };
         lab.currentBurnTimeLeft = 600;
@@ -394,12 +415,12 @@ class Jobs : ICraftSubmission
                     row.Tree.Count(i => i.Action.StartsWith("First")) == 2, "Wrong stage labels");
                 return row.Warning;
             }
-            return Survey.Dispatch(world, 42, order, stations, bins, 1, tree, 1, allowed, preview: supplyPreview);
+            return Survey.Dispatch(world, 42, order, stations, bins, 1, tree, 1, allowed, site, preview: supplyPreview);
         }
         void Tick()
         {
-            history.Collect(new HashSet<TileEntityWorkstation>{bench, lab}, bag);
-            history.FinishIngredients((r, n, t, plan, allowed) => Submit(allowed));
+            history.Collect(new HashSet<TileEntityWorkstation>{bench, lab}, bag, site);
+            history.FinishIngredients((r, n, t, plan, allowed) => { Check(r == kit && n == 20 && t == 1 && allowed.Root.Site == site, "Lost assembly or base"); return Submit(allowed); }, site);
         }
         void Complete(TileEntityWorkstation station, Recipe recipe, int count)
         {
@@ -419,7 +440,20 @@ class Jobs : ICraftSubmission
         Check(Submit(null, true) == null && bag[6].count == 44 && !history.Jobs.Any(), "Preview mutated stock");
         Check(Submit(null) == null && bag[4].count == 724 && bag[5].count == 81 && bag[6].IsEmpty(),
             "Parallel ingredient costs wrong");
+        Reload();
         var root = history.Jobs.Single();
+        Check(root.Site == site && site.Name == "Workshop", "Lost named base");
+        history.Collect(new HashSet<TileEntityWorkstation>(), bag, site);
+        Check(history.NeedsBase(site) && !root.Stopped, "Unloaded station lost tracking");
+        lab.queue.Last().StartingEntityId = 99;
+        Tick();
+        Check(root.Stopped && history.CanResume(root) && lab.queue.Last().StartingEntityId == 99,
+            "Adopted another player's order");
+        lab.queue.Last().StartingEntityId = 42;
+        Reload();
+        root = history.Jobs.Single();
+        Check(history.CanResume(root), "Lost stopped order across reload");
+        history.Resume(root);
         var tapeBranch = root.Branches.Single(b => b.Name == "Tape");
         var glueBranch = root.Branches.Single(b => b.Name == "Glue");
         Check(history.ActiveOrders == 1 && root.Name == "Kit" && root.Components.Count == 2 && tapeBranch.Waiting &&
@@ -431,6 +465,7 @@ class Jobs : ICraftSubmission
         Tick();
         Check(root.PlannedWork == 106 && root.FinishedWork == 0 && root.Estimate == 82,
             "Wrong total work or parallel ETA");
+        Check(bag[4].count == 724 && lab.queue.Count(q => q?.Multiplier > 0) == 1, "Reload repeated ingredient work");
         Complete(lab, glue, 12);
         Tick();
         Check(bag[2].count == 18 && bag[3].count == 82 && bench.queue.Count(q => q?.Multiplier > 0) == 1,
@@ -469,6 +504,8 @@ class Jobs : ICraftSubmission
         Tick();
         Check(root.Stopped && history.CanResume(root) && !history.AwaitingPickup && bag[0].count == 434,
             "Stock failure should wait for manual resume");
+        Reload();
+        root = history.Jobs.Single();
         bag.SetLocked(1, false);
         Tick();
         Check(bench.queue.Last() == null && root.Stopped, "Restored supplies restarted a stopped order");
@@ -482,17 +519,56 @@ class Jobs : ICraftSubmission
         Check(bag[0].count == 414 && bag[1].IsEmpty() && history.Jobs.Single().Components.Count == 3, "Kit costs or progress wrong");
         Check(history.Jobs.Single() == root && root.FinishedWork == 86 && root.Stations.Single().Name == "Bench",
             "Assembly replaced the submitted root");
+        root.LoadoutName = "Building";
+        root.BeltOrder = new SupplyCraft { Name = "Kit", Slots = { [0] = 5 } };
+        history.Save();
         Complete(bench, kit, 20);
+        bag[1] = Stack(1, 993);
+        for (int i = 2; i < bag.Length; i++) bag.SetLocked(i, true);
+        Reload();
+        Tick();
+        Check(bag[1].count == 1000 && bench.output[0].count == 13 && history.AwaitingPickup,
+            "Partial pickup did not respect locked slots");
+        bag[1] = Stack(1, 7);
+        for (int i = 2; i < bag.Length; i++) bag.SetLocked(i, false);
+        Reload();
+        root = history.Jobs.Single();
         Tick();
         Tick();
         Check(history.ActiveOrders == 0 && !history.AwaitingPickup && bag.items.Any(s => s.itemValue.type == 1 && s.count == 20),
             "Final pickup failed");
+        Reload();
+        root = history.Jobs.Single();
+        var belt = new ItemStackGrid { items = new[] { ItemStack.Empty } };
+        belt.SetSlotLocks(new PackedBoolArray(1));
+        root.DeliverToBelt(new Loadout { Name = "Building", Belt = new[] { new BeltItem { Name = "Kit", Count = 10 } } }, bag, belt);
+        Check(belt[0].count == 5 && bag.items.Any(s => s.itemValue.type == 1 && s.count == 15),
+            "Restored toolbelt delivery missed its slot or exceeded the saved deficit");
+        history.Save();
         bag[2] = Stack(4, 20);
         bag[3] = Stack(5, 140);
         Check(Submit(new CraftContinuation(history.Jobs.Single(), new Dictionary<int,long>())) != null && bag[2].count == 20 && bench.queue.Last() == null,
             "Lost intermediate triggered replacement");
         Check(root.FinishedWork == root.PlannedWork && root.Estimate == 0 && root.Branches.Count == 7,
             "Completed tree missing or total incorrect");
+        var fresh = CraftHistory.For((World)FormatterServices.GetUninitializedObject(typeof(World)));
+        fresh.Open(directory, recipes);
+        Check(!fresh.Jobs.Any() && fresh.Warning == null, "Completed pickup was replayed");
+        XUiC_WorkshopPlan.OpenDraft(directory, recipes);
+        XUiC_WorkshopPlan.Edit(true, false, kit, 1, 2);
+        XUiC_WorkshopPlan.Jobs.Single().Location = site;
+        XUiC_WorkshopPlan.SetQuantity(0, "23");
+        var shutdown = new ModEvents.SWorldShuttingDownData();
+        XUiC_WorkshopPlan.ResetPlan(ref shutdown);
+        XUiC_WorkshopPlan.OpenDraft(directory, recipes);
+        var draft = XUiC_WorkshopPlan.Jobs.Single();
+        Check(draft.Count == 23 && draft.Tier == 2 && draft.Recipe == kit && draft.Location == site, "Lost draft on reload");
+        XUiC_WorkshopPlan.Remove(0, 1);
+        XUiC_WorkshopPlan.ResetPlan(ref shutdown);
+        XUiC_WorkshopPlan.OpenDraft(directory, recipes);
+        Check(!XUiC_WorkshopPlan.Jobs.Any(), "Removed draft returned");
+        XUiC_WorkshopPlan.ResetPlan(ref shutdown);
+        Console.WriteLine("Draft, queued dependencies, stopped assembly and tray recovery passed.");
         // Two missing branches share cloth. The first route for cloth has a missing raw input.
         var cheaper = Product(5, "", Stack(9, 1));
         var alternate = Product(5, "", Stack(8, 2));
@@ -510,6 +586,14 @@ class Jobs : ICraftSubmission
             shared.Components.Count == 1 && shared.PlannedWork == 6 &&
             shared.Branches.Count(b => b.Jobs.Contains(shared.Components.Single())) == 2,
             "Same-plan orders merged or shared work counted twice");
+        var incompatible = CraftHistory.For((World)FormatterServices.GetUninitializedObject(typeof(World)));
+        incompatible.Open(directory, Array.Empty<Recipe>());
+        Check(incompatible.Unreadable && !incompatible.Save() && !incompatible.Jobs.Any(),
+            "Missing recipe allowed partial recovery or overwrote active orders");
+        recipes = new[] { bundle, wrap, patch, cheaper, alternate };
+        Reload();
+        Check(history.Jobs.Single().Branches.Count(b => b.Jobs.Contains(history.Jobs.Single().Components.Single())) == 2,
+            "Recovery lost the shared dependency");
         Console.WriteLine("Progress passed stable roots, branch collapse, station links, weighted work and parallel ETA.");
         Console.WriteLine("Repair kits passed raw shortage, chemistry, parallel cloth, tape, assembly and pickup.");
     }

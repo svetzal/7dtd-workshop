@@ -86,11 +86,19 @@ namespace Workshop
         }
     }
 
+    internal sealed partial class SubmittedJob
+    {
+        public void DeliverToBelt(Loadout active, ItemStackGrid bag, ItemStackGrid belt)
+        {
+            if (Stations.All(p => p.Delivered) && active != null && active.Name == LoadoutName && active.CraftMissing)
+                BeltOrder.Equip(active, new StorageGrid(bag, "Backpack"), new StorageGrid(belt, "Toolbelt"));
+            BeltOrder = null;
+        }
+    }
+
     public sealed partial class Diagnostics
     {
         readonly List<SupplyCraft> supplyCrafts = new List<SupplyCraft>();
-        readonly List<(Loadout Target, SubmittedJob Job, SupplyCraft Order)> beltDeliveries =
-            new List<(Loadout, SubmittedJob, SupplyCraft)>();
         bool CanCraft => supplyCrafts.Any(order => order.Recipe != null);
 
         SupplyCraft PreviewSupply(EntityPlayerLocal player, string name, int shortage)
@@ -115,7 +123,12 @@ namespace Workshop
                 string error = Survey.Submit(world, player, order.Recipe, order.Crafts, 1, number, inventorySite);
                 if (error != null) { failures.Add(ItemLabel(order.Name) + "   /   " + error); continue; }
                 if (order.Slots.Count > 0 && Settings.Pickup != Delivery.Manual)
-                    beltDeliveries.Add((loadouts.Active, history.Jobs.Single(j => j.Plan == number && j.Product == order.Recipe.itemValueType), order));
+                {
+                    var job = history.Jobs.Single(j => j.Plan == number && j.Product == order.Recipe.itemValueType);
+                    job.LoadoutName = loadouts.Active.Name;
+                    job.BeltOrder = order;
+                    history.Save();
+                }
             }
             plan = history.NextPlan;
             inventoryWarning = failures.Count > 0;
@@ -125,17 +138,14 @@ namespace Workshop
 
         void FinishBeltDeliveries(EntityPlayerLocal player)
         {
-            foreach (var entry in beltDeliveries.ToArray())
+            foreach (var job in history.Jobs.Where(j => j.BeltOrder != null))
             {
-                if (entry.Target != loadouts?.Active || !entry.Target.CraftMissing)
-                { beltDeliveries.Remove(entry); continue; }
-                var parts = entry.Job.Stations;
+                var parts = job.Stations;
                 if (parts.Count == 0 || parts.Any(p => !p.PickupFinished)) continue;
                 if (player.inventory.IsHoldingItemActionRunning() || LocalPlayerUI.AnyCursorWindowOpen()) continue;
-                beltDeliveries.Remove(entry);
-                if (parts.All(p => p.Delivered))
-                    entry.Order.Equip(entry.Target, new StorageGrid(player.bag.ItemGrid, "Backpack"),
-                        new StorageGrid(player.inventory.ItemGrid, "Toolbelt"));
+                var active = (loadouts ?? Loadouts.Read(GameIO.GetSaveGameDir())).Active;
+                job.DeliverToBelt(active, player.bag.ItemGrid, player.inventory.ItemGrid);
+                history.Save();
             }
         }
     }

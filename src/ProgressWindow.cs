@@ -44,7 +44,7 @@ namespace Workshop
             {
                 Fill(new Rect(2, 96, 936, 470), Slate);
                 Text(new Rect(10, 250, 920, 50), "No jobs submitted yet", 24, Color.white, TextAnchor.MiddleCenter, true);
-                Text(new Rect(10, 304, 920, 36), "Submit an order in Plan to watch each station here.", 18, Color.white, TextAnchor.MiddleCenter);
+                Text(new Rect(10, 304, 920, 36), history.Warning ?? "Submit an order in Plan to watch each station here.", 18, Color.white, TextAnchor.MiddleCenter);
                 return;
             }
             Fill(new Rect(2, 96, 330, 470), Slate);

@@ -48,7 +48,9 @@ namespace Workshop
             try
             {
                 var save = GameIO.GetSaveGameDir();
-                if (!File.Exists(Path.Combine(save, "WorkshopBases.txt")) &&
+                if (!File.Exists(Path.Combine(save, "WorkshopOrders.bin")) &&
+                    !File.Exists(Path.Combine(save, "WorkshopDraft.bin")) &&
+                    !File.Exists(Path.Combine(save, "WorkshopBases.txt")) &&
                     !File.Exists(Path.Combine(save, "WorkshopBase.txt"))) return;
                 view.Refresh(Payload, 25);
                 stale = false;

@@ -7,6 +7,10 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Keep drafts, unfinished orders, ingredient steps and pending deliveries
+  across world restarts and Workshop updates. Progress flags queue or tray
+  mismatches for review before continuing.
+
 - View workstations at the selected base with live activity, queue time,
   fuel and idle shutoff. Progress shows the number of active orders.
 

@@ -14,6 +14,7 @@ namespace Workshop
         void Assign(CraftRow row, WorkshopBase site)
         {
             row.Proposal.Location = site;
+            XUiC_WorkshopPlan.SaveDraft();
             Changed = true;
             comparing = false;
             detailPage = 0;
@@ -73,6 +74,11 @@ namespace Workshop
                 if (remove) Bases.Remove(busy);
                 else if (adding) Bases.Add(baseName, player.position, editRadius, shutDownIdle);
                 else Bases.Edit(baseName, editRadius, busy, shutDownIdle);
+                if (!adding)
+                {
+                    XUiC_WorkshopPlan.SaveDraft();
+                    history.Save();
+                }
                 BeginEdit(remove);
                 Changed = true;
                 results = null;

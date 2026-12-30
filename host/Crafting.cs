@@ -25,7 +25,7 @@ namespace Workshop
         public WorkshopBase Location { get; set; }
     }
 
-    public sealed class XUiC_WorkshopPlan : XUiController
+    public sealed partial class XUiC_WorkshopPlan : XUiController
     {
         static readonly List<CraftProposal> jobs = new List<CraftProposal>();
         public static IReadOnlyList<CraftProposal> Jobs => jobs;
@@ -33,17 +33,20 @@ namespace Workshop
         {
             if (jobs.Count != displayedCount || index < 0 || index >= jobs.Count) return false;
             jobs.RemoveAt(index);
+            SaveDraft();
             return true;
         }
         public static bool SetQuantity(int index, string text)
         {
             if (index < 0 || index >= jobs.Count || !int.TryParse(text, out int count) ||
                 count < 1 || count > short.MaxValue) return false;
+            if (jobs[index].Count == count) return true;
             jobs[index].Count = count;
+            SaveDraft();
             return true;
         }
 
-        internal static void ResetPlan(ref ModEvents.SWorldShuttingDownData data) => jobs.Clear();
+        internal static void ResetPlan(ref ModEvents.SWorldShuttingDownData data) { jobs.Clear(); draft = null; DraftWarning = null; }
 
         internal static List<string> SubmitPlan(ICraftSubmission target)
         {
@@ -53,7 +56,7 @@ namespace Workshop
                 var job = jobs[i];
                 var name = job.Recipe.GetOutputItemClass().GetLocalizedItemName();
                 var error = target.Submit(job);
-                if (error == null) jobs.RemoveAt(i);
+                if (error == null) { jobs.RemoveAt(i); SaveDraft(); }
                 else i++;
                 results.Add($"{name} x{job.Count}    " + (error ?? "Queued"));
             }
@@ -71,6 +74,8 @@ namespace Workshop
         {
             var player = GameManager.Instance.World?.GetPrimaryPlayer();
             if (player == null) return;
+            if (ConnectionManager.Instance.IsSinglePlayer && draft == null && Bases.Nearby == null)
+                OpenDraft(GameIO.GetSaveGameDir(), CraftingManager.GetAllRecipes());
             var panel = GetParentByType<XUiC_CraftingInfoWindow>();
             string message = Edit(ConnectionManager.Instance.IsSinglePlayer, undo, panel?.recipe,
                 System.Math.Max(1, panel?.recipeCraftCount?.Count ?? 1), panel?.SelectedCraftingTier ?? 0);
@@ -84,10 +89,12 @@ namespace Workshop
             {
                 if (jobs.Count == 0) return "Workshop plan is empty";
                 jobs.RemoveAt(jobs.Count - 1);
+                SaveDraft();
                 return $"Removed last job. Workshop has {jobs.Count} left";
             }
             if (recipe == null || count <= 0) return "Choose a recipe and quantity";
             jobs.Add(new CraftProposal { Recipe = recipe, Count = count, Tier = tier });
+            SaveDraft();
             return $"Workshop plan +{count}   /   {jobs.Count} jobs   /   Option+J to preview";
         }
     }

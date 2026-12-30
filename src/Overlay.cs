@@ -18,7 +18,7 @@ namespace Workshop
         float nextPickup;
         public int Radius => Settings.Radius;
 
-        public bool HasWork => beltDeliveries.Any(e => e.Job.Stations.Count > 0 && e.Job.Stations.All(p => p.PickupFinished)) ||
+        public bool HasWork => history.Jobs.Any(e => e.BeltOrder != null && e.Stations.Count > 0 && e.Stations.All(p => p.PickupFinished)) ||
             Bases.Locations.Any(site => site != Bases.Nearby && site.ShutDownIdle) ||
             (history.AwaitingPickup && Bases.Locations.Any(NeedsBase));
         public bool NeedsBase(WorkshopBase site) => history.NeedsBase(site) ||
@@ -38,12 +38,13 @@ namespace Workshop
             navigation = SelectionFor(world);
             Settings.Load();
             Bases.Open(GameIO.GetSaveGameDir(), world, Radius);
+            XUiC_WorkshopPlan.OpenDraft(GameIO.GetSaveGameDir(), CraftingManager.GetAllRecipes());
+            history = CraftHistory.For(world);
+            history.Open(GameIO.GetSaveGameDir(), CraftingManager.GetAllRecipes());
             (jobs, board, scanSkipped) = Survey.Read(world, player, true);
             forgeSkipped = scanSkipped;
             refreshFailed = false;
             Changed = false;
-            if (history != CraftHistory.For(world)) beltDeliveries.Clear();
-            history = CraftHistory.For(world);
             plan = history.NextPlan;
             inventoryOptions ??= new InventoryOptions();
             if (picker != null) RefreshInventory();
@@ -78,7 +79,7 @@ namespace Workshop
                 history.FinishIngredients((recipe, count, tier, number, continuation) =>
                     Survey.Submit(world, player, recipe, count, tier, number, continuation.Root.Site, continuation), site);
             }
-            if (beltDeliveries.Count > 0) FinishBeltDeliveries(player);
+            if (history.Jobs.Any(j => j.BeltOrder != null)) FinishBeltDeliveries(player);
         }
 
         void RefreshPanel(int tab)

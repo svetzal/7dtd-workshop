@@ -18,7 +18,7 @@ namespace Workshop
         }
     }
 
-    internal sealed class CraftHistory
+    internal sealed partial class CraftHistory
     {
         static readonly ConditionalWeakTable<World, CraftHistory> histories = new ConditionalWeakTable<World, CraftHistory>();
         public static CraftHistory For(World world) => histories.GetValue(world, _ => new CraftHistory());
@@ -32,21 +32,27 @@ namespace Workshop
 
         public bool NeedsBase(WorkshopBase site) =>
             waiting.Any(w => w.Final.Site == site && !w.Final.Stopped) ||
-            deliveries.Any(d => d.Site == site && !d.Part.PickupFinished &&
+            deliveries.Any(d => d.Site == site && !d.Part.PickupFinished && !d.Part.CheckTray &&
                 (Settings.Pickup != Delivery.Manual || d.Part.Done < d.Part.Total));
 
-        public bool Uses(WorkshopBase site) => NeedsBase(site) || waiting.Any(w => w.Final.Site == site);
+        public bool Uses(WorkshopBase site) => Jobs.Any(j => j.Site == site && KeepOrder(j));
 
-        public bool CanResume(SubmittedJob job) => job.Stopped && waiting.Any(w => w.Final == job);
+        static IEnumerable<StationProgress> Claims(SubmittedJob job) =>
+            job.Components.Append(job).SelectMany(j => j.Stations);
+
+        public bool CanResume(SubmittedJob job) => job.Stopped &&
+            (Claims(job).Any(p => p.CheckTray) || waiting.Any(w => w.Final == job));
 
         public void Resume(SubmittedJob job)
         {
             if (!CanResume(job)) return;
             // Only a deliberate retry may use stock the player recovered from an unconfirmed tray.
-            var pending = waiting.Single(w => w.Final == job);
-            pending.Parts.RemoveAll(p => p.PickupFinished && !p.Delivered);
+            foreach (var part in Claims(job)) part.Retry();
+            var pending = waiting.SingleOrDefault(w => w.Final == job);
+            pending.Parts?.RemoveAll(p => p.PickupFinished && !p.Delivered);
             job.Stopped = false;
-            job.Status = "Waiting for pickup and a fresh stock check";
+            job.Status = pending.Final == null ? null : "Waiting for pickup and a fresh stock check";
+            Save();
         }
 
         public void WaitFor(SubmittedJob final, Recipe recipe, int tier, List<SubmittedJob> jobs, Dictionary<int, long> remaining)
@@ -58,6 +64,8 @@ namespace Workshop
             foreach (var job in jobs) deliveries.AddRange(job.Stations.Select(s => (final.Site, s)));
             waiting.Add((final, recipe, tier, jobs.SelectMany(j => j.Stations).ToList(), remaining));
         }
+
+        public void StageCommitted(SubmittedJob final) => waiting.RemoveAll(w => w.Final == final);
 
         public void Assemble(SubmittedJob final, SubmittedJob assembly)
         {
@@ -73,21 +81,21 @@ namespace Workshop
                 if (final.Site != site || final.Stopped) continue;
                 bool lost = pending.Parts.Any(p => p.PickupFinished && !p.Delivered);
                 if (!lost && pending.Parts.Any(p => !p.Delivered)) continue;
+                string prior = final.Status;
                 final.Stopped = true;
                 if (lost)
                 {
                     final.Status = "Ingredient pickup unconfirmed. Check trays before resuming.";
+                    Save();
                     continue;
                 }
-                // Remove before dispatch. An exception after a write must never replay that write.
-                waiting.Remove(pending);
-                final.Status = "Check station queues before submitting again.";
+                final.Status = "Check station queues before resuming.";
                 var continuation = new CraftContinuation(final, pending.Remaining);
                 string error = submit(pending.Recipe, final.Total, pending.Tier, final.Plan, continuation);
                 if (error == null) continue;
-                waiting.Add(pending);
                 final.Stopped = !continuation.WaitForStation;
                 final.Status = continuation.WaitForStation ? "Auto retry   /   " + error : error;
+                if (final.Stopped || prior != final.Status) Save();
             }
         }
         public int ActiveOrders => Jobs.Count(j => !j.Stopped && j.Done < j.Total);
@@ -103,28 +111,37 @@ namespace Workshop
         public void Collect(HashSet<TileEntityWorkstation> nearby, ItemStackGrid bag, WorkshopBase site = null)
         {
             Update(nearby, site);
+            bool changed = false;
             for (int i = 0; i < deliveries.Count; i++)
             {
                 if (deliveries[i].Site != site) continue;
                 var part = deliveries[i].Part;
                 if (!part.TryCollect(nearby, bag, out var tile, out var before, out int moved)) continue;
+                changed = true;
                 // Later jobs counted this yield in their original tray or work ahead.
                 for (int j = i + 1; j < deliveries.Count; j++)
                     deliveries[j].Part.EarlierPickup(tile, part.Product, before, moved);
             }
-            deliveries.RemoveAll(p => p.Part.PickupFinished);
+            if (deliveries.RemoveAll(p => p.Part.PickupFinished) > 0 || changed) Save();
         }
 
         public void Update(HashSet<TileEntityWorkstation> nearby, WorkshopBase site = null)
         {
             foreach (var root in Jobs.Where(j => j.Site == site))
-                foreach (var job in root.Components.Append(root))
-                foreach (var part in job.Stations)
+            {
+                foreach (var part in Claims(root))
+                {
                     part.Update(nearby);
+                    if (!part.CheckTray || root.Stopped) continue;
+                    root.Stopped = true;
+                    root.Status = $"Check {part.Name} queue and tray. Resume checks again without reordering.";
+                    Save();
+                }
+            }
         }
     }
 
-    internal sealed class SubmittedJob
+    internal sealed partial class SubmittedJob
     {
         public WorkshopBase Site { get; internal set; }
         public readonly int Plan, Product;
@@ -196,7 +213,7 @@ namespace Workshop
         public readonly List<StationProgress> Stations;
         public int Done => Stations.Sum(s => s.Done);
 
-        public SubmittedJob(int plan, Recipe recipe, Dictionary<CraftStation, int> parts, int? waitingCount = null)
+        public SubmittedJob(int plan, Recipe recipe, Dictionary<CraftStation, int> parts, int? waitingCount = null, int owner = 0)
         {
             Plan = plan;
             Product = recipe.itemValueType;
@@ -204,14 +221,14 @@ namespace Workshop
             var product = recipe.GetOutputItemClass();
             Name = SupplyNames.Display(product) + (product.HasQuality ? $"  T{recipe.craftingTier}" : "");
             Icon = product.GetIconName();
-            Stations = parts.Select(p => new StationProgress(p.Key, recipe, p.Value)).ToList();
+            Stations = parts.Select(p => new StationProgress(p.Key, recipe, p.Value, owner)).ToList();
             Total = waitingCount ?? parts.Values.Sum();
         }
     }
 
     // Preserve the submitted tree even as pickups change the next stock survey.
     // Shared branches refer to the same queued job. Only the root counts its work.
-    internal sealed class ProgressBranch
+    internal sealed partial class ProgressBranch
     {
         public readonly string Name, Icon;
         public readonly long Need;
@@ -234,24 +251,26 @@ namespace Workshop
         }
     }
 
-    internal sealed class StationProgress
+    internal sealed partial class StationProgress
     {
         readonly WeakReference<TileEntityWorkstation> station;
         readonly Recipe recipe;
+        Recipe queuedRecipe;
         long? expectedOutput;
         readonly int[] protectedCounts;
         int remaining;
         public int Product => recipe.itemValueType;
         public bool Delivered { get; private set; }
-        public bool PickupFinished => remaining == 0 || !expectedOutput.HasValue || !station.TryGetTarget(out _);
+        public bool PickupFinished => remaining == 0 || !expectedOutput.HasValue || (!position.HasValue && !station.TryGetTarget(out _));
         public readonly string Name;
         public readonly int Total;
         public int Done { get; private set; }
         public string State { get; private set; } = "Unavailable";
         public double? Seconds { get; private set; }
 
-        public StationProgress(CraftStation target, Recipe recipe, int total)
+        public StationProgress(CraftStation target, Recipe recipe, int total, int owner)
         {
+            this.owner = owner;
             station = new WeakReference<TileEntityWorkstation>(target.Tile);
             Name = target.Name;
             this.recipe = recipe;
@@ -275,7 +294,8 @@ namespace Workshop
         {
             moved = 0;
             before = null;
-            if (!station.TryGetTarget(out tile) || !nearby.Contains(tile) || Done != Total ||
+            tile = null;
+            if (reconnect || remaining == 0 || !expectedOutput.HasValue || !station.TryGetTarget(out tile) || !nearby.Contains(tile) || Done != Total ||
                 tile.IsUserAccessing() || tile.Output == null) return false;
             before = tile.Output;
             if (Output(tile) < expectedOutput || tile.Output.Length != protectedCounts.Length)
@@ -300,6 +320,9 @@ namespace Workshop
 
         public void Update(HashSet<TileEntityWorkstation> nearby)
         {
+            if (position.HasValue && !PickupFinished &&
+                (!station.TryGetTarget(out var original) || !nearby.Contains(original))) reconnect = true;
+            if (reconnect && !Reconnect(nearby)) return;
             if (Done == Total || !expectedOutput.HasValue) return;
             Seconds = null;
             State = "Unavailable";
@@ -316,7 +339,7 @@ namespace Workshop
                 if (entry?.Recipe == null || entry.Multiplier <= 0) continue;
                 seconds += Report.Remaining(entry.Multiplier, entry.CraftingTimeLeft, entry.OneItemCraftTime);
                 pending += Pending(entry);
-                if (ReferenceEquals(entry.Recipe, recipe))
+                if (ReferenceEquals(entry.Recipe, queuedRecipe ?? recipe))
                 {
                     Done = Total - entry.Multiplier;
                     expectedOutput = output + pending;

@@ -247,7 +247,9 @@ namespace Workshop
                 else DrawJob(row);
             }
             Fill(new Rect(2, 518, 936, 48), Cell);
-            if (jobs.Count > 0 && jobs[selected].Tree != null && (results == null || results.Count == 0))
+            if ((history.Warning ?? XUiC_WorkshopPlan.DraftWarning) is string warning)
+                Text(new Rect(16, 518, 910, 48), warning, 16, Color.white, bold: true, wrap: true);
+            else if (jobs.Count > 0 && jobs[selected].Tree != null && (results == null || results.Count == 0))
                 Text(new Rect(16, 518, 910, 48), jobs[selected].Warning == null ? "Leave unlocked backpack space for pickup. Follow each step in Progress." : "Have excludes locked slots and earlier jobs. Resolve the red warning before submitting.", 16, Secondary);
             else if (results != null && results.Count > 0)
             {

@@ -195,15 +195,14 @@ Workshop saves these choices on this computer across worlds and restarts.
 Delivery runs while Workshop is closed. It pauses during other game windows, while
 the game is paused or unfocused, and when you are dead. Overflow stays in the tray.
 Workshop retries once per second. Progress shows delivery status by station.
-Items with mods or custom metadata stay in the tray. Delivery requires a tracked
-submission in the current world and code revision. Leaving the world or hot
-reloading new code ends tracking. Collect any remaining outputs manually.
+Items with mods or custom metadata stay in the tray. Workshop saves pending
+deliveries with the order, including the loadout name and toolbelt slot targets.
 
 ## Plan and submit crafting jobs
 
 1. Select a recipe on the crafting screen. Click the hammer at the far
    right of the recipe title. Right-click that hammer to undo the last addition.
-2. Add another recipe. Each click adds an independent job for this solo world session.
+2. Add another recipe. Each click adds an independent job for this solo world.
 3. Close crafting. Press **Option+J** and select a job on the left. Type 1 to 32,767
    crafts or use the step buttons. Workshop recalculates the ingredient totals and
    station split. The [Forged Iron example](docs/ui/crafting-forged-iron.png) shows
@@ -237,8 +236,7 @@ alternatives when an ingredient, tool or station is missing.
 Enable Local or Remote pickup and allow backpack ingredients. Leave space in
 unlocked slots. Follow the submitted jobs in Progress. Workshop checks fuel,
 output space, queue slots and live supplies again before each stage. Later
-stages do not reserve stock. Leaving the world or loading changed code clears
-waiting steps. Jobs already in station queues continue.
+stages do not reserve stock.
 
 Forge recipes use existing smelted units. Use Forges to replenish those units.
 Workshop stops a branch if it encounters a cycle, reaches 32 levels or exhausts
@@ -260,8 +258,8 @@ craft goes to an eligible player-placed station with the least time remaining.
 Stations in use are skipped. The preview estimates the split. Submission checks
 the current stock and queues again. If the full job cannot run, it stays pending
 and Workshop tries the next job. Scrap, wildcard, quest and challenge recipes
-and recipes consuming quality items require manual crafting. Leaving the world
-clears pending jobs. Submitted work stays in the game's normal station queues.
+and recipes consuming quality items require manual crafting.
+Submitted work stays in the game's normal station queues.
 
 The [selected recipe](docs/ui/crafting-bandage.png) and [Inspect](docs/ui/crafting-inspect.png)
 screenshots show the original UI with Nearby Storage. Workshop adds its button to
@@ -293,14 +291,29 @@ It will not automatically remake ingredients from a completed stage.
 
 Progress reads queues once a second while the tab is open. **Unavailable** keeps
 the last count when a station is busy, outside the scan area or unloaded. Pin the
-base to keep its stations in range while travelling. If the game replaces the
-station object after unloading a chunk, Workshop loses track of that station.
+base to keep its stations in range while travelling.
 
 When an entry leaves the queue, Workshop checks for the expected quantity in
 the output tray. **Unconfirmed** means it could not verify completion. Collecting
 items before the check can cause this. Other sources of the same item can also
-affect the count. Closing Workshop or refreshing the same build keeps the list.
-Leaving the world or loading a changed build clears it. The game keeps its queues.
+affect the count.
+
+### Recover a plan
+
+Workshop saves drafts in `WorkshopDraft.bin` and unfinished orders in
+`WorkshopOrders.bin` in the world's save folder. Drafts keep their quantity,
+tier and base assignment. You still need to click **Submit plan**. Completed
+orders drop out of Progress on the next load after pickup.
+
+When you reopen the world or load a new build, Workshop looks for the original
+station and checks its queue and output tray. Return within range for a Nearby
+order. If Workshop cannot match the work, check the station named in Progress.
+**Resume** checks the queue and tray again. It does not place a second order.
+For an interrupted handoff between stages, check whether the next stage already
+started before you resume.
+
+Earlier builds saved no orders. Collect any remaining items from those trays
+manually.
 
 ## Run nearby forges
 

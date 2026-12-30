@@ -209,7 +209,7 @@ namespace Workshop
             foreach (var step in steps)
             {
                 var recipe = step.Option.Prepared;
-                jobs.Add(new SubmittedJob(plan, recipe, step.Parts));
+                jobs.Add(new SubmittedJob(plan, recipe, step.Parts, owner: owner));
                 foreach (var part in step.Parts)
                 {
                     var tile = part.Key.Tile;
@@ -255,6 +255,7 @@ namespace Workshop
                 }
             }
             var history = CraftHistory.For(world);
+            if (history.Unreadable) return history.Warning;
             var final = continuation?.Root ?? (root == null ? jobs.Single() :
                 new SubmittedJob(plan, root.Prepared, new Dictionary<CraftStation, int>(), root.Crafts));
             if (continuation == null)
@@ -262,10 +263,15 @@ namespace Workshop
                 final.Site = site;
                 final.CaptureTree(rows, root?.Prepared ?? steps[0].Option.Prepared);
             }
+            // Checkpoint the stopped order before the native write. A failed transfer
+            // leaves the original stage available for review instead of replaying it.
+            if (continuation != null && !history.Save()) return history.Warning;
             Transfers.Commit(writes);
             if (continuation == null) history.Record(final);
+            else history.StageCommitted(final);
             if (root != null) history.WaitFor(final, root.Original, tier, jobs, remaining);
             else if (continuation != null) history.Assemble(final, jobs.Single());
+            history.Save();
             foreach (var station in lit)
             {
                 try { station.UpdateLightState(world, station.blockValue); station.UpdateVisible(); }

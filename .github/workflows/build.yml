@@ -1,0 +1,42 @@
+name: Build Workshop
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Test Workshop
+        run: dotnet run --project tests -c Release
+      - name: Fetch 7 Days to Die 3.5 compile references
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 -o downloader.zip https://github.com/SteamRE/DepotDownloader/releases/download/DepotDownloader_3.4.0/DepotDownloader-linux-x64.zip
+          echo 'a999dec66b4850fc961bd50366696d23c2d0fad7b18790e6a5647b2f19097a53  downloader.zip' | sha256sum -c -
+          unzip -q downloader.zip
+          chmod +x DepotDownloader
+          echo 'regex:^7DaysToDieServer_Data/Managed/.*\.dll$' > files
+          ./DepotDownloader -app 294420 -depot 294422 -branch v3.5.0 -filelist files -dir server
+      - name: Compile loader and planner
+        run: dotnet build Workshop.csproj -c Release -p:Managed="$RUNNER_TEMP/server/7DaysToDieServer_Data/Managed"
+      - name: Package and verify Workshop
+        run: python3 package.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/Workshop-*.zip
+          archive: false
+          if-no-files-found: error

@@ -229,6 +229,32 @@ The plan shows the extra fuel needed for smelting and crafting as equivalent
 amounts of wood or coal, rounded up per forge. Compare those figures with the
 unlocked fuel above the reserve. The preview assumes enough fuel for the full load.
 
+## Download Workshop
+
+Open **Actions** in the private GitHub repository. Select **Build Workshop** and
+open a successful run. Download `Workshop-<version>.zip` under **Artifacts**.
+Quit the game and extract the ZIP into `Mods`. Check that the manifest is at
+`Mods/Workshop/ModInfo.xml`.
+
+## Build a distribution ZIP
+
+GitHub Actions runs on pushes to `main`, pushes of tags such as `v0.12.0`, and
+manual runs. A release tag must match the version in `ModInfo.xml`. The workflow
+runs the .NET tests and compiles against the 7 Days to Die 3.5 dedicated server
+assemblies downloaded from Steam. The ZIP contains only the Workshop loader,
+planner, manifest, window patch and localization file. The Mac integration checks
+below still require the installed game.
+
+To build the same package locally with the Mac game references, run these commands.
+
+```sh
+dotnet run --project tests -c Release
+dotnet build Workshop.csproj -c Release
+python3 package.py
+```
+
+Find the ZIP in `dist/`.
+
 ## Build and install
 
 Use the .NET 8 SDK and the Steam installation on this Mac. Quit the game for the

@@ -60,12 +60,14 @@ Check(chosen == 1, "Previous did not select the last available vehicle");
 
 Check(Report.InRange(-9, 12, 0, 15) && !Report.InRange(9, 12, .5f, 15), "Spherical scan boundary");
 Check(!Report.InRange(6, 0, 0, 5) && Report.InRange(18, 24, 0, 30), "Configured scan range");
+Check(WorkshopTabs.Opening(false, false) == WorkshopTabs.Home && WorkshopTabs.Opening(false, true) == WorkshopTabs.Craft &&
+    WorkshopTabs.Opening(true, true) == WorkshopTabs.Inventory, "Preserve draft and shortcut entry points");
 var nav = new Navigation();
-Check(Navigation.Titles.SequenceEqual(new[] { "CRAFTING", "INVENTORY", "BASES", "SETTINGS" }) &&
+Check(Navigation.Titles.SequenceEqual(new[] { "HOME", "CRAFTING", "INVENTORY", "BASES", "SETTINGS" }) &&
     Navigation.CraftPanels.SequenceEqual(new[] { WorkshopTabs.Craft, WorkshopTabs.Progress, WorkshopTabs.Forges }),
     "Plan, Progress and Forges belong together under Crafting");
 nav.Visit(WorkshopTabs.Progress);
-Check(nav.Arrow(false, false, true) == WorkshopTabs.Inventory && nav.Arrow(false, true, false) == WorkshopTabs.Settings,
+Check(nav.Arrow(false, false, true) == WorkshopTabs.Inventory && nav.Arrow(false, true, false) == WorkshopTabs.Home,
     "Arrows must leave the entire crafting section");
 nav.Visit(WorkshopTabs.Inventory);
 Check(nav.Arrow(false, true, false) == WorkshopTabs.Progress && nav.Arrow(false, false, true) == WorkshopTabs.Bases &&
@@ -77,7 +79,9 @@ nav.Settings = SettingsPage.Shortcuts;
 nav.Visit(WorkshopTabs.Forges);
 nav.Visit(WorkshopTabs.Settings);
 Check(nav.Settings == SettingsPage.Shortcuts && nav.Stations, "Switching sections lost station or shortcut selection");
-Check(nav.Arrow(false, false, true) == WorkshopTabs.Forges, "Wrapping from settings lost the forge panel");
+Check(nav.Arrow(false, false, true) == WorkshopTabs.Home, "Settings should wrap to Home");
+nav.Visit(WorkshopTabs.Home);
+Check(nav.Arrow(false, true, false) == WorkshopTabs.Settings && nav.Arrow(false, false, true) == WorkshopTabs.Forges, "Wrapping from settings lost the forge panel");
 Check(Navigation.AfterSubmission(2, 0) == WorkshopTabs.Progress && Navigation.AfterSubmission(2, 1) == null &&
     Navigation.AfterSubmission(0, 0) == null, "Show progress only after a fully successful submission");
 var stationRefresh = new LiveRefresh();
@@ -92,6 +96,8 @@ Check(!Report.CanInspect(true, true, true), "Busy container");
 Check(Report.Remaining(3, 4, 10) == 24 && Report.Remaining(0, 4, 10) == 0, "Partial first item");
 
 var live = new LiveRefresh();
+Check(live.Due(WorkshopTabs.Home, true, 0) && !live.Due(WorkshopTabs.Home, true, .5f) &&
+    live.Due(WorkshopTabs.Home, true, 1), "Refresh Home once per second");
 Check(!live.Due(0, true, 1) && live.Due(1, true, 1) && !live.Due(1, true, 1) &&
     !live.Due(1, true, 1.99f) && live.Due(1, true, 2), "Forge view must refresh once per second");
 Check(live.Due(2, true, 2.1f) && !live.Due(2, true, 2.5f) && live.Due(1, true, 2.6f),

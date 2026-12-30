@@ -1,13 +1,13 @@
 namespace Workshop
 {
-    internal enum Section { Crafting, Inventory, Bases, Settings }
+    internal enum Section { Home, Crafting, Inventory, Bases, Settings }
     internal enum InventoryPage { Stash, Restock, Homes, Loadouts }
     internal enum SettingsPage { Crafting, Inventory, Shortcuts }
 
     // The loader still needs the exact panel for native submit and forge controls.
     internal sealed class Navigation
     {
-        public static readonly string[] Titles = { "CRAFTING", "INVENTORY", "BASES", "SETTINGS" };
+        public static readonly string[] Titles = { "HOME", "CRAFTING", "INVENTORY", "BASES", "SETTINGS" };
         public static readonly int[] CraftPanels = { WorkshopTabs.Craft, WorkshopTabs.Progress, WorkshopTabs.Forges };
         public int Current { get; private set; } = WorkshopTabs.Craft;
         int crafting = WorkshopTabs.Craft;
@@ -16,6 +16,7 @@ namespace Workshop
         public SettingsPage Settings;
         public Section Active => Current switch
         {
+            WorkshopTabs.Home => Section.Home,
             WorkshopTabs.Inventory => Section.Inventory,
             WorkshopTabs.Bases => Section.Bases,
             WorkshopTabs.Settings => Section.Settings,
@@ -30,6 +31,7 @@ namespace Workshop
 
         public int Destination(Section section) => section switch
         {
+            Section.Home => WorkshopTabs.Home,
             Section.Inventory => WorkshopTabs.Inventory,
             Section.Bases => WorkshopTabs.Bases,
             Section.Settings => WorkshopTabs.Settings,

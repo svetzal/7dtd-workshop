@@ -85,7 +85,7 @@ namespace Workshop
             }
         }
 
-        static bool Exact(ItemStack stack, BeltItem wanted) => !stack.IsEmpty() &&
+        internal static bool Exact(ItemStack stack, BeltItem wanted) => !stack.IsEmpty() &&
             stack.itemValue.ItemClass.GetItemName() == wanted.Name &&
             (StorageGrid.Plain(stack) || (stack.itemValue.Seed == wanted.Seed && stack.itemValue.Quality == wanted.Quality));
 

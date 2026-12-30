@@ -1,0 +1,54 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Workshop
+{
+    // Count the items the player has now. A planned move or a queued recipe
+    // cannot satisfy a target until its output reaches the correct inventory.
+    internal sealed class LoadoutReadiness
+    {
+        public readonly List<string> Gaps = new List<string>();
+        public readonly string Summary;
+        public bool Ready => Gaps.Count == 0;
+
+        public LoadoutReadiness(Loadout target, ItemStack[] bag, ItemStack[] belt, Func<string, string> label)
+        {
+            if (target.Belt.Length == 0 && target.Keep.Count == 0)
+            {
+                Summary = "No supplies or toolbelt slots configured";
+                return;
+            }
+            int supplies = 0, slots = 0;
+            foreach (var pair in target.Keep.OrderBy(p => label(p.Key)))
+            {
+                int held = InventoryPlan.Available(bag, pair.Key);
+                if (held >= pair.Value) supplies++;
+                else Gaps.Add($"Backpack   /   {label(pair.Key)}   {held:N0} of {pair.Value:N0}   /   Need {pair.Value - held:N0}");
+            }
+            if (target.Belt.Length > 0 && target.Belt.Length != belt.Length)
+                Gaps.Add("Toolbelt size changed. Capture the current toolbelt in Manage.");
+            else for (int i = 0; i < target.Belt.Length; i++)
+            {
+                var wanted = target.Belt[i];
+                var stack = belt[i];
+                if (wanted == null)
+                {
+                    if (stack.IsEmpty()) slots++;
+                    else Gaps.Add($"Toolbelt #{i + 1}   /   Clear this slot");
+                    continue;
+                }
+                int held = LoadoutExchange.Exact(stack, wanted) ? stack.count : 0;
+                if (held == wanted.Count) slots++;
+                else
+                {
+                    string item = label(wanted.Name) + (wanted.Quality > 0 ? $" Q{wanted.Quality} (saved item)" : "");
+                    Gaps.Add($"Toolbelt #{i + 1}   /   {item}   {held:N0} of {wanted.Count:N0}");
+                }
+            }
+            string state = Ready ? "Ready" : $"{Gaps.Count} to fix";
+            Summary = $"{state}    /    Supplies {supplies}/{target.Keep.Count}" +
+                (target.Belt.Length == 0 ? "" : $"    /    Belt {slots}/{target.Belt.Length}");
+        }
+    }
+}

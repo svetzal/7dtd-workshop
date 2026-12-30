@@ -55,6 +55,28 @@ namespace Workshop
                 throw new InvalidOperationException("Close other windows and return to solo play.");
         }
 
+        void EnsureLoadouts()
+        {
+            string directory = GameIO.GetSaveGameDir();
+            if (loadoutDirectory != directory || loadouts == null)
+            {
+                categories = new ItemCategories(directory);
+                filters.Clear();
+                loadouts = Loadouts.Read(directory);
+                loadoutDirectory = directory;
+                loadoutName = "";
+            }
+        }
+
+        void OpenInventory(InventoryPage page)
+        {
+            navigation.Inventory = page;
+            filters.Remove(page);
+            cargoVehicle = null;
+            loadoutView = page == InventoryPage.Loadouts ? LoadoutView.Preview : LoadoutView.Supplies;
+            ResetInventory();
+        }
+
         void ScanInventory(bool apply)
         {
             inventoryNeedsScan = false;
@@ -71,16 +93,7 @@ namespace Workshop
             var world = GameManager.Instance.World;
             var player = world.GetPrimaryPlayer();
             CheckInventoryAccess(player);
-            string directory = GameIO.GetSaveGameDir();
-            if (loadoutDirectory != directory || loadouts == null)
-            {
-                categories = new ItemCategories(directory);
-                filters.Clear();
-                loadouts = Loadouts.Read(directory);
-                loadoutDirectory = directory;
-                loadoutView = LoadoutView.Supplies;
-                loadoutName = "";
-            }
+            EnsureLoadouts();
             if (CanLoadStorage(player) && !inventorySite.Ready(world))
             {
                 inventoryNeedsScan = true;
@@ -212,7 +225,10 @@ namespace Workshop
                     });
             })) return;
             if (loadouts?.Active != null && ReferenceEquals(cargoVehicle, null))
-                Text(new Rect(655, 100, 275, 41), "Keep   /   " + loadouts.Active.Name, 16, Color.white);
+            {
+                if (Button(new Rect(650, 100, 280, 41), "Prepare   /   " + loadouts.Active.Name))
+                { OpenInventory(InventoryPage.Loadouts); return; }
+            }
             else if (restock) Text(new Rect(655, 100, 275, 41), "Fill existing stacks", 16, Secondary);
             else if (Button(new Rect(650, 100, 280, 41), "Mode   /   " + stashModes[(int)inventoryOptions.Mode] + "   >"))
             {

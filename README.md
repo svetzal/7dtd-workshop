@@ -1,6 +1,6 @@
 # Workshop
 
-Workshop distributes crafting jobs and runs player-placed forges in 7 Days to Die 3.5 (b16) on macOS.
+Workshop organizes storage, prepares loadouts, distributes crafting jobs and runs player-placed forges in 7 Days to Die 3.5 (b16) on macOS.
 It has no dependency on Nearby Storage. Both mods can stay installed.
 
 ## Open Workshop
@@ -10,7 +10,7 @@ Close other windows and press **Option+J** (Alt+J). The game keeps running.
 
 | Keys | Action |
 | --- | --- |
-| Left / Right | Switch between Crafting, Inventory, Bases and Settings |
+| Left / Right | Switch between Home, Crafting, Inventory, Bases and Settings |
 | Up / Down | Move one page within the current view |
 | Option+Up | On the forge plan, rescan and cycle through reserve percentages |
 | Option+Backslash | On the forge plan, start or stop automatic loading, fuelling and ignition |
@@ -27,10 +27,21 @@ row selects a panel within the section.
 
 | Section | Panels |
 | --- | --- |
+| Home | Loadout readiness, submitted orders and workstation activity |
 | Crafting | Plan, Progress, Forges |
 | Inventory | Stash, Restock, Storage, Loadouts |
 | Bases | Locations, Workstations |
 | Settings | Crafting, Inventory, Shortcuts |
+
+Workshop opens on **Home** unless you have a draft, in which case it opens
+**Crafting > Plan**. Home refreshes once per second. It counts submitted
+orders across all bases once each, including orders waiting for ingredients.
+The workstation counts cover the selected base only.
+
+**Prepare** opens the active loadout preview. Check what you carry now,
+then review the proposed moves and crafting before you apply them. A queued
+item counts toward readiness only when it reaches your backpack or its saved
+toolbelt slot. You can also open Prepare from backpack Stash and Restock.
 
 Use **Bases > Locations** to select a base. **Workstations** shows its
 player-placed stations and refreshes once per second. Check queue time, fuel
@@ -348,7 +359,7 @@ manually.
 
 ## Run nearby forges
 
-Automation starts off. Press **Option+J**, then **Right** to see the next proposed load.
+Automation starts off. Press **Option+J**, then **Crafting > Forges** to see the next proposed load.
 Under **Keep / box**, choose **0%**, **25%** (default), **50%**, **75%** or **100%**.
 The highlighted button shows the current reserve. Choosing another reserve refreshes
 the preview and stops Auto. Clicking the selected button leaves Auto alone.

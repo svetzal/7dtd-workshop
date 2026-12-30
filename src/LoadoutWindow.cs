@@ -32,7 +32,12 @@ namespace Workshop
                     .Where(filter.Include).OrderBy(categories.For).ThenBy(ItemLabel));
             if (loadoutView != LoadoutView.Preview) return;
             exchange = new LoadoutExchange(active, toolbelt, inventory.Bag, inventory.Boxes, inventoryOptions.Mode, ItemLabel);
+            var current = new LoadoutReadiness(active, inventory.Bag.Before, toolbelt.Before, ItemLabel);
+            exchange.Preview.Insert(0, "Carrying now   /   " + current.Summary);
+            exchange.Preview.InsertRange(1, current.Gaps);
             if (exchange.Blocker != null) return;
+            if (exchange.Preview.Count > 1 + current.Gaps.Count || exchange.Missing.Count > 0)
+                exchange.Preview.Insert(1 + current.Gaps.Count, "ON APPLY");
             foreach (var need in exchange.Missing)
             {
                 var order = PreviewSupply(player, need.Key, need.Value);
@@ -174,7 +179,9 @@ namespace Workshop
                         }
                         loadoutView = LoadoutView.Supplies;
                         ResetInventory();
-                        inventoryMessage = QueueSupplies("Loadout applied.");
+                        var current = new LoadoutReadiness(active, player.bag.ItemGrid.CloneItems(),
+                            player.inventory.ItemGrid.CloneItems(), ItemLabel);
+                        inventoryMessage = QueueSupplies(current.Summary);
                     }
                 }
             }

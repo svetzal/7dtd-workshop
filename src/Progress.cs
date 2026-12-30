@@ -98,6 +98,8 @@ namespace Workshop
                 if (final.Stopped || prior != final.Status) Save();
             }
         }
+        public int StoppedOrders => Jobs.Count(j => j.Stopped);
+        public int OrdersInTray => Jobs.Count(j => !j.Stopped && j.InTray);
         public int ActiveOrders => Jobs.Count(j => !j.Stopped && j.Done < j.Total);
         public int NextPlan => Jobs.Count == 0 ? 1 : Jobs[0].Plan + 1;
 
@@ -150,6 +152,7 @@ namespace Workshop
         public readonly List<SubmittedJob> Components = new List<SubmittedJob>();
         public readonly List<ProgressBranch> Branches = new List<ProgressBranch>();
         public bool Stopped;
+        public bool InTray => Settings.Pickup != Delivery.Manual && Done == Total && Stations.Any(p => !p.PickupFinished);
         public double Work => secondsPerCraft * Total;
         public double DoneWork => secondsPerCraft * Done;
         public double PlannedWork => Work + Components.Sum(j => j.Work) + Branches.Sum(b => b.PendingWork);

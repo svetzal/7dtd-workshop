@@ -5,13 +5,12 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-### Changed
-
-- Storage pins now select preferred boxes only. Without a loadout, Restock
-  tops up existing stacks. Set Keep in Loadout Supplies to refill from zero,
-  including loose mods. Existing pins and loadouts stay in place.
-
 ### Added
+
+- Open Home to check the active loadout, stopped orders, pending automatic
+  pickups and paused stations. An existing draft still opens Plan.
+- Select Prepare on Home or in backpack transfers to review missing supplies
+  and toolbelt slots before applying the loadout.
 
 - Browse box contents, backpack items, pins and remembered items separately.
   Pin all eligible contents or just the selected category across pages.
@@ -63,8 +62,9 @@ and [Semantic Versioning](https://semver.org/).
 - Explain how pins affect Stash and backpack Restock on the Storage panel.
 - Show pinned box names and coordinates in Storage, including pins in other
   accessible boxes. Pin here and Forget here affect the selected box.
-- Restock checks pinned boxes first and replaces a missing pinned item with
-  up to one stack in an unlocked backpack slot.
+- Storage pins now select preferred boxes only. Without a loadout, Restock
+  tops up existing stacks. Set Keep in Loadout Supplies to refill from zero,
+  including loose mods. Existing pins and loadouts stay in place.
 
 - Move Settings to the right end of the tab bar. Arrow keys follow the same order.
 - Use white headings, grey hints and outlined buttons across Workshop panels.

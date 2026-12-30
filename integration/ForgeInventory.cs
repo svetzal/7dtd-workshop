@@ -479,6 +479,11 @@ class ForgeInventory
         var shortage = new LoadoutExchange(builder, new StorageGrid(frameBelt, "Belt"),
             new StorageGrid(frameBag, "Bag"), new List<StorageGrid>(), StashMode.Expand, name => name);
         Check(shortage.Missing[names[1]] == 3 && shortage.BeltNeeds[9] == 3, "Queue only three missing blocks");
+        Check(new LoadoutReadiness(new Loadout(), frameBag.items, frameBelt.items, n => n).Summary.StartsWith("No supplies"),
+            "An empty loadout should explain that it has no targets");
+        LoadoutReadiness Packing() => new LoadoutReadiness(builder, frameBag.items, frameBelt.items, n => n);
+        Check(!Packing().Ready && Packing().Gaps.Single().Contains("#10") && Packing().Summary.Contains("9/10"),
+            "Counting proposed crafting as carried supplies");
         var deliveryOrder = new SupplyCraft { Name = names[1], Slots = { [9] = 3 } };
         frameBag[0] = Stack(1,3);
         void Equip() => deliveryOrder.Equip(builder, new StorageGrid(frameBag,"Bag"), new StorageGrid(frameBelt,"Belt"));
@@ -488,7 +493,9 @@ class ForgeInventory
         frameBelt.SetLocked(9,false);
         Equip();
         Check(frameBelt[9].count == 141 && frameBag[0].IsEmpty(), "Delivery missed saved slot 10");
+        Check(Packing().Ready, "Ready status did not follow toolbelt delivery");
         builder.Keep[names[1]] = 10;
+        Check(!Packing().Ready && Packing().Gaps.Single().Contains("Need 10"), "Belt counted for backpack");
         var refillPlan = new InventoryPlan(new StorageGrid(frameBag,"Bag"),
             new List<StorageGrid> { new StorageGrid(Slots(7),"Box") }, true, StashMode.Expand, true, builder);
         Check(refillPlan.Lines.Single().Missing == 3, "Restock did not subtract available supplies");
@@ -519,6 +526,8 @@ class ForgeInventory
         Check(gear[0].count == 10 && gear[1].IsEmpty() && locker[2].count == 20, "Stash exceeded Keep");
         var originalGear = gear;
         gear = Slots(6, 4);
+        var packed = new LoadoutReadiness(book.Active, gear.items, belt.items, n => n);
+        Check(packed.Ready && packed.Summary.Contains("Supplies 1/1"), "Split Keep stacks are ready");
         var combine = Supplies(false);
         Check(combine.Total == 0 && combine.Combined == 4 && gear[0].count == 6 && gear[1].count == 4 &&
             combine.Lines[1].Routes.Single().Contains("Stack 10"), "Keep-only preview must show the merge without writing");

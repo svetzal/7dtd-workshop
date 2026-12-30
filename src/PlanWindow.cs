@@ -127,6 +127,7 @@ namespace Workshop
                     return;
                 }
                 if (tab != WorkshopTabs.Craft) Typing = false;
+                if (tab == WorkshopTabs.Home) { DrawHome(); return; }
                 if (tab == WorkshopTabs.Craft) DrawJobs(offset, rows);
                 else if (tab == WorkshopTabs.Forges) DrawForges(offset, rows);
                 else if (tab == WorkshopTabs.Bases && navigation.Stations) DrawWorkstations(offset, rows);

@@ -93,8 +93,14 @@ namespace Workshop
                     (jobs, board, scanSkipped) = Survey.Read(world, player, true);
                 else if (tab == WorkshopTabs.Forges)
                     (_, board, forgeSkipped) = Survey.Read(world, player, false);
-                else if (tab == WorkshopTabs.Bases)
+                else if (tab == WorkshopTabs.Bases || tab == WorkshopTabs.Home)
                 {
+                    if (tab == WorkshopTabs.Home)
+                    {
+                        EnsureLoadouts();
+                        readiness = loadouts.Active == null ? null : new LoadoutReadiness(loadouts.Active,
+                            player.bag.ItemGrid.CloneItems(), player.inventory.ItemGrid.CloneItems(), ItemLabel);
+                    }
                     loadingStations = !Bases.Selected.Ready(world);
                     stationRows.Clear();
                     if (!loadingStations) stationRows = Survey.Stations(world, player, Bases.Selected);

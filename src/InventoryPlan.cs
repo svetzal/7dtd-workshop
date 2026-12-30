@@ -89,7 +89,7 @@ namespace Workshop
                 foreach (var target in loadout.Keep.OrderBy(pair => pair.Key, StringComparer.Ordinal))
                 {
                     if (filter?.Include(target.Key) == false) continue;
-                    int held = Available(cargo, target.Key);
+                    int held = Available(cargo.After, target.Key);
                     var line = new InventoryLine { Name = target.Key, Held = held };
                     Lines.Add(line);
                     int need = target.Value - held;
@@ -128,7 +128,7 @@ namespace Workshop
                         Stash(cargo, slot, boxes, mode, line, limit);
                         continue;
                     }
-                    limit = Math.Min(limit, Available(cargo, line.Name) - keep);
+                    limit = Math.Min(limit, Available(cargo.After, line.Name) - keep);
                     if (limit > 0) Stash(cargo, slot, boxes, mode, line, limit);
 
                     // Earlier slots have already offered their excess to storage.
@@ -151,7 +151,7 @@ namespace Workshop
         static bool MatchesSupply(ItemStack stack, string name) =>
             StorageGrid.Storable(stack) && stack.itemValue.ItemClass.GetItemName() == name;
 
-        internal static int Available(StorageGrid bag, string name) => bag.After.Where(s => MatchesSupply(s, name)).Sum(s => s.count);
+        internal static int Available(ItemStack[] bag, string name) => bag.Where(s => MatchesSupply(s, name)).Sum(s => s.count);
 
         internal static int Move(StorageGrid from, int source, StorageGrid to, int target, int limit)
         {

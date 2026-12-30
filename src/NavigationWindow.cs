@@ -25,6 +25,7 @@ namespace Workshop
 
         string PanelTitle(int tab) => tab switch
         {
+            WorkshopTabs.Home => "Workshop overview",
             WorkshopTabs.Craft => $"Craft plan   /   {jobs.Count}",
             WorkshopTabs.Progress => "Craft progress",
             WorkshopTabs.Forges => "Forge plan",
@@ -41,7 +42,7 @@ namespace Workshop
             for (int i = 0; i < Navigation.Titles.Length; i++)
             {
                 var section = (Section)i;
-                if (Button(new Rect(126 + i * 142, -27, 138, 32), Navigation.Titles[i], navigation.Active == section))
+                if (Button(new Rect(126 + i * 114, -27, 111, 32), Navigation.Titles[i], navigation.Active == section))
                     RequestedTab = navigation.Destination(section);
             }
             var header = Header(status);
@@ -50,6 +51,12 @@ namespace Workshop
                 15, Color.white, TextAnchor.MiddleRight);
             switch (navigation.Active)
             {
+                case Section.Home:
+                    if (Button(new Rect(8, 9, 131, 31), "Stash")) OpenInventory(InventoryPage.Stash);
+                    if (Button(new Rect(143, 9, 131, 31), "Restock")) OpenInventory(InventoryPage.Restock);
+                    if (Button(new Rect(278, 9, 131, 31), "Plan")) RequestedTab = WorkshopTabs.Craft;
+                    if (Button(new Rect(413, 9, 131, 31), "Locations")) OpenLocations();
+                    break;
                 case Section.Crafting:
                     int active = history.ActiveOrders;
                     for (int i = 0; i < Navigation.CraftPanels.Length; i++)

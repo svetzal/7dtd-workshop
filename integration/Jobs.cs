@@ -502,7 +502,7 @@ class Jobs : ICraftSubmission
         freeSlots = 4;
         bag.SetLocked(1, true);
         Tick();
-        Check(root.Stopped && history.CanResume(root) && !history.AwaitingPickup && bag[0].count == 434,
+        Check(history.StoppedOrders == 1 && root.Stopped && history.CanResume(root) && !history.AwaitingPickup && bag[0].count == 434,
             "Stock failure should wait for manual resume");
         Reload();
         root = history.Jobs.Single();
@@ -527,7 +527,7 @@ class Jobs : ICraftSubmission
         for (int i = 2; i < bag.Length; i++) bag.SetLocked(i, true);
         Reload();
         Tick();
-        Check(bag[1].count == 1000 && bench.output[0].count == 13 && history.AwaitingPickup,
+        Check(history.OrdersInTray == 1 && history.StoppedOrders == 0 && bag[1].count == 1000 && bench.output[0].count == 13 && history.AwaitingPickup,
             "Partial pickup did not respect locked slots");
         bag[1] = Stack(1, 7);
         for (int i = 2; i < bag.Length; i++) bag.SetLocked(i, false);
@@ -535,7 +535,7 @@ class Jobs : ICraftSubmission
         root = history.Jobs.Single();
         Tick();
         Tick();
-        Check(history.ActiveOrders == 0 && !history.AwaitingPickup && bag.items.Any(s => s.itemValue.type == 1 && s.count == 20),
+        Check(history.OrdersInTray == 0 && history.ActiveOrders == 0 && !history.AwaitingPickup && bag.items.Any(s => s.itemValue.type == 1 && s.count == 20),
             "Final pickup failed");
         Reload();
         root = history.Jobs.Single();

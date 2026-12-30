@@ -166,7 +166,8 @@ namespace Workshop
                     Bases.StopAll();
                     stale = true;
                 }
-                if (toggle) tab = shortcut && !stale && view.Current is IInventoryView ? WorkshopTabs.Inventory : 0;
+                if (toggle) tab = WorkshopTabs.Opening(shortcut && !stale && view.Current is IInventoryView,
+                    XUiC_WorkshopPlan.Jobs.Count > 0 || stale || view.Count <= WorkshopTabs.Home);
                 offset = 0;
                 return;
             }

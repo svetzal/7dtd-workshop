@@ -44,7 +44,7 @@ namespace Workshop
             {
                 Fill(new Rect(2, 96, 936, 470), Slate);
                 Text(new Rect(10, 250, 920, 50), "No jobs submitted yet", 24, Color.white, TextAnchor.MiddleCenter, true);
-                Text(new Rect(10, 304, 920, 36), "Submit a plan in Craft to watch each station here.", 18, Color.white, TextAnchor.MiddleCenter);
+                Text(new Rect(10, 304, 920, 36), "Submit an order in Plan to watch each station here.", 18, Color.white, TextAnchor.MiddleCenter);
                 return;
             }
             Fill(new Rect(2, 96, 330, 470), Slate);
@@ -62,7 +62,7 @@ namespace Workshop
                 Text(new Rect(258, y, 62, 30), $"x{job.Total:N0}", 14, Color.white, TextAnchor.MiddleRight, true);
                 var fraction = job.FinishedWork / job.PlannedWork;
                 Text(new Rect(66, y + 30, 260, 25), $"{(int)(100 * fraction)}%   {TimeLeft(job)}   /   {job.Site.Name}",
-                    14, job.Stopped ? Warn : job.Done == job.Total ? Complete : Secondary);
+                    14, job.Stopped ? Red : job.Done == job.Total ? Complete : Secondary);
                 Meter(66, y + 58, 253, fraction, 1);
                 if (GUI.Button(rect, GUIContent.none, GUIStyle.none)) Watch(i);
             }

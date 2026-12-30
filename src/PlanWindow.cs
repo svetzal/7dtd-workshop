@@ -103,7 +103,7 @@ namespace Workshop
                 nextPreview = Time.unscaledTime + 1;
                 RefreshPanel(0);
             }
-            if (live.Due(tab, GUI.enabled, Time.unscaledTime)) RefreshPanel(tab);
+            if (live.Due(tab, GUI.enabled, Time.unscaledTime, navigation.Stations)) RefreshPanel(tab);
             float scale = WorkshopLayout.Scale(Screen.width, Screen.height);
             var matrix = GUI.matrix;
             var color = GUI.color;
@@ -112,37 +112,24 @@ namespace Workshop
             try
             {
                 GUI.color = Color.white;
-                Fill(new Rect(0, 0, 940, 614), Ink);
-                Text(new Rect(7, 1, 117, 40), "WORKSHOP", 16, Color.white, TextAnchor.MiddleLeft, true);
-                int left = 123;
-                for (int i = 0; i < WorkshopTabs.Count; i++)
-                {
-                    var panel = WorkshopTabs.At(i);
-                    if (Button(new Rect(left, 4, panel.Width, 34), panel.Label, tab == i)) RequestedTab = i;
-                    left += panel.Width + 3;
-                }
-                var header = Header(status);
-                bool stacked = header.Context.Length > 0;
-                if (stacked)
-                    Text(new Rect(715, 1, 219, 19), header.Context, 12, Secondary, TextAnchor.MiddleRight);
-                Text(new Rect(715, stacked ? 20 : 1, 219, stacked ? 21 : 40), header.Indicator,
-                    header.Indicator.Length > 31 ? 11 : 14, Secondary, TextAnchor.MiddleRight);
+                DrawNavigation(tab, status);
                 Fill(new Rect(2, 44, 936, 48), Slate);
                 if (tab != WorkshopTabs.Inventory && (!inventoryNeedsScan || picker != null)) RefreshInventory();
+                if (picker == null) Text(new Rect(17, 44, 350, 48), PanelTitle(tab), 22, Color.white, bold: true);
                 if (tab == WorkshopTabs.Settings)
                 {
                     Typing = false;
-                    Text(new Rect(17, 44, 350, 48), "Settings", 23, Color.white, TextAnchor.MiddleLeft, true);
-                    DrawSettings();
-                    Text(new Rect(16, 574, 800, 32), "Changes save automatically", 16, Secondary);
+                    if (navigation.Settings == SettingsPage.Inventory) DrawInventoryOptions();
+                    else if (navigation.Settings == SettingsPage.Shortcuts) DrawShortcuts();
+                    else DrawSettings();
+                    Text(new Rect(16, 574, 800, 32), navigation.Settings == SettingsPage.Inventory ? "Click Save name after editing the overflow box." : "Changes save automatically", 16, Secondary);
                     Text(new Rect(800, 574, 124, 32), "Esc close", 16, Secondary, TextAnchor.MiddleRight);
                     return;
                 }
-                if (tab != WorkshopTabs.Inventory) Text(new Rect(17, 44, 350, 48), tab == WorkshopTabs.Craft ? $"Craft plan   /   {jobs.Count}" : tab == WorkshopTabs.Forges ? "Forge plan" : tab == WorkshopTabs.Bases ? "Bases" : "Craft progress",
-                    23, Color.white, TextAnchor.MiddleLeft, true);
                 if (tab != WorkshopTabs.Craft) Typing = false;
                 if (tab == WorkshopTabs.Craft) DrawJobs(offset, rows);
                 else if (tab == WorkshopTabs.Forges) DrawForges(offset, rows);
+                else if (tab == WorkshopTabs.Bases && navigation.Stations) DrawWorkstations(offset, rows);
                 else if (tab == WorkshopTabs.Bases) DrawBases(offset, rows);
                 else if (tab == WorkshopTabs.Inventory)
                 {
@@ -159,7 +146,7 @@ namespace Workshop
                 bool failed = refreshFailed;
                 string hint = tab == WorkshopTabs.Craft ? sourceChoices[(int)Settings.Sources] + "    /    Locked slots protected" :
                     tab == WorkshopTabs.Inventory ? "Stash   " + InventoryKeys.Label(false) + "      Restock   " + InventoryKeys.Label(true) :
-                    tab == WorkshopTabs.Bases ? "Select a location to manage its forges" :
+                    tab == WorkshopTabs.Bases ? (navigation.Stations ? "Live workstations at the selected base" : "Select a location to manage its forges") :
                     tab == WorkshopTabs.Progress ? "Live station queues    /    " + deliveryChoices[(int)Settings.Pickup] :
                     "Alt+Up reserve     Alt+\\ Auto";
                 if (skipped > 0) hint = $"Skipped {skipped} unreadable stations or boxes";
@@ -214,7 +201,7 @@ namespace Workshop
             Text(new Rect(16, 98, 292, 36), "PLANNED JOBS", 16, Color.white, TextAnchor.MiddleLeft, true);
             if (jobs.Count == 0)
             {
-                if (Button(new Rect(393, 49, 320, 38), "Manage bases")) RequestedTab = WorkshopTabs.Bases;
+                if (Button(new Rect(393, 49, 320, 38), "Manage bases")) OpenLocations();
                 Text(new Rect(16, 146, 300, 42), "No pending jobs", 21);
                 Text(new Rect(362, 227, 547, 50), "Choose a recipe in Crafting", 24, Color.white, TextAnchor.MiddleCenter, true);
                 Text(new Rect(349, 278, 577, 38), "Click the hammer at the right of the recipe title.", 18, Color.white, TextAnchor.MiddleCenter);

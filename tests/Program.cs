@@ -60,11 +60,30 @@ Check(chosen == 1, "Previous did not select the last available vehicle");
 
 Check(Report.InRange(-9, 12, 0, 15) && !Report.InRange(9, 12, .5f, 15), "Spherical scan boundary");
 Check(!Report.InRange(6, 0, 0, 5) && Report.InRange(18, 24, 0, 30), "Configured scan range");
-var panels = Enumerable.Range(0, WorkshopTabs.Count).Select(WorkshopTabs.At).ToArray();
-Check(panels.Select(p => p.Label).SequenceEqual(new[] { "CRAFT", "FORGES", "PROGRESS", "BASES", "INVENTORY", "SETTINGS" }) &&
-    panels[WorkshopTabs.Inventory].Label == "INVENTORY" && panels[WorkshopTabs.Bases].Label == "BASES" &&
-    WorkshopTabs.Settings == panels.Length - 1, "Shortcuts and arrow navigation follow the tab strip with Settings last");
-Check(123 + panels.Sum(p => p.Width + 3) <= 715, "Keep the tabs clear of the status indicator");
+var nav = new Navigation();
+Check(Navigation.Titles.SequenceEqual(new[] { "CRAFTING", "INVENTORY", "BASES", "SETTINGS" }) &&
+    Navigation.CraftPanels.SequenceEqual(new[] { WorkshopTabs.Craft, WorkshopTabs.Progress, WorkshopTabs.Forges }),
+    "Plan, Progress and Forges belong together under Crafting");
+nav.Visit(WorkshopTabs.Progress);
+Check(nav.Arrow(false, false, true) == WorkshopTabs.Inventory && nav.Arrow(false, true, false) == WorkshopTabs.Settings,
+    "Arrows must leave the entire crafting section");
+nav.Visit(WorkshopTabs.Inventory);
+Check(nav.Arrow(false, true, false) == WorkshopTabs.Progress && nav.Arrow(false, false, true) == WorkshopTabs.Bases &&
+    nav.Arrow(true, true, false) == null, "Remember the last crafting panel and leave search keys alone");
+nav.Visit(WorkshopTabs.Bases);
+nav.Stations = true;
+nav.Visit(WorkshopTabs.Settings);
+nav.Settings = SettingsPage.Shortcuts;
+nav.Visit(WorkshopTabs.Forges);
+nav.Visit(WorkshopTabs.Settings);
+Check(nav.Settings == SettingsPage.Shortcuts && nav.Stations, "Switching sections lost station or shortcut selection");
+Check(nav.Arrow(false, false, true) == WorkshopTabs.Forges, "Wrapping from settings lost the forge panel");
+Check(Navigation.AfterSubmission(2, 0) == WorkshopTabs.Progress && Navigation.AfterSubmission(2, 1) == null &&
+    Navigation.AfterSubmission(0, 0) == null, "Show progress only after a fully successful submission");
+var stationRefresh = new LiveRefresh();
+Check(!stationRefresh.Due(WorkshopTabs.Bases, true, 1) && stationRefresh.Due(WorkshopTabs.Bases, true, 1, true) &&
+    !stationRefresh.Due(WorkshopTabs.Bases, true, 1.5f, true) && stationRefresh.Due(WorkshopTabs.Bases, true, 2, true),
+    "Only Workstations should poll stations in Bases");
 Check(!new LiveRefresh().Due(WorkshopTabs.Settings, true, 0), "Settings should not poll workstations");
 Check(Report.CanInspect(true, true, false), "Owned storage");
 Check(!Report.CanInspect(true, false, false), "Someone else's box");

@@ -90,6 +90,7 @@ namespace Workshop
                 final.Status = continuation.WaitForStation ? "Auto retry   /   " + error : error;
             }
         }
+        public int ActiveOrders => Jobs.Count(j => !j.Stopped && j.Done < j.Total);
         public int NextPlan => Jobs.Count == 0 ? 1 : Jobs[0].Plan + 1;
 
         public void Record(SubmittedJob job)

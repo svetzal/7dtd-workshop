@@ -10,7 +10,7 @@ Close other windows and press **Option+J** (Alt+J). The game keeps running.
 
 | Keys | Action |
 | --- | --- |
-| Left / Right | Cycle through Craft, Forges, Progress, Bases, Inventory and Settings, or click a tab |
+| Left / Right | Switch between Crafting, Inventory, Bases and Settings |
 | Up / Down | Move one page within the current view |
 | Option+Up | On the forge plan, rescan and cycle through reserve percentages |
 | Option+Backslash | On the forge plan, start or stop automatic loading, fuelling and ignition |
@@ -21,6 +21,21 @@ Close other windows and press **Option+J** (Alt+J). The game keeps running.
 By default the scan uses a 15 m sphere around the player and checks block centres in loaded chunks.
 It reads player-placed storage owned by the local player. It skips busy boxes, world loot
 and drones. Only Inventory can use explicitly selected vehicle cargo.
+
+Click a section to return to its last panel in this world session. The second
+row selects a panel within the section.
+
+| Section | Panels |
+| --- | --- |
+| Crafting | Plan, Progress, Forges |
+| Inventory | Stash, Restock, Storage, Loadouts |
+| Bases | Locations, Workstations |
+| Settings | Crafting, Inventory, Shortcuts |
+
+Use **Bases > Locations** to select a base. **Workstations** shows its
+player-placed stations and refreshes once per second. Check queue time, fuel
+and the idle shutoff policy. A red row means work is waiting with the fire
+off. Stations in use hide their queue details.
 
 ## Inventory
 
@@ -42,7 +57,7 @@ in either direction. Scrolling over the grid changes pages.
   Use **Inventory > Storage** to pin individual items.
 - Click **Base** to choose among saved bases and Nearby. The selection also
   controls Forges. Enter the base radius first, or turn on **Remote transfers**
-  under **Inventory > Options**. Remote inventory access defaults to off and
+  under **Settings > Inventory**. Remote inventory access defaults to off and
   is separate from crafted item delivery.
 - Click **From Backpack** or **To Backpack** to choose among nearby vehicles
   you own. A vehicle must be unoccupied and available. The vehicle replaces
@@ -54,7 +69,7 @@ in either direction. Scrolling over the grid changes pages.
   leaves installed mods on their equipment. Stash leaves all locked
   slots alone. Restock can add to a locked backpack stack. It leaves locked
   container and vehicle slots alone.
-- Under **Inventory > Options**, click each shortcut to cycle keys or turn it off.
+- Under **Settings > Shortcuts**, click each shortcut to cycle keys or turn it off.
   On macOS, Alt means Option.
 
 ### Loadouts
@@ -121,7 +136,7 @@ existing stack and you stash 2,000, Workshop can start a new stack with 1,800.
 
 **Top up** only fills partial stacks. **Overflow** uses Expand first, then
 sends leftovers to containers labelled `[Overflow]`. To change that label, edit
-**Overflow box name** in Options and click **Save name**. Matching ignores case
+**Overflow box name** in **Settings > Inventory** and click **Save name**. Matching ignores case
 and surrounding spaces. An overflow box is reserved for Overflow deposits and
 does not learn new homes. Restock can draw from it.
 
@@ -151,7 +166,7 @@ the box still qualifies as a matching destination.
 Workshop learns the contents of accessible boxes when Inventory scans them.
 The countdown starts when Workshop observes the last stack disappear, including
 a manual withdrawal. Putting the item back resets the countdown. Empty homes
-expire after seven game days by default. Change the threshold in Options.
+expire after seven game days by default. Change the threshold in **Settings > Inventory**.
 Pins never expire.
 
 Workshop saves associations by block type and position in the world's
@@ -194,7 +209,7 @@ reloading new code ends tracking. Collect any remaining outputs manually.
    station split. The [Forged Iron example](docs/ui/crafting-forged-iron.png) shows
    the game counter stuck at one. Workshop can use smelted units in nearby forges.
    Click the location above the job details to compare bases or assign this job.
-   Craft refreshes once a second while a plan is open.
+   Plan refreshes once a second while a plan is open.
    Click **×** on any planned job to remove it. Workshop recalculates the
    remaining jobs. Orders already in Progress keep running.
 4. Click **Submit plan**. Check the result for each job. Queued jobs leave the plan.
@@ -254,7 +269,10 @@ the recipe header so the existing toolbar stays clear. The Inspect panel has no 
 
 ## Watch a submitted plan
 
-Click **Progress** after submitting. The left list keeps one row for each
+Workshop opens **Crafting > Progress** when every order queues. If any
+order fails, Plan stays open with the results. Click **Progress** to check
+the orders that started. Its count excludes ingredient jobs and stopped or
+completed orders. The left list keeps one row for each
 order you submitted. Select an order to see its ingredient tree. Use **+**
 or **-** to expand or collapse a branch. Click a crafting step to see its
 station queues. **Tree** returns to the same page. **Final stations** shows
@@ -468,7 +486,7 @@ transfers and rollback. The checks do not launch Unity or open a save.
 ## In-game checks
 
 1. Open Workshop and verify that Craft plan has both the base and submission controls.
-2. Press Right six times. Check Forges, Progress, Bases, Inventory, Settings and the return to Craft.
+2. Select Forges under Crafting. Press Right four times and check Inventory, Bases, Settings and the return to Forges.
 3. Add crushed sand with the recipe hammer. Check the proposed split across nearby cement mixers.
    Submit the plan and compare Progress with the mixer queues. Close Workshop,
    reopen it and check that the counts advance. Check the backpack after the last craft finishes.

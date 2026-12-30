@@ -21,12 +21,12 @@ namespace Workshop
         public bool HasWork => beltDeliveries.Any(e => e.Job.Stations.Count > 0 && e.Job.Stations.All(p => p.PickupFinished)) ||
             Bases.Locations.Any(site => site != Bases.Nearby && site.ShutDownIdle) ||
             (history.AwaitingPickup && Bases.Locations.Any(NeedsBase));
-        public bool NeedsBase(WorkshopBase site) => history.NeedsBase(site);
+        public bool NeedsBase(WorkshopBase site) => history.NeedsBase(site) ||
+            (site == Bases.Selected && stationFrame >= 0 && Time.frameCount - stationFrame <= 1);
         List<string> results;
         XUi ui;
         public bool Changed { get; private set; }
         public bool InvalidQuantity { get; private set; }
-        public int? RequestedTab { get; set; }
         public int PageStep { get; set; }
         public bool Typing { get; private set; }
 
@@ -35,6 +35,7 @@ namespace Workshop
             var world = GameManager.Instance.World;
             var player = world.GetPrimaryPlayer();
             ui = LocalPlayerUI.GetUIForPlayer(player).xui;
+            navigation = SelectionFor(world);
             Settings.Load();
             Bases.Open(GameIO.GetSaveGameDir(), world, Radius);
             (jobs, board, scanSkipped) = Survey.Read(world, player, true);
@@ -55,7 +56,7 @@ namespace Workshop
             nextPickup = now + 1;
             foreach (var site in Bases.Locations)
             {
-                bool crafting = NeedsBase(site) && site.Ready(world);
+                bool crafting = history.NeedsBase(site) && site.Ready(world);
                 bool watching = site != Bases.Nearby && site.ShutDownIdle;
                 if (!crafting && !watching) continue;
                 var origin = site.Origin(player.position);
@@ -91,6 +92,12 @@ namespace Workshop
                     (jobs, board, scanSkipped) = Survey.Read(world, player, true);
                 else if (tab == WorkshopTabs.Forges)
                     (_, board, forgeSkipped) = Survey.Read(world, player, false);
+                else if (tab == WorkshopTabs.Bases)
+                {
+                    loadingStations = !Bases.Selected.Ready(world);
+                    stationRows.Clear();
+                    if (!loadingStations) stationRows = Survey.Stations(world, player, Bases.Selected);
+                }
                 else
                     foreach (var site in history.Jobs.Select(j => j.Site).Distinct())
                         if (site.Ready(world))
@@ -104,7 +111,11 @@ namespace Workshop
             }
         }
 
-        public void ShowResults(List<string> results) => this.results = results;
+        public void ShowResults(List<string> results)
+        {
+            this.results = results;
+            RequestedTab = Navigation.AfterSubmission(results.Count, jobs.Count);
+        }
 
         public string Submit(CraftProposal proposal)
         {
@@ -129,7 +140,7 @@ namespace Workshop
             WorkshopTabs.Craft => jobs.Count,
             WorkshopTabs.Forges => board.Rows.Count,
             WorkshopTabs.Progress => history.Jobs.Count,
-            WorkshopTabs.Bases => Bases.Locations.Count,
+            WorkshopTabs.Bases => navigation.Stations ? stationRows.Count : Bases.Locations.Count,
             WorkshopTabs.Inventory => InventoryCount,
             _ => 0
         };

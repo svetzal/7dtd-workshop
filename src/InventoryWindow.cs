@@ -7,11 +7,9 @@ namespace Workshop
 {
     public sealed partial class Diagnostics
     {
-        enum InventoryPage { Stash, Restock, Homes, Loadouts, Options }
-        static readonly string[] inventoryPages = { "Stash", "Restock", "Storage", "Loadouts", "Options" };
+        static readonly string[] inventoryPages = { "Stash", "Restock", "Storage", "Loadouts" };
         static readonly string[] stashModes = { "Top up", "Expand", "Overflow" };
         InventoryOptions inventoryOptions;
-        InventoryPage inventoryPage;
         InventorySurvey inventory;
         InventoryPlan transfer;
         WorkshopBase inventorySite;
@@ -22,16 +20,15 @@ namespace Workshop
         string BoxPreference => BoxChoice.Preference(loadoutDirectory, inventorySite.Name);
         bool inventoryNeedsScan = true, inventoryWarning, loadingStorage, showingReceipt;
         readonly List<StorageRow> homeItems = new List<StorageRow>();
-        int InventoryCount => inventoryPage == InventoryPage.Loadouts ? LoadoutCount :
-            inventoryPage == InventoryPage.Homes ? homeItems.Count : transfer?.Lines.Count ?? 0;
+        int InventoryCount => navigation.Inventory == InventoryPage.Loadouts ? LoadoutCount :
+            navigation.Inventory == InventoryPage.Homes ? homeItems.Count : transfer?.Lines.Count ?? 0;
 
-        public bool CanLoadStorage(EntityPlayerLocal player) => inventoryPage != InventoryPage.Options &&
-            InventorySurvey.InReach(player.position, Bases.Selected, inventoryOptions.Remote);
+        public bool CanLoadStorage(EntityPlayerLocal player) => InventorySurvey.InReach(player.position, Bases.Selected, inventoryOptions.Remote);
 
         public void PreviewInventory(bool restock)
         {
             picker = null;
-            inventoryPage = restock ? InventoryPage.Restock : InventoryPage.Stash;
+            navigation.Inventory = restock ? InventoryPage.Restock : InventoryPage.Stash;
             inventoryNeedsScan = true;
         }
 
@@ -69,7 +66,6 @@ namespace Workshop
             transfer = null;
             homeItems.Clear();
             inventorySite = Bases.Selected;
-            if (inventoryPage == InventoryPage.Options) return;
             var world = GameManager.Instance.World;
             var player = world.GetPrimaryPlayer();
             CheckInventoryAccess(player);
@@ -88,12 +84,12 @@ namespace Workshop
                 return;
             }
             inventory = new InventorySurvey(world, player, inventorySite, inventoryOptions);
-            if (inventoryPage == InventoryPage.Loadouts)
+            if (navigation.Inventory == InventoryPage.Loadouts)
             {
                 ScanLoadout(player);
                 return;
             }
-            if (inventoryPage == InventoryPage.Homes)
+            if (navigation.Inventory == InventoryPage.Homes)
             {
                 if (inventory.Boxes.Count == 0) return;
                 boxChoices = BoxChoice.Sorted(inventory.Containers);
@@ -106,7 +102,7 @@ namespace Workshop
             if (!ReferenceEquals(cargoVehicle, null) &&
                 !InventorySurvey.Vehicles(world, player, Radius).Any(v => ReferenceEquals(v, cargoVehicle)))
                 throw new InvalidOperationException("Vehicle unavailable. Choose another source or destination.");
-            transfer = inventory.Plan(cargoVehicle, inventoryPage == InventoryPage.Restock, inventoryOptions.Mode, loadouts.Active);
+            transfer = inventory.Plan(cargoVehicle, navigation.Inventory == InventoryPage.Restock, inventoryOptions.Mode, loadouts.Active);
             if (loadouts.Active?.CraftMissing == true)
                 foreach (var line in transfer.Lines.Where(l => l.Missing > 0))
                     line.Note = PreviewSupply(player, line.Name, line.Missing).Summary;
@@ -137,16 +133,8 @@ namespace Workshop
             try
             {
                 if (picker != null) { DrawPicker(); return; }
-                for (int i = 0; i < inventoryPages.Length; i++)
-                    if (Button(new Rect(9 + i * 112, 49, 108, 38), inventoryPages[i], (int)inventoryPage == i))
-                    {
-                        inventoryPage = (InventoryPage)i;
-                        loadoutView = LoadoutView.Supplies;
-                        ResetInventory();
-                    }
                 if (inventorySite != Bases.Selected && GUI.enabled) ResetInventory();
                 if (inventoryNeedsScan && GUI.enabled) ScanInventory(false);
-                if (inventoryPage == InventoryPage.Options) { DrawInventoryOptions(); return; }
                 if (Button(new Rect(775, 49, 155, 38), "Refresh")) ResetInventory();
                 bool noBase = Bases.Locations.Count == 1;
                 if (inventoryOptions.Remote && Bases.Selected == Bases.Nearby)
@@ -157,7 +145,7 @@ namespace Workshop
                     if (Button(baseArea, "Nearby   /   Pin a base   >"))
                     {
                         BeginEdit(true);
-                        RequestedTab = WorkshopTabs.Bases;
+                        OpenLocations();
                         return;
                     }
                 }
@@ -171,8 +159,8 @@ namespace Workshop
                         ResetInventory();
                     });
                 })) return;
-                if (inventoryPage == InventoryPage.Loadouts) DrawLoadouts(offset, rows);
-                else if (inventoryPage == InventoryPage.Homes) DrawHomes(offset, rows);
+                if (navigation.Inventory == InventoryPage.Loadouts) DrawLoadouts(offset, rows);
+                else if (navigation.Inventory == InventoryPage.Homes) DrawHomes(offset, rows);
                 else DrawTransfers(offset, rows);
             }
             catch (Exception error)
@@ -193,7 +181,7 @@ namespace Workshop
 
         void DrawTransfers(int offset, int rows)
         {
-            bool restock = inventoryPage == InventoryPage.Restock;
+            bool restock = navigation.Inventory == InventoryPage.Restock;
             var world = GameManager.Instance.World;
             var player = world.GetPrimaryPlayer();
             string cargo = ReferenceEquals(cargoVehicle, null) ? "Backpack" :
@@ -341,10 +329,21 @@ namespace Workshop
             Text(new Rect(478, 337, 438, 44), Bases.Locations.Count == 1 ?
                 "Pin a base near your crates first. Nearby follows you." :
                 "Choose a saved base in Stash or Restock to use its storage while away.", 15, wrap: true);
-            Text(new Rect(22, 399, 275, 44), "Preview shortcuts", 18, Color.white);
-            if (Button(new Rect(302, 399, 298, 44), "Stash    " + InventoryKeys.Label(false))) InventoryKeys.Cycle(false);
-            if (Button(new Rect(607, 399, 308, 44), "Restock    " + InventoryKeys.Label(true))) InventoryKeys.Cycle(true);
-            Text(new Rect(22, 463, 882, 82), "Click a shortcut to cycle keys or turn it off. Restock fills locked backpack stacks. Stash leaves all locked slots alone. Only Apply loadout rearranges the toolbelt.", 16, wrap: true);
+            Text(new Rect(22, 430, 882, 82), "Restock fills locked backpack stacks. Stash leaves all locked slots alone. Only Apply loadout rearranges the toolbelt.", 16, wrap: true);
+        }
+
+        void DrawShortcuts()
+        {
+            Fill(new Rect(5, 98, 929, 466), Slate);
+            Text(new Rect(22, 112, 275, 44), "Preview shortcuts", 18, Color.white);
+            if (Button(new Rect(302, 112, 298, 44), "Stash    " + InventoryKeys.Label(false))) InventoryKeys.Cycle(false);
+            if (Button(new Rect(607, 112, 308, 44), "Restock    " + InventoryKeys.Label(true))) InventoryKeys.Cycle(true);
+            Text(new Rect(22, 163, 882, 42), "Click a shortcut to cycle keys or turn it off. On Mac, use Option for Alt.", 16);
+            Text(new Rect(22, 222, 882, 44), "Workshop controls", 18, Color.white, bold: true);
+            Text(new Rect(22, 275, 882, 42), "Alt+J    Open or close Workshop                         Esc    Close Workshop", 17);
+            Text(new Rect(22, 327, 882, 42), "Left / Right    Change section                              Up / Down    Change page", 17);
+            Text(new Rect(22, 379, 882, 42), "Alt+Down    Refresh Inventory or reload Workshop on other panels", 17);
+            Text(new Rect(22, 431, 882, 42), @"Forges     Alt+Up    Cycle reserve                       Alt+\    Toggle Auto", 17);
         }
     }
 }

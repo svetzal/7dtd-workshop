@@ -7,6 +7,9 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- View workstations at the selected base with live activity, queue time,
+  fuel and idle shutoff. Progress shows the number of active orders.
+
 - Browse Inventory boxes, bases, loadouts and vehicles in both directions
   with arrows or the mouse wheel. Click a name to search the grid. Storage
   shows up to 24 boxes per page and remembers the last selection at each base.
@@ -36,6 +39,10 @@ and [Semantic Versioning](https://semver.org/).
   jobs at the same base and releases idle bases.
 
 ### Changed
+
+- Group Plan, Progress and Forges under Crafting. Move inventory options
+  and shortcuts into Settings. Switching sections remembers the last panel.
+- Open Progress when the whole plan queues. Keep Plan open for failed jobs.
 
 - Explain how pins affect Stash and backpack Restock on the Storage panel.
 - Show pinned box names and coordinates in Storage, including pins in other

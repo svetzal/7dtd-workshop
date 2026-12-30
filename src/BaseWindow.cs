@@ -45,7 +45,7 @@ namespace Workshop
                     $"Ready   /   {option.Inputs:N0} inputs   /   ~{Report.Duration(option.Seconds)}",
                     14, option.Warning == null ? Complete : Color.white, wrap: true);
             }
-            if (Button(new Rect(345, 464, 208, 42), "Manage bases")) RequestedTab = WorkshopTabs.Bases;
+            if (Button(new Rect(345, 464, 208, 42), "Manage bases")) OpenLocations();
             if (pages > 1 && Button(new Rect(742, 464, 187, 42), $"More {choicePage + 1}/{pages}  >"))
                 choicePage = (choicePage + 1) % pages;
         }
@@ -133,7 +133,7 @@ namespace Workshop
                 Fill(new Rect(366, 447, 559, 60), Blocked);
                 Text(new Rect(378, 447, 535, 60), baseError, 15, Color.white, wrap: true);
             }
-            else Text(new Rect(374, 447, 538, 60), "Select a location on the left to set its reserve and Auto in Forges. Assign each order separately in Craft.", 16, Color.white, wrap: true);
+            else Text(new Rect(374, 447, 538, 60), "Select a location on the left to set its reserve and Auto in Forges. Assign each order separately in Plan.", 16, Color.white, wrap: true);
             if (Button(new Rect(374, 512, 538, 44), "Forges   /   " + editing.Name + "   >")) RequestedTab = WorkshopTabs.Forges;
         }
     }

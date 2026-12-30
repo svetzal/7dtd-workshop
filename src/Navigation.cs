@@ -1,0 +1,49 @@
+namespace Workshop
+{
+    internal enum Section { Crafting, Inventory, Bases, Settings }
+    internal enum InventoryPage { Stash, Restock, Homes, Loadouts }
+    internal enum SettingsPage { Crafting, Inventory, Shortcuts }
+
+    // The loader still needs the exact panel for native submit and forge controls.
+    internal sealed class Navigation
+    {
+        public static readonly string[] Titles = { "CRAFTING", "INVENTORY", "BASES", "SETTINGS" };
+        public static readonly int[] CraftPanels = { WorkshopTabs.Craft, WorkshopTabs.Progress, WorkshopTabs.Forges };
+        public int Current { get; private set; } = WorkshopTabs.Craft;
+        int crafting = WorkshopTabs.Craft;
+        public InventoryPage Inventory { get; set; }
+        public bool Stations;
+        public SettingsPage Settings;
+        public Section Active => Current switch
+        {
+            WorkshopTabs.Inventory => Section.Inventory,
+            WorkshopTabs.Bases => Section.Bases,
+            WorkshopTabs.Settings => Section.Settings,
+            _ => Section.Crafting
+        };
+
+        public void Visit(int tab)
+        {
+            Current = tab;
+            if (Active == Section.Crafting) crafting = tab;
+        }
+
+        public int Destination(Section section) => section switch
+        {
+            Section.Inventory => WorkshopTabs.Inventory,
+            Section.Bases => WorkshopTabs.Bases,
+            Section.Settings => WorkshopTabs.Settings,
+            _ => crafting
+        };
+
+        public int? Arrow(bool typing, bool left, bool right)
+        {
+            if (typing || left == right) return null;
+            int index = ((int)Active + (left ? -1 : 1) + Titles.Length) % Titles.Length;
+            return Destination((Section)index);
+        }
+
+        public static int? AfterSubmission(int submitted, int remaining) =>
+            submitted > 0 && remaining == 0 ? WorkshopTabs.Progress : (int?)null;
+    }
+}

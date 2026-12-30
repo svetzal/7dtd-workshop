@@ -422,7 +422,7 @@ class Jobs : ICraftSubmission
         var root = history.Jobs.Single();
         var tapeBranch = root.Branches.Single(b => b.Name == "Tape");
         var glueBranch = root.Branches.Single(b => b.Name == "Glue");
-        Check(root.Name == "Kit" && root.Components.Count == 2 && tapeBranch.Waiting &&
+        Check(history.ActiveOrders == 1 && root.Name == "Kit" && root.Components.Count == 2 && tapeBranch.Waiting &&
             glueBranch.Jobs.Single().Stations.Single().Name == "Lab" && root.Branches.Count == 7,
             "Ingredient jobs leaked into the root list or lost their station");
         Check(root.VisibleBranches(new HashSet<int>{1}).SequenceEqual(new[]{0,1}) &&
@@ -485,7 +485,7 @@ class Jobs : ICraftSubmission
         Complete(bench, kit, 20);
         Tick();
         Tick();
-        Check(!history.AwaitingPickup && bag.items.Any(s => s.itemValue.type == 1 && s.count == 20),
+        Check(history.ActiveOrders == 0 && !history.AwaitingPickup && bag.items.Any(s => s.itemValue.type == 1 && s.count == 20),
             "Final pickup failed");
         bag[2] = Stack(4, 20);
         bag[3] = Stack(5, 140);
@@ -523,6 +523,14 @@ class Jobs : ICraftSubmission
             Diagnostics.Header("Update failed - stale data") == ("Update failed - stale data", release),
             "Keep warnings and base coverage visible with the loaded version after Auto");
         var world = (World)FormatterServices.GetUninitializedObject(typeof(World));
+        var rememberedPanels = Diagnostics.SelectionFor(world);
+        rememberedPanels.Inventory = InventoryPage.Homes;
+        rememberedPanels.Visit(WorkshopTabs.Forges);
+        rememberedPanels.Visit(WorkshopTabs.Bases);
+        Check(Diagnostics.SelectionFor(world).Destination(Section.Crafting) == WorkshopTabs.Forges &&
+            Diagnostics.SelectionFor(world).Inventory == InventoryPage.Homes &&
+            Diagnostics.SelectionFor((World)FormatterServices.GetUninitializedObject(typeof(World))).Inventory == InventoryPage.Stash,
+            "Reloading a view lost the chosen panels or carried them into another world");
         var chunks = (ChunkManager)FormatterServices.GetUninitializedObject(typeof(ChunkManager));
         world.m_ChunkManager = chunks;
         chunks.m_ObservedEntities = new List<ChunkManager.ChunkObserver>();
@@ -585,9 +593,18 @@ class Jobs : ICraftSubmission
                 firstBase.CheckIdle(t, observed, station => station.isBurning = false);
         }
         Check(firstBase.ShutDownIdle && mine.ShutDownIdle && !firstBase.Automatic, "Idle shutdown defaults");
+        stove.fuel = new[] { ItemStack.Empty };
+        stove.currentBurnTimeLeft = 60;
+        var idle = Survey.StationStatus(stove, "Campfire", false);
+        Check(idle.Activity == "Idle fire" && idle.Fuel == "1:00" && idle.Shutdown == "10 sec", "Idle fire display");
+        Check(Survey.StationStatus(stove, "Campfire", true).Activity == "In use", "Busy station exposed queue details");
         Watch(0, 9);
         Check(stove.isBurning, "Manual fire lost its grace period");
         stove.queue = Survey.Append(stove.queue, Make(1), 1, 42);
+        Check(Survey.StationStatus(stove, "Campfire", false).Working, "Station job missing");
+        stove.isBurning = false;
+        Check(Survey.StationStatus(stove, "Campfire", false).Paused, "Unlit queued job shown as active");
+        stove.isBurning = true;
         Watch(10, 23);
         stove.queue = new RecipeQueueItem[4];
         Watch(24, 33);

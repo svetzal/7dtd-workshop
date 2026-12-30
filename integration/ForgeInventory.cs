@@ -155,25 +155,112 @@ class ForgeInventory
         grip.pName = "modMeleeErgonomicGrip";
         grip.Stacknumber = new DataItem<int>(1);
         ItemClass.list[5] = grip;
+        void CheckCategories()
+        {
+            foreach (var item in ItemClass.list.Skip(1)) ItemClass.nameToItem[item.pName] = item;
+            var dir = System.IO.Directory.CreateDirectory("categories").FullName;
+            var catalog = new ItemCategories(dir);
+            string Classify(string name, params string[] groups)
+            {
+                var item = (ItemClass)FormatterServices.GetUninitializedObject(typeof(ItemClass));
+                item.pName = name;
+                item.Groups = groups;
+                return ItemCategories.Default(item);
+            }
+            Check(Classify("medicalFirstAidBandage", "Science", "Medical") == "Medical" &&
+                Classify("drinkJarCoffee", "Food/Cooking", "CFDrink/Cooking") == "Drinks" &&
+                Classify("foodVegetableStew", "Food/Cooking") == "Food" &&
+                Classify("ammo762mmBulletBall", "Ammo/Weapons") == "Ammunition" &&
+                Classify("ammoGasCan", "Resources", "Chemicals", "Ammo") == "Resources" &&
+                Classify("gun", "Ammo/Weapons", "Ranged Weapons") == "Weapons" &&
+                Classify("resourceLockPick", "Tools/Traps") == "Tools" &&
+                Classify("book", "Books") == "Books" && Classify("shirt", "Clothing") == "Armour" &&
+                Classify("shape", "Building") == "Building" && Classify("unclassified") == "Other" &&
+                catalog.For(grip.pName) == "Mods", "Wrong group precedence or fallback");
+
+            catalog.Assign(names[1], "Metals");
+            catalog.Assign(names[2], "Tools");
+            catalog = new ItemCategories(dir);
+            Check(catalog.For(names[1]) == "Metals" && catalog.For(names[2]) == "Tools" &&
+                !catalog.CanCreate(" metals ") && !catalog.CanCreate("Default") && catalog.CanCreate("Fuel") &&
+                new ItemCategories(".").For(names[1]) == "Resources", "Category override lost or leaked into another save");
+            catalog.Assign(names[2], null);
+            Check(new ItemCategories(dir).For(names[2]) == "Resources", "Reset did not restore default");
+            var stock = Slots(3, 6, 0);
+            stock[2] = Stack(2, 7);
+            var carried = Slots(2, 0, 0);
+            carried[1] = Stack(2, 5);
+            carried[2] = Stack(3, 4);
+            var local = new StorageMemory(dir);
+            local.Observe("Materials", new[] { names[4] }, 1, 100);
+            var homes = local.Observe("Materials", StorageRow.StoredNames(stock), 2, 100);
+            local.Pin("Materials", grip.pName);
+            local.Pin("Other", names[3]);
+            var box = new StorageGrid(stock, "Materials", homes: homes);
+            var boxes = new[] { box, new StorageGrid(Slots(0), "Other",
+                homes: local.Observe("Other", Array.Empty<string>(), 2, 100)) };
+            StorageRow[] View(StorageView view) => StorageRow.For(box, boxes, new StorageGrid(carried, "Bag"), view).ToArray();
+            var contents = View(StorageView.Contents);
+            Check(contents.Length == 2 && View(StorageView.Backpack).Single(r => r.Name == names[3]).Status == "Pinned to Other" &&
+                View(StorageView.Pinned).Single().Name == grip.pName && View(StorageView.Remembered).Single().Name == names[4],
+                "Storage sources mixed or lost empty pin");
+            var metals = new CategoryFilter(catalog, "Metals");
+            var visible = contents.Where(r => metals.Include(r.Name)).ToList();
+            string choice = null;
+            var menu = metals.Picker(value => choice = value);
+            menu.Filter("metals");
+            menu.Choose(0);
+            Check(choice == "Metals" && menu.Labels[menu.Selected] == "Metals  (1)" &&
+                menu.Labels[0] == "All categories  (2)", "Category picker did not count item types");
+            Check(StorageRow.PinContents(local, "Materials", box, visible) == 1 && !homes[names[2]].Pinned,
+                "Filtered pin included hidden items");
+            stock[2] = ItemStack.Empty;
+            try
+            {
+                StorageRow.PinContents(local, "Materials", box, contents);
+                throw new Exception("Pinned missing item");
+            }
+            catch (InvalidOperationException) {}
+            stock[2] = Stack(2, 7);
+            Check(StorageRow.PinContents(local, "Materials", box, contents) == 1 &&
+                StorageRow.PinContents(local, "Materials", box, contents) == 0 &&
+                new StorageMemory(dir).Observe("Materials", Array.Empty<string>(), 3, 100).Count(p => p.Value.Pinned) == 3,
+                "Bulk pin did not persist distinct eligible contents");
+            InventoryPlan Filtered(bool restock, Loadout target = null) => new InventoryPlan(new StorageGrid(carried, "Bag"),
+                new List<StorageGrid> { new StorageGrid(stock, "Materials", homes: homes) }, restock, StashMode.Expand, true,
+                target, new CategoryFilter(catalog, "Metals"));
+            Filtered(false).Apply();
+            Check(carried[0].IsEmpty() && carried[1].count == 5 && stock[2].count == 7, "Filtered stash moved hidden items");
+            var target = new Loadout { Keep = { [names[1]] = 4, [names[2]] = 12 } };
+            Filtered(true, target).Apply();
+            Check(carried[0].count == 4 && carried[1].count == 5 && stock[2].count == 7,
+                "Filtered loadout restock moved hidden items");
+            carried[0] = carried[1] = ItemStack.Empty;
+            Filtered(true).Apply();
+            Check(carried[0].count == 7 && carried[1].IsEmpty() && stock[2].count == 7, "Filtered pin restock moved hidden items");
+            Console.WriteLine("Category defaults, overrides, storage views, bulk pins and scoped transfers passed.");
+        }
+        CheckCategories();
+
         var modBox = Slots(0, 0);
         var loose = Slots(0, 0);
         loose[0] = Stack(5, 1);
         loose[0].itemValue.Seed = 42;
         StorageGrid ModsBox() => new StorageGrid(modBox, "Mods",
             homes: memory.Observe("Mods", StorageRow.StoredNames(modBox), 0, 100));
-        StorageRow GripRow()
+        StorageRow GripRow(StorageView view)
         {
             var box = ModsBox();
-            return StorageRow.For(box, new[] { box }, new StorageGrid(loose, "Bag")).Single();
+            return StorageRow.For(box, new[] { box }, new StorageGrid(loose, "Bag"), view).Single();
         }
         InventoryPlan MoveMods(bool restock) => new InventoryPlan(new StorageGrid(loose, "Bag"),
             new List<StorageGrid> { ModsBox() }, restock, StashMode.Expand, true);
-        Check(GripRow().Name == grip.pName && GripRow().Status == "Backpack", "Loose grip hidden from Storage");
+        Check(GripRow(StorageView.Backpack).Name == grip.pName && GripRow(StorageView.Backpack).Status == "Backpack", "Loose grip hidden from Storage");
         modBox[0] = loose[0];
         loose[0] = ItemStack.Empty;
-        Check(GripRow().Status == "In storage", "Box-only grip missing from Storage");
+        Check(GripRow(StorageView.Contents).Status == "In storage", "Box-only grip missing from Storage");
         memory.Pin("Mods", grip.pName);
-        Check(GripRow().Status == "Pinned to Mods", "Loose mod pin missing");
+        Check(GripRow(StorageView.Pinned).Status == "Pinned to Mods", "Loose mod pin missing");
         MoveMods(true).Apply();
         Check(modBox[0].IsEmpty() && loose[0].itemValue.Seed == 42, "Pinned grip not retrieved intact");
         loose.SetLocked(0, true);
@@ -233,10 +320,10 @@ class ForgeInventory
         var tools = new StorageGrid(supplies, "Tools (1, 2, 3)", homes: pinned);
         var other = new StorageGrid(spare, "Spare (4, 5, 6)", homes: remembered);
         var emptyBag = new StorageGrid(bag, "Bag");
-        StorageRow Display(StorageGrid selected) => StorageRow.For(selected, new[] { tools, other }, emptyBag).Single();
+        StorageRow Display(StorageGrid selected) => StorageRow.For(selected, new[] { tools, other }, emptyBag, StorageView.Contents).Single();
         Check(Display(other).Status == "Pinned to Tools (1, 2, 3)" && Display(other).Local.EmptySince.HasValue,
             "A remembered box hid the actual pin");
-        Check(StorageRow.For(other, new[] { other }, emptyBag).Single().Status == "Remembered",
+        Check(StorageRow.For(other, new[] { other }, emptyBag, StorageView.Remembered).Single().Status == "Remembered",
             "Exposed a destination outside accessible storage");
         var priorHome = remembered[names[1]];
         memory.Pin("Home", names[1]);

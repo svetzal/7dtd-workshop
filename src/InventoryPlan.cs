@@ -78,7 +78,7 @@ namespace Workshop
         public int Total => Lines.Sum(l => l.Moved);
         public int Combined => Lines.Sum(l => l.Combined);
 
-        public InventoryPlan(StorageGrid cargo, List<StorageGrid> boxes, bool restock, StashMode mode, bool backpack, Loadout loadout = null)
+        public InventoryPlan(StorageGrid cargo, List<StorageGrid> boxes, bool restock, StashMode mode, bool backpack, Loadout loadout = null, CategoryFilter filter = null)
         {
             grids = new[] { cargo }.Concat(boxes).ToArray();
             if (grids.Select(g => g.Grid).Distinct().Count() != grids.Length)
@@ -88,6 +88,7 @@ namespace Workshop
             {
                 foreach (var target in loadout.Keep.OrderBy(pair => pair.Key, StringComparer.Ordinal))
                 {
+                    if (filter?.Include(target.Key) == false) continue;
                     int held = Available(cargo, target.Key);
                     var line = new InventoryLine { Name = target.Key, Held = held };
                     Lines.Add(line);
@@ -114,6 +115,7 @@ namespace Workshop
                 var stack = cargo.After[slot];
                 if (stack.IsEmpty()) continue;
                 var line = new InventoryLine { Name = stack.itemValue.ItemClass.GetItemName(), Held = stack.count };
+                if (filter?.Include(line.Name) == false) continue;
                 Lines.Add(line);
                 if (cargo.Locked[slot] && !(restock && backpack)) line.Note = "Locked";
                 else if (!StorageGrid.Storable(stack)) line.Note = "Protected item";
@@ -150,6 +152,7 @@ namespace Workshop
                 .Select(pair => pair.Key).Except(Lines.Select(line => line.Name)).OrderBy(name => name, StringComparer.Ordinal);
             foreach (string name in missing)
             {
+                if (filter?.Include(name) == false) continue;
                 var line = new InventoryLine { Name = name };
                 Lines.Add(line);
                 int slot = 0;

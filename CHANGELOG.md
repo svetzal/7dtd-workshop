@@ -7,6 +7,12 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Browse box contents, backpack items, pins and remembered items separately.
+  Pin all eligible contents or just the selected category across pages.
+- Filter Stash, Restock, Storage and Loadout Supplies by category. Assign
+  items to custom categories in each world. Stash and Restock act only on
+  the selected category.
+
 - Keep drafts, unfinished orders, ingredient steps and pending deliveries
   across world restarts and Workshop updates. Progress flags queue or tray
   mismatches for review before continuing.

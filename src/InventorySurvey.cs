@@ -21,6 +21,8 @@ namespace Workshop
         }
     }
 
+    internal enum StorageView { Contents, Backpack, Pinned, Remembered }
+
     internal sealed class StorageRow
     {
         public string Name;
@@ -34,14 +36,37 @@ namespace Workshop
             Enumerable.Range(0, grid.Length).Select(i => grid[i]).Where(StorageGrid.Storable)
                 .Select(s => s.itemValue.ItemClass.GetItemName());
 
-        public static IEnumerable<StorageRow> For(StorageGrid selected, IEnumerable<StorageGrid> boxes, StorageGrid bag)
+        public static int PinContents(StorageMemory memory, string key, StorageGrid box, IEnumerable<StorageRow> rows)
+        {
+            if (box.Overflow) throw new InvalidOperationException("Overflow storage cannot accept pins.");
+            var contents = new HashSet<string>(StoredNames(box.Grid));
+            var names = rows.Select(r => r.Name).Distinct().ToList();
+            if (!contents.IsSupersetOf(names)) throw new InvalidOperationException("Box contents changed. Refresh to review.");
+            int added = 0;
+            foreach (var name in names)
+            {
+                if (box.Homes.TryGetValue(name, out var home) && home.Pinned) continue;
+                memory.Pin(key, name);
+                added++;
+            }
+            memory.Save();
+            return added;
+        }
+
+        public static IEnumerable<StorageRow> For(StorageGrid selected, IEnumerable<StorageGrid> boxes, StorageGrid bag, StorageView view)
         {
             var pins = boxes.OrderByDescending(box => box == selected)
                 .SelectMany(box => box.Homes.Where(pair => pair.Value.Pinned)
                     .Select(pair => (Name: pair.Key, box.Label)))
                 .ToLookup(pin => pin.Name, pin => pin.Label);
-            var carried = bag.Before.Where(StorageGrid.Storable).Select(stack => stack.itemValue.ItemClass.GetItemName());
-            foreach (string name in selected.Homes.Keys.Concat(carried).Concat(pins.Select(group => group.Key)).Distinct())
+            var names = view switch
+            {
+                StorageView.Contents => StoredNames(selected.Grid),
+                StorageView.Backpack => StoredNames(bag.Grid),
+                StorageView.Pinned => selected.Homes.Where(p => p.Value.Pinned).Select(p => p.Key),
+                _ => selected.Homes.Where(p => !p.Value.Pinned && p.Value.EmptySince.HasValue).Select(p => p.Key)
+            };
+            foreach (string name in names.Distinct())
             {
                 selected.Homes.TryGetValue(name, out var local);
                 yield return new StorageRow { Name = name, Local = local, Pins = pins[name].ToArray() };
@@ -100,10 +125,10 @@ namespace Workshop
             Memory.Save();
         }
 
-        public InventoryPlan Plan(EntityVehicle vehicle, bool restock, StashMode mode, Loadout loadout)
+        public InventoryPlan Plan(EntityVehicle vehicle, bool restock, StashMode mode, Loadout loadout, CategoryFilter filter)
         {
             var cargo = ReferenceEquals(vehicle, null) ? Bag : new StorageGrid(vehicle.bag.ItemGrid, vehicle.LocalizedEntityName, vehicle.SetBagModified);
-            return new InventoryPlan(cargo, Boxes, restock, mode, ReferenceEquals(vehicle, null), loadout);
+            return new InventoryPlan(cargo, Boxes, restock, mode, ReferenceEquals(vehicle, null), loadout, filter);
         }
     }
 }

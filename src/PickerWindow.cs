@@ -91,7 +91,22 @@ namespace Workshop
                     return;
                 }
             }
-            Text(new Rect(16, 519, 500, 40), $"{list.Matches.Length} of {list.Labels.Length}   /   Gold marks the current choice", 16, Secondary);
+            if (list.Create != null)
+            {
+                if (list.CanCreate(search))
+                {
+                    if (Button(new Rect(16, 517, 640, 42), "Create category   /   " + search.Trim()))
+                    {
+                        picker = null;
+                        Typing = false;
+                        GUI.FocusControl(null);
+                        list.Create(search.Trim());
+                        return;
+                    }
+                }
+                else Text(new Rect(16, 519, 680, 40), "Choose a category or type a new name (1 to 24 characters).", 16, Secondary);
+            }
+            else Text(new Rect(16, 519, 500, 40), $"{list.Matches.Length} of {list.Labels.Length}   /   Gold marks the current choice", 16, Secondary);
             if (list.Pages <= 1) return;
             if (list.Page > 0 && Button(new Rect(718, 517, 50, 42), "<")) list.Turn(-1);
             Text(new Rect(770, 517, 105, 42), $"{list.Page + 1} / {list.Pages}", 16, Secondary, TextAnchor.MiddleCenter);

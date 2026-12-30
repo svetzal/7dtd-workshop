@@ -140,6 +140,25 @@ sends leftovers to containers labelled `[Overflow]`. To change that label, edit
 and surrounding spaces. An overflow box is reserved for Overflow deposits and
 does not learn new homes. Restock can draw from it.
 
+### Item categories
+
+Click **All categories** in Stash, Restock, Storage or Loadouts > Supplies.
+Search the list or use the arrows to change categories. Counts show distinct
+item types in the current view. Storage keeps the filter when you switch boxes.
+
+**Apply stash** and **Apply restock** include only the selected category
+across all pages. The keyboard shortcuts open a preview with all categories.
+The Supplies filter helps you edit Keep quantities. **Preview loadout** still
+checks the entire loadout.
+
+Click the category below an item name to change it. Choose a category or
+type a new name in Search and click **Create category**. For example, you
+can split Resources into Metals and Fuel. Choose **Default** to restore
+Workshop's classification. A custom category disappears when you move its
+last item type elsewhere. Workshop saves these assignments in
+`WorkshopCategories.txt` in the world's save folder. Changing a category
+leaves pins, storage destinations and Keep quantities unchanged.
+
 ### Storage memory
 
 Open **Inventory > Storage**. Click the container name to see up to 24 boxes
@@ -147,8 +166,17 @@ per page. Named boxes appear alphabetically, followed by unnamed boxes.
 Duplicate and unnamed boxes show coordinates. Workshop remembers your last
 choice for each base in each save on this device.
 
-Click
-**Pin here** to link an item type to the selected box. Stash and Restock try
+Choose a view for the selected box.
+
+- **In box** shows eligible items currently in the box. **Pin all contents**
+  pins every unpinned type across all pages. With a category selected,
+  **Pin filtered** pins only matching types. The number shows how many pins
+  the action will add.
+- **Backpack** shows eligible items you carry, including ones pinned elsewhere.
+- **Pinned** shows this box's pins, even when the box is empty.
+- **Remembered** shows empty, unpinned associations until they expire.
+
+Click **Pin here** to link an item type to the selected box. Stash and Restock try
 that box first. A pin does not reserve a backpack slot. Items move only
 when you apply a transfer. Each pinned item lists its
 destination by name and coordinates, even if your backpack is empty. If you

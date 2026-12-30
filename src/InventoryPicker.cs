@@ -46,6 +46,8 @@ namespace Workshop
         public readonly string[] Labels;
         public readonly int Selected;
         readonly Action<int> select;
+        public Action<string> Create { get; set; }
+        public Func<string, bool> CanCreate { get; set; }
         public int Page { get; private set; }
         public string Search { get; private set; } = "";
         public int[] Matches { get; private set; }

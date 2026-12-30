@@ -29,6 +29,7 @@ namespace Workshop
         {
             picker = null;
             navigation.Inventory = restock ? InventoryPage.Restock : InventoryPage.Stash;
+            filters.Remove(navigation.Inventory);
             inventoryNeedsScan = true;
         }
 
@@ -65,6 +66,7 @@ namespace Workshop
             inventory = null;
             transfer = null;
             homeItems.Clear();
+            filter = null;
             inventorySite = Bases.Selected;
             var world = GameManager.Instance.World;
             var player = world.GetPrimaryPlayer();
@@ -72,6 +74,8 @@ namespace Workshop
             string directory = GameIO.GetSaveGameDir();
             if (loadoutDirectory != directory || loadouts == null)
             {
+                categories = new ItemCategories(directory);
+                filters.Clear();
                 loadouts = Loadouts.Read(directory);
                 loadoutDirectory = directory;
                 loadoutView = LoadoutView.Supplies;
@@ -84,6 +88,9 @@ namespace Workshop
                 return;
             }
             inventory = new InventorySurvey(world, player, inventorySite, inventoryOptions);
+            filters.TryGetValue(navigation.Inventory, out var selected);
+            filter = new CategoryFilter(categories, selected != null && categories.Names.Contains(selected)
+                ? selected : ItemCategories.All);
             if (navigation.Inventory == InventoryPage.Loadouts)
             {
                 ScanLoadout(player);
@@ -96,16 +103,20 @@ namespace Workshop
                 boxIndex = BoxChoice.Restore(boxChoices, PlayerPrefs.GetString(BoxPreference, ""));
                 var box = inventory.Boxes[boxChoices[boxIndex].Index];
                 if (!box.Overflow)
-                    homeItems.AddRange(StorageRow.For(box, inventory.Boxes, inventory.Bag).OrderBy(row => ItemLabel(row.Name)));
+                    homeItems.AddRange(StorageRow.For(box, inventory.Boxes, inventory.Bag, storageView)
+                        .Where(row => filter.Include(row.Name)).OrderBy(row => categories.For(row.Name)).ThenBy(row => ItemLabel(row.Name)));
                 return;
             }
             if (!ReferenceEquals(cargoVehicle, null) &&
                 !InventorySurvey.Vehicles(world, player, Radius).Any(v => ReferenceEquals(v, cargoVehicle)))
                 throw new InvalidOperationException("Vehicle unavailable. Choose another source or destination.");
-            transfer = inventory.Plan(cargoVehicle, navigation.Inventory == InventoryPage.Restock, inventoryOptions.Mode, loadouts.Active);
+            transfer = inventory.Plan(cargoVehicle, navigation.Inventory == InventoryPage.Restock, inventoryOptions.Mode, loadouts.Active, filter);
             if (loadouts.Active?.CraftMissing == true)
                 foreach (var line in transfer.Lines.Where(l => l.Missing > 0))
                     line.Note = PreviewSupply(player, line.Name, line.Missing).Summary;
+            var sorted = transfer.Lines.OrderBy(l => categories.For(l.Name)).ThenBy(l => ItemLabel(l.Name)).ToList();
+            transfer.Lines.Clear();
+            transfer.Lines.AddRange(sorted);
             if (!apply) return;
             if (previous == null || !previous.Matches(transfer) ||
                 !earlierOrders.SequenceEqual(supplyCrafts.Select(o => (o.Name, o.Recipe, o.Crafts, o.Summary))))
@@ -136,6 +147,7 @@ namespace Workshop
                 if (inventorySite != Bases.Selected && GUI.enabled) ResetInventory();
                 if (inventoryNeedsScan && GUI.enabled) ScanInventory(false);
                 if (Button(new Rect(775, 49, 155, 38), "Refresh")) ResetInventory();
+                if (DrawCategoryFilter()) return;
                 bool noBase = Bases.Locations.Count == 1;
                 if (inventoryOptions.Remote && Bases.Selected == Bases.Nearby)
                     Text(new Rect(568, 49, 203, 38), noBase ? "Remote needs a saved base" : "Nearby is local only", 14, Warn, TextAnchor.MiddleCenter, true, true);
@@ -220,7 +232,7 @@ namespace Workshop
                 Fill(new Rect(5, y, 929, 52), i % 2 == 0 ? Slate : Ink);
                 var item = ItemClass.GetItemClass(line.Name, false);
                 Icon(new Rect(10, y + 2, 48, 48), item?.GetIconName());
-                Text(new Rect(65, y, 222, 52), item == null ? line.Name : SupplyNames.Display(item), 16, wrap: true);
+                if (ItemWithCategory(new Rect(65, y, 222, 52), line.Name)) return;
                 Text(new Rect(285, y, 74, 52), $"{line.Held:N0}", 16, Secondary, TextAnchor.MiddleRight);
                 int moving = line.Moved + line.Combined;
                 Text(new Rect(368, y, 88, 52), $"{moving:N0}", 17, moving > 0 ? Complete : Color.white, TextAnchor.MiddleRight, true);
@@ -233,6 +245,7 @@ namespace Workshop
                 }
             }
             if (transfer.Lines.Count == 0) Text(new Rect(18, 198, 888, 45),
+                filter.Selected != ItemCategories.All ? "No matches. Select All categories to see other items." :
                 restock && loadouts.Active != null && ReferenceEquals(cargoVehicle, null) ?
                     "Set Keep quantities in Loadouts to restock supplies." : cargo + " is empty.", 18, Secondary);
             if (inventoryMessage == null && CanCraft)
@@ -268,14 +281,7 @@ namespace Workshop
                     ResetInventory();
                 }))) return;
             if (box.Overflow) { Text(new Rect(14, 156, 907, 34), "Overflow storage does not learn or accept pins.", 17, Secondary); return; }
-            Text(new Rect(14, 144, 907, 32), "Pin here links an item to the box above. Stash and Restock try that box first.", 16, Color.white);
-            if (string.IsNullOrEmpty(inventoryMessage))
-            {
-                Text(new Rect(14, 515, 907, 24), loadouts.Active == null ?
-                    "Out of a pinned item? Restock adds up to one stack to a free, unlocked backpack slot." :
-                    "Restock uses Keep quantities from " + loadouts.Active.Name + ". Pins choose the preferred box.", 16);
-                Text(new Rect(14, 539, 907, 24), "A pin reserves no slot. Items move only when you apply a transfer.", 15, Secondary);
-            }
+            if (DrawStorageControls(box, storageKey)) return;
             for (int i = offset; i < Math.Min(homeItems.Count, offset + rows); i++)
             {
                 int y = 179 + (i - offset) * 55;
@@ -284,7 +290,7 @@ namespace Workshop
                 var home = row.Local;
                 Fill(new Rect(5, y, 929, 52), i % 2 == 0 ? Slate : Ink);
                 Icon(new Rect(12, y + 2, 48, 48), ItemClass.GetItemClass(name, false)?.GetIconName());
-                Text(new Rect(67, y, 255, 52), ItemLabel(name), 17, wrap: true);
+                if (ItemWithCategory(new Rect(67, y, 255, 52), name)) return;
                 bool multiple = row.Pins.Length > 1;
                 Text(new Rect(327, y, multiple ? 246 : 324, 52), row.Status, 15,
                     row.Pins.Length > 0 ? Color.white : Secondary, wrap: true);

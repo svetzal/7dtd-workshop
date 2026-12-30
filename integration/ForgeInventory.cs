@@ -672,6 +672,62 @@ class ForgeInventory
         locker[0].itemValue.UseTimes = 50.5f;
         locker[1] = Stack(3, 1);
         book.Name(Capture(false), "Tools");
+        void StashEquipment()
+        {
+            var bag = Slots(0, 0, 0, 0);
+            bag[0] = belt[0].Clone();
+            bag[1] = Tool(4);
+            bag[1].itemValue.Seed = 123;
+            bag[1].itemValue.UseTimes = 42.5f;
+            bag[1].itemValue.Meta = 17;
+            bag[1].itemValue.SelectedAmmoTypeIndex = 2;
+            bag[1].itemValue.SetModification(0, Stack(1, 1).itemValue);
+            bag[1].itemValue.SetCosmeticMod(0, Stack(2, 1).itemValue);
+            bag[2] = Tool(3);
+            bag[3] = Tool(6);
+            bag.SetLocked(3, true);
+            var weapons = Slots(0, 0);
+            weapons.SetLocked(0, true);
+            var special = Slots(0);
+            var extra = Slots(0);
+            var other = Slots(0, 0);
+            other[0] = Tool(2);
+            var pins = new Dictionary<string, Home>();
+            InventoryPlan DepositEquipment(bool route, StashMode mode = StashMode.Overflow) =>
+                new InventoryPlan(new StorageGrid(bag, "Bag"), new List<StorageGrid> {
+                    new StorageGrid(other, "Learned", homes: new Dictionary<string, Home> { [names[4]] = new Home() }),
+                    new StorageGrid(extra, "Overflow", overflow: true),
+                    new StorageGrid(weapons, "Weaponry", stashCategory: _ => route ? "Weapons" : null),
+                    new StorageGrid(special, "Special", homes: pins)
+                }, false, mode, true, book.Active);
+            Check(StorageRow.StoredNames(bag).Distinct().Single() == names[4] && !StorageRow.StoredNames(bag, false).Any(),
+                "Equipment must be pinnable without learning a destination");
+            Check(DepositEquipment(false).Total == 0 && DepositEquipment(false).Lines[1].Note.Contains("Pin") &&
+                DepositEquipment(true, StashMode.TopUp).Total == 0, "Equipment escaped explicit routing");
+            tool.IsQuestItem = true;
+            Check(DepositEquipment(true).Total == 0 && !StorageRow.StoredNames(bag).Any(), "Quest item became eligible");
+            tool.IsQuestItem = false;
+            var limited = DepositEquipment(true);
+            Check(limited.Total == 1 && limited.Lines[2].Note.Contains("No free") &&
+                limited.Lines[0].Note == "Keep for Tools" && limited.Lines[3].Note == "Locked slot",
+                "Did not respect loadout, locked slots or available equipment space");
+            pins[names[4]] = new Home { Pinned = true };
+            var preview = DepositEquipment(true);
+            Check(preview.Total == 2 && preview.Lines[1].Routes.Single().Contains("Pinned") &&
+                preview.Lines[2].Routes.Single().Contains("Weapons"), "Item pin lost priority over category");
+            bag[1].itemValue.Meta = 16;
+            Check(!preview.Matches(DepositEquipment(true)), "Accepted changed loaded ammunition");
+            bag[1].itemValue.Meta = 17;
+            preview.Apply();
+            var saved = special[0].itemValue;
+            Check(saved.Quality == 4 && saved.Seed == 123 && saved.UseTimes == 42.5f && saved.Meta == 17 &&
+                saved.SelectedAmmoTypeIndex == 2 && saved.GetModification(0).type == 1 && saved.GetCosmeticMod(0).type == 2 &&
+                weapons[0].IsEmpty() && weapons[1].itemValue.Quality == 3 && other[1].IsEmpty() && extra[0].IsEmpty() &&
+                bag[1].IsEmpty() && bag[2].IsEmpty() && bag[0].itemValue.Seed == 4 && bag[3].itemValue.Quality == 6,
+                "Stashing lost equipment state or moved reserved gear");
+            Console.WriteLine("Equipment stash passed exact loadout, pins, categories, locks, mods, dye and ammunition.");
+        }
+        StashEquipment();
         var capturedTool = belt[0].Clone();
         belt[0] = Tool(5);
         Check(Exchange().Blocker?.Contains("better") == true, "Proposed a downgrade");

@@ -73,13 +73,19 @@ in either direction. Scrolling over the grid changes pages.
 - Click **From Backpack** or **To Backpack** to choose among nearby vehicles
   you own. A vehicle must be unoccupied and available. The vehicle replaces
   the backpack for that transfer. Remote access never extends the vehicle radius.
-- Stash and Restock leave the toolbelt, quest items, equipment with quality,
-  modified items and items with custom metadata in place. Loose mods are
-  the exception to the stackable item rule. You can pin them from your
-  backpack or a box. Use Expand to stash each in its own slot. Workshop
-  leaves installed mods on their equipment. Stash leaves all locked
-  slots alone. Restock can add to a locked backpack stack. It leaves locked
-  container and vehicle slots alone.
+- Stash and Restock leave toolbelt slots and quest items alone. Stash skips
+  locked slots. Restock can add to a locked backpack stack. It leaves locked
+  container and vehicle slots alone. You can pin loose mods from your backpack
+  or a box. Use Expand to stash each in its own slot.
+- To stash spare weapons, tools or armour with quality, pin the item type or
+  assign its category in **Storage > Stash rules**. Expand and Overflow modes
+  use one free, unlocked slot per piece in a designated box. Equipment never
+  goes to a general overflow box or a remembered location. Top up skips it.
+  Stash preserves durability, installed mods, dyes and loaded ammunition.
+- The preview shows equipment quality and source slot. Stash keeps equipment
+  matching the active loadout's saved toolbelt by type, quality and seed, even
+  in vehicle cargo. Lock a slot to keep other gear. Use Loadouts to equip gear.
+  Restock handles supplies only.
 - Under **Settings > Shortcuts**, click each shortcut to cycle keys or turn it off.
   On macOS, Alt means Option.
 
@@ -202,7 +208,7 @@ and remembered locations still qualify under normal Stash rules.
 Rules apply to future deposits, including vehicle Stash and loadout
 exchanges. Changing an item's category changes its preferred destination
 on the next Stash. Rules leave Restock, Keep quantities, locked slots and
-protected equipment alone. Overflow boxes skip category rules. Rules use
+active loadout equipment alone. Overflow boxes skip category rules. Rules use
 the same box identity as pins and live in the world's `WorkshopStashRules.txt`.
 
 ### Storage memory

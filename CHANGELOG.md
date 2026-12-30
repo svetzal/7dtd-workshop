@@ -7,6 +7,11 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Stash spare quality equipment in explicitly pinned or category-designated
+  boxes. Preserve mods, dyes, durability and ammunition. Keep active loadout
+  equipment and locked slots in place. Show the source slot, quality and
+  specific reasons for skipped items in the preview.
+
 - Choose preferred boxes for built-in or custom categories under Inventory >
   Storage > Stash rules. Stash tries individual pins first, then category
   boxes, and shows the category in the preview and receipt.

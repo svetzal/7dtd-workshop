@@ -28,12 +28,12 @@ namespace Workshop
             return Selector(new Rect(166, 49, 394, 38), filter.Selected, () => filter.Picker(SelectCategory));
         }
 
-        bool ItemWithCategory(Rect area, string name)
+        bool ItemWithCategory(Rect area, string name, string detail = null)
         {
             Text(new Rect(area.x, area.y, area.width, 33), ItemLabel(name), 15, Color.white, wrap: true);
             var link = new Rect(area.x, area.y + 33, area.width, 18);
             if (GUI.enabled && link.Contains(Event.current.mousePosition)) Fill(link, Selected);
-            Text(link, categories.For(name) + "  ...", 14, Secondary);
+            Text(link, categories.For(name) + "  ..." + (detail == null ? "" : "    " + detail), 14, Secondary);
             if (!GUI.Button(link, GUIContent.none, GUIStyle.none)) return false;
             string[] choices = categories.Names.ToArray();
             void Set(string category)
@@ -89,7 +89,7 @@ namespace Workshop
                 return;
             }
             if (inventoryMessage == null)
-                Text(new Rect(14, 515, 910, 49), "Stash tries item pins, then category boxes, then matching stacks elsewhere. Locked slots and protected equipment stay put.", 15, Secondary, wrap: true);
+                Text(new Rect(14, 515, 910, 49), "Stash tries item pins, then category boxes, then matching stacks elsewhere. Equipment needs a pin or rule and a free slot.", 15, Secondary, wrap: true);
         }
 
         bool DrawStorageControls(StorageGrid box, string key)
@@ -118,7 +118,7 @@ namespace Workshop
             }
             if (string.IsNullOrEmpty(inventoryMessage))
             {
-                Text(new Rect(14, 515, 690, 24), "Pins make this box a preferred Stash and Restock location. Click a category to edit it.", 15);
+                Text(new Rect(14, 515, 690, 24), "Pins guide Stash and supply Restock. Equipment pins apply to Stash only.", 15);
                 Text(new Rect(14, 539, 690, 24), loadouts.Active == null ?
                     "Restock tops up existing stacks. Set Keep in Loadouts to refill from zero." :
                     "Restock follows Keep quantities from " + loadouts.Active.Name + ".", 15, Secondary);

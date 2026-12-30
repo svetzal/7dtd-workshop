@@ -36,6 +36,12 @@ namespace Workshop
 
         public static bool Storable(ItemStack stack) => Eligible(stack, allowLooseMods: true);
 
+        public static bool Equipment(ItemStack stack) =>
+            stack != null && !stack.IsEmpty() && stack.count == 1 && stack.itemValue.HasQuality &&
+            !stack.itemValue.IsMod && !stack.itemValue.ItemClass.IsQuestItem && stack.itemValue.ItemClass.MaxCount == 1;
+
+        public static bool Pinnable(ItemStack stack) => Storable(stack) || Equipment(stack);
+
         static bool Eligible(ItemStack stack, bool allowLooseMods)
         {
             if (stack == null || stack.IsEmpty()) return false;
@@ -69,7 +75,7 @@ namespace Workshop
         public string Name;
         public int Held;
         public int Moved, Combined, Missing;
-        public string Note;
+        public string Note, EquipmentDetail;
         public readonly List<string> Routes = new List<string>();
     }
 
@@ -85,6 +91,7 @@ namespace Workshop
             grids = new[] { cargo }.Concat(boxes).ToArray();
             if (grids.Select(g => g.Grid).Distinct().Count() != grids.Length)
                 throw new InvalidOperationException("Cannot transfer between the same storage slots.");
+            var active = loadout;
             if (!backpack) loadout = null;
             if (restock && loadout != null)
             {
@@ -119,8 +126,21 @@ namespace Workshop
                 var line = new InventoryLine { Name = stack.itemValue.ItemClass.GetItemName(), Held = stack.count };
                 if (filter?.Include(line.Name) == false) continue;
                 Lines.Add(line);
-                if (cargo.Locked[slot] && !(restock && backpack)) line.Note = "Locked";
-                else if (!StorageGrid.Storable(stack)) line.Note = "Protected item";
+                bool equipment = StorageGrid.Equipment(stack);
+                if (equipment) line.EquipmentDetail = $"Q{stack.itemValue.Quality}   /   Slot {slot + 1}";
+                if (cargo.Locked[slot] && !(restock && backpack)) line.Note = "Locked slot";
+                else if (stack.itemValue.ItemClass.IsQuestItem) line.Note = "Quest item";
+                else if (equipment)
+                {
+                    if (restock) line.Note = "Use Loadouts for equipment";
+                    else if (active != null && active.Belt.Any(item => item != null && LoadoutExchange.Exact(stack, item)))
+                        line.Note = "Keep for " + active.Name;
+                    else if (mode == StashMode.TopUp) line.Note = "Equipment needs Expand mode";
+                    else Stash(cargo, slot, boxes, mode, line, 1, equipment: true);
+                }
+                else if (!StorageGrid.Storable(stack))
+                    line.Note = stack.itemValue.Metadata?.Count > 0 ? "Custom item data" :
+                        stack.itemValue.HasMods() || stack.itemValue.HasCosmetics() ? "Modified item" : "Cannot stack this item";
                 else if (restock) Restock(cargo, slot, boxes, line, null);
                 else
                 {
@@ -200,21 +220,21 @@ namespace Workshop
 
         enum Destination { Pinned, Category, Existing, Remembered, Overflow, Skip }
 
-        static void Stash(StorageGrid cargo, int slot, List<StorageGrid> boxes, StashMode mode, InventoryLine line, int limit)
+        static void Stash(StorageGrid cargo, int slot, List<StorageGrid> boxes, StashMode mode, InventoryLine line, int limit, bool equipment = false)
         {
             string name = line.Name;
             var targets = boxes.Select(box =>
             {
                 box.Homes.TryGetValue(name, out var home);
-                long held = box.Before.Where(s => StorageGrid.Storable(s) &&
+                long held = equipment ? 0 : box.Before.Where(s => StorageGrid.Storable(s) &&
                     (s.itemValue.IsMod ? s.itemValue.type == cargo.After[slot].itemValue.type :
                         s.itemValue.EqualsForMerging(cargo.After[slot].itemValue))).Sum(s => (long)s.count);
                 string category = box.StashCategory?.Invoke(name);
-                var group = box.Overflow ? (mode == StashMode.Overflow ? Destination.Overflow : Destination.Skip) :
+                var group = box.Overflow ? (!equipment && mode == StashMode.Overflow ? Destination.Overflow : Destination.Skip) :
                     home?.Pinned == true ? Destination.Pinned :
                     category != null && (held > 0 || mode != StashMode.TopUp) ? Destination.Category :
                     held > 0 ? Destination.Existing :
-                    home != null && mode != StashMode.TopUp ? Destination.Remembered : Destination.Skip;
+                    !equipment && home != null && mode != StashMode.TopUp ? Destination.Remembered : Destination.Skip;
                 return (Box: box, Group: group, Held: held, Category: category);
             }).Where(t => t.Group != Destination.Skip).OrderBy(t => t.Group)
                 .ThenByDescending(t => t.Held).GroupBy(t => t.Group);
@@ -222,7 +242,7 @@ namespace Workshop
             // Use the original box contents for ranking, but fill stacks opened earlier in this plan too.
             bool matched = false;
             foreach (var group in targets)
-            for (int pass = 0; pass < (mode == StashMode.TopUp ? 1 : 2); pass++)
+            for (int pass = equipment ? 1 : 0; pass < (mode == StashMode.TopUp ? 1 : 2); pass++)
             foreach (var target in group)
             {
                 var box = target.Box;
@@ -245,6 +265,11 @@ namespace Workshop
                     line.Routes.Add($"{box.Label} +{moved:N0}   /   {reason}");
                 }
                 if (line.Moved == limit) return;
+            }
+            if (equipment)
+            {
+                line.Note = matched ? "No free compatible slot in designated boxes" : "Pin this item or set a Stash rule";
+                return;
             }
             line.Note = matched ? $"No space for {limit - line.Moved:N0}" : "No matching storage";
         }

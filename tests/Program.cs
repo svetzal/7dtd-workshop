@@ -9,7 +9,12 @@ static void Check(bool pass, string scenario)
 
 Check(Report.InRange(-9, 12, 0, 15) && !Report.InRange(9, 12, .5f, 15), "Spherical scan boundary");
 Check(!Report.InRange(6, 0, 0, 5) && Report.InRange(18, 24, 0, 30), "Configured scan range");
-Check(!new LiveRefresh().Due(3, true, 0), "Settings should not poll workstations");
+var panels = Enumerable.Range(0, WorkshopTabs.Count).Select(WorkshopTabs.At).ToArray();
+Check(panels.Select(p => p.Label).SequenceEqual(new[] { "CRAFT", "FORGES", "PROGRESS", "BASES", "INVENTORY", "SETTINGS" }) &&
+    panels[WorkshopTabs.Inventory].Label == "INVENTORY" && panels[WorkshopTabs.Bases].Label == "BASES" &&
+    WorkshopTabs.Settings == panels.Length - 1, "Shortcuts and arrow navigation follow the tab strip with Settings last");
+Check(123 + panels.Sum(p => p.Width + 3) <= 715, "Keep the tabs clear of the status indicator");
+Check(!new LiveRefresh().Due(WorkshopTabs.Settings, true, 0), "Settings should not poll workstations");
 Check(Report.CanInspect(true, true, false), "Owned storage");
 Check(!Report.CanInspect(true, false, false), "Someone else's box");
 Check(!Report.CanInspect(false, true, false), "World loot");

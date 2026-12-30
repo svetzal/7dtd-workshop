@@ -3,5 +3,5 @@
   <DisplayName value="Workshop"/>
   <Description value="Distributed crafting, inventory transfers and automatic forge loading. Press Alt+J in a solo world."/>
   <Author value="svetzal"/>
-  <Version value="0.15.1"/>
+  <Version value="0.15.2"/>
 </xml>

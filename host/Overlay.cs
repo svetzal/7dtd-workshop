@@ -85,20 +85,20 @@ namespace Workshop
             var world = GameManager.Instance.World;
             var player = world?.GetPrimaryPlayer();
             bool solo = player != null && ConnectionManager.Instance.IsSinglePlayer;
-            Bases.Manage(world, solo, open && tab == 0 && XUiC_WorkshopPlan.Jobs.Count > 0,
-                open && (tab == 1 || (tab == InventoryKeys.Tab && solo &&
+            Bases.Manage(world, solo, open && tab == WorkshopTabs.Craft && XUiC_WorkshopPlan.Jobs.Count > 0,
+                open && (tab == WorkshopTabs.Forges || (tab == WorkshopTabs.Inventory && solo &&
                     view.Current is IInventoryView inventory && inventory.CanLoadStorage(player))), site => activity?.NeedsBase(site) == true);
             bool blocked = !solo || LocalPlayerUI.AnyCursorWindowOpen();
-            bool planner = run != null && !blocked && open && tab == 1 && !toggle;
+            bool planner = run != null && !blocked && open && tab == WorkshopTabs.Forges && !toggle;
             if (planner && !selection.HasValue && alt && Input.GetKeyDown(KeyCode.UpArrow))
                 selection = (run.ReserveIndex + 1) % ForgeRun.Reserves.Length;
             bool changeReserve = planner && selection.HasValue && selection.Value != run.ReserveIndex;
             var editor = view.Current as IPlanEditor;
             bool dispatch = editor?.InvalidQuantity != true && request && open && !toggle && !blocked && !stale && captured != null &&
-                tab == 0 && view.Current is ICraftSubmission && Application.isFocused &&
+                tab == WorkshopTabs.Craft && view.Current is ICraftSubmission && Application.isFocused &&
                 !player.IsDead() && !GameManager.Instance.IsPaused();
             bool refreshKey = open && alt && Input.GetKeyDown(KeyCode.DownArrow);
-            if (refreshKey && !stale && tab == InventoryKeys.Tab && view.Current is IInventoryView organizer)
+            if (refreshKey && !stale && tab == WorkshopTabs.Inventory && view.Current is IInventoryView organizer)
             {
                 organizer.RefreshInventory();
                 refreshKey = false;
@@ -164,7 +164,7 @@ namespace Workshop
                     Bases.StopAll();
                     stale = true;
                 }
-                if (toggle) tab = shortcut && !stale && view.Current is IInventoryView ? InventoryKeys.Tab : 0;
+                if (toggle) tab = shortcut && !stale && view.Current is IInventoryView ? WorkshopTabs.Inventory : 0;
                 offset = 0;
                 return;
             }
@@ -202,7 +202,7 @@ namespace Workshop
 
         void DrawSubmit()
         {
-            if (view.Count == 0 || tab != 0 || !(view.Current is ICraftSubmission)) return;
+            if (view.Count == 0 || tab != WorkshopTabs.Craft || !(view.Current is ICraftSubmission)) return;
             float scale = WorkshopLayout.Scale(Screen.width, Screen.height);
             bool enabled = GUI.enabled;
             try
@@ -224,8 +224,8 @@ namespace Workshop
                 GUI.Box(new Rect(30, 60, 490, 36), "Workshop failed to load. Check the log and press Alt+Down to retry.");
                 return;
             }
-            string status = stale ? "Update failed - stale data" : tab == 1 && Bases.Selected != Bases.Nearby ? $"{Bases.Selected.Name}   {Bases.Selected.ActiveChunks}/{Bases.Selected.RequiredChunks} chunks" : $"Revision {view.Revision}";
-            if (run != null && tab == 1) status += "     Auto " + run.Status;
+            string status = stale ? "Update failed - stale data" : tab == WorkshopTabs.Forges && Bases.Selected != Bases.Nearby ? $"{Bases.Selected.Name}   {Bases.Selected.ActiveChunks}/{Bases.Selected.RequiredChunks} chunks" : $"Revision {view.Revision}";
+            if (run != null && tab == WorkshopTabs.Forges) status += "     Auto " + run.Status;
             bool enabled = GUI.enabled;
             try
             {
@@ -234,7 +234,7 @@ namespace Workshop
             }
             finally { GUI.enabled = enabled; }
             DrawSubmit();
-            if (tab == 1 && run != null) DrawForgeControls();
+            if (tab == WorkshopTabs.Forges && run != null) DrawForgeControls();
         }
     }
 }

@@ -43,13 +43,13 @@ namespace Workshop
             if (submitted.Count == 0)
             {
                 Fill(new Rect(2, 96, 936, 470), Slate);
-                Text(new Rect(10, 250, 920, 50), "No jobs submitted yet", 24, Gold, TextAnchor.MiddleCenter, true);
+                Text(new Rect(10, 250, 920, 50), "No jobs submitted yet", 24, Color.white, TextAnchor.MiddleCenter, true);
                 Text(new Rect(10, 304, 920, 36), "Submit a plan in Craft to watch each station here.", 18, Color.white, TextAnchor.MiddleCenter);
                 return;
             }
             Fill(new Rect(2, 96, 330, 470), Slate);
             Fill(new Rect(337, 96, 601, 470), Slate);
-            Text(new Rect(16, 98, 300, 36), "SUBMITTED JOBS", 16, Gold, TextAnchor.MiddleLeft, true);
+            Text(new Rect(16, 98, 300, 36), "SUBMITTED JOBS", 16, Color.white, TextAnchor.MiddleLeft, true);
             if (watched < offset || watched >= offset + rows) Watch(offset);
             for (int i = offset; i < Math.Min(offset + rows, submitted.Count); i++)
             {
@@ -59,10 +59,10 @@ namespace Workshop
                 Fill(rect, watched == i ? Selected : rect.Contains(Event.current.mousePosition) ? Cell : Ink);
                 Icon(new Rect(10, y + 6, 50, 50), job.Icon);
                 Text(new Rect(66, y, 192, 30), job.Name, 17, Color.white, TextAnchor.MiddleLeft, true);
-                Text(new Rect(258, y, 62, 30), $"x{job.Total:N0}", 14, Gold, TextAnchor.MiddleRight, true);
+                Text(new Rect(258, y, 62, 30), $"x{job.Total:N0}", 14, Color.white, TextAnchor.MiddleRight, true);
                 var fraction = job.FinishedWork / job.PlannedWork;
                 Text(new Rect(66, y + 30, 260, 25), $"{(int)(100 * fraction)}%   {TimeLeft(job)}   /   {job.Site.Name}",
-                    14, job.Stopped ? Warn : job.Done == job.Total ? Complete : Gold);
+                    14, job.Stopped ? Warn : job.Done == job.Total ? Complete : Secondary);
                 Meter(66, y + 58, 253, fraction, 1);
                 if (GUI.Button(rect, GUIContent.none, GUIStyle.none)) Watch(i);
             }
@@ -70,7 +70,7 @@ namespace Workshop
             var group = submitted.Where(j => j.Plan == selectedJob.Plan).ToList();
             double done = group.Sum(j => j.FinishedWork), total = group.Sum(j => j.PlannedWork);
             Text(new Rect(330, 44, 590, 38), $"Plan {selectedJob.Plan}     {group.Count(j => j.Done == j.Total)} / {group.Count} orders     {(int)(100 * done / total)}%",
-                19, Gold, TextAnchor.MiddleRight, true);
+                19, Color.white, TextAnchor.MiddleRight, true);
             Meter(334, 82, 584, done, total);
             Icon(new Rect(348, 101, 60, 60), selectedJob.Icon);
             Text(new Rect(420, 97, 503, 34), selectedJob.Name + "   /   " + selectedJob.Site.Name, 19, Color.white, TextAnchor.MiddleLeft, true);
@@ -79,13 +79,13 @@ namespace Workshop
                 Fill(new Rect(342, 130, 590, 42), Blocked);
                 bool resume = history.CanResume(selectedJob);
                 Text(new Rect(350, 130, resume ? 458 : 575, 42), selectedJob.Status, 14, Color.white, bold: true, wrap: true);
-                if (resume && Button(new Rect(816, 134, 111, 34), "Resume", true))
+                if (resume && Button(new Rect(816, 134, 111, 34), "Resume"))
                     history.Resume(selectedJob);
             }
             else
             {
                 string state = selectedJob.Status ?? TimeLeft(selectedJob);
-                Text(new Rect(420, 129, 506, 42), $"{selectedJob.Done:N0} / {selectedJob.Total:N0}   {state}", 15, Gold, wrap: true);
+                Text(new Rect(420, 129, 506, 42), $"{selectedJob.Done:N0} / {selectedJob.Total:N0}   {state}", 15, Color.white, wrap: true);
             }
             if (!showStations)
             {
@@ -96,9 +96,9 @@ namespace Workshop
             int pages = (stations.Count + rows - 1) / rows;
             if (selectedJob.Branches.Count > 0 && Button(new Rect(342, 173, 97, 29), "< Tree"))
                 showStations = false;
-            Text(new Rect(449, 172, 320, 30), (detail?.Name ?? selectedJob.Name) + $"   /   {stations.Count} stations", 15, Gold, bold: true);
+            Text(new Rect(449, 172, 320, 30), (detail?.Name ?? selectedJob.Name) + $"   /   {stations.Count} stations", 15, Color.white, bold: true);
             if (stationPage > 0 && Button(new Rect(775, 173, 38, 30), "<")) stationPage--;
-            if (pages > 1) Text(new Rect(814, 173, 76, 30), $"{stationPage + 1} / {pages}", 15, Gold, TextAnchor.MiddleCenter);
+            if (pages > 1) Text(new Rect(814, 173, 76, 30), $"{stationPage + 1} / {pages}", 15, Secondary, TextAnchor.MiddleCenter);
             if (stationPage + 1 < pages && Button(new Rect(891, 173, 38, 30), ">")) stationPage++;
             for (int i = 0; i < rows && stationPage * rows + i < stations.Count; i++)
             {
@@ -106,8 +106,8 @@ namespace Workshop
                 int y = 205 + i * 60;
                 Fill(new Rect(339, y, 597, 58), Cell);
                 Text(new Rect(348, y, 395, 29), s.Name, 16, Color.white, TextAnchor.MiddleLeft, true);
-                Text(new Rect(746, y, 180, 29), $"{s.Done:N0} / {s.Total:N0}", 16, Gold, TextAnchor.MiddleRight, true);
-                Text(new Rect(348, y + 27, 340, 25), s.State, 15, s.Seconds.HasValue || s.Done == s.Total ? Gold : Warn);
+                Text(new Rect(746, y, 180, 29), $"{s.Done:N0} / {s.Total:N0}", 16, Color.white, TextAnchor.MiddleRight, true);
+                Text(new Rect(348, y + 27, 340, 25), s.State, 15, s.Seconds.HasValue || s.Done == s.Total ? Secondary : Warn);
                 if (s.Seconds.HasValue) Text(new Rect(718, y + 27, 208, 25), $"~{Report.Duration(s.Seconds.Value)} left", 15, Color.white, TextAnchor.MiddleRight);
                 Meter(349, y + 52, 576, s.Done, s.Total);
             }
@@ -119,7 +119,7 @@ namespace Workshop
             const int perPage = 6;
             int pages = (visible.Count + perPage - 1) / perPage;
             treePage = Math.Min(treePage, pages - 1);
-            Text(new Rect(349, 172, 252, 31), "INGREDIENT TREE", 15, Gold, bold: true);
+            Text(new Rect(349, 172, 252, 31), "INGREDIENT TREE", 15, Color.white, bold: true);
             if (root.Stations.Count > 0 && Button(new Rect(581, 173, 185, 29), "Final stations  >"))
             {
                 detail = null;
@@ -127,7 +127,7 @@ namespace Workshop
                 showStations = true;
             }
             if (treePage > 0 && Button(new Rect(775, 173, 38, 29), "<")) treePage--;
-            if (pages > 1) Text(new Rect(814, 173, 76, 29), $"{treePage + 1} / {pages}", 15, Gold, TextAnchor.MiddleCenter);
+            if (pages > 1) Text(new Rect(814, 173, 76, 29), $"{treePage + 1} / {pages}", 15, Secondary, TextAnchor.MiddleCenter);
             if (treePage + 1 < pages && Button(new Rect(891, 173, 38, 29), ">")) treePage++;
             for (int i = 0; i < perPage && treePage * perPage + i < visible.Count; i++)
             {
@@ -141,15 +141,15 @@ namespace Workshop
                     .FirstOrDefault(part => part.Done < part.Total && !part.Seconds.HasValue);
                 bool failed = problem != null || (branch.Waiting && root.Stopped);
                 Color color = failed ? Color.white : branch.Waiting ? new Color(.75f, .75f, .75f) :
-                    done == total ? Complete : Gold;
+                    done == total ? Complete : Secondary;
                 string state = failed ? problem?.State ?? "Stopped" : branch.Waiting ? "Waiting" :
                     !queued ? "Supplied" : done == total ? "Complete" : $"{done:N0} / {total:N0} crafts";
                 var rect = new Rect(339, y, 597, 58);
                 Fill(rect, failed ? Blocked : queued && rect.Contains(Event.current.mousePosition) ? Selected : Ink);
                 if (branch.Depth > 0)
                 {
-                    Fill(new Rect(x - 9, y, 2, 29), Gold);
-                    Fill(new Rect(x - 9, y + 28, 9, 2), Gold);
+                    Fill(new Rect(x - 9, y, 2, 29), Secondary);
+                    Fill(new Rect(x - 9, y + 28, 9, 2), Secondary);
                 }
                 if (children && Button(new Rect(x, y + 11, 30, 32), collapsed.Contains(index) ? "+" : "-"))
                 {
@@ -158,10 +158,10 @@ namespace Workshop
                 Icon(new Rect(x + 33, y + 5, 46, 46), branch.Icon);
                 Text(new Rect(x + 84, y, 580 - x, 52), branch.Name, 16, Color.white, bold: true);
                 Text(new Rect(751, y, 154, 52), state, 15, color, TextAnchor.MiddleRight, true);
-                Text(new Rect(664, y, 85, 52), $"x{branch.Need:N0}", 14, Gold, TextAnchor.MiddleRight);
+                Text(new Rect(664, y, 85, 52), $"x{branch.Need:N0}", 14, Secondary, TextAnchor.MiddleRight);
                 if (!queued) continue;
                 Meter(x + 84, y + 51, 839 - x, done, total);
-                Text(new Rect(912, y, 22, 52), ">", 16, Gold, TextAnchor.MiddleCenter);
+                Text(new Rect(912, y, 22, 52), ">", 16, Secondary, TextAnchor.MiddleCenter);
                 if (GUI.Button(new Rect(x + 32, y, 903 - x, 58), GUIContent.none, GUIStyle.none))
                 {
                     detail = branch;

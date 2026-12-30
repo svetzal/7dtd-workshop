@@ -43,7 +43,7 @@ namespace Workshop
             history = CraftHistory.For(world);
             plan = history.NextPlan;
             inventoryOptions ??= new InventoryOptions();
-            return 6;
+            return WorkshopTabs.Count;
         }
 
         public void Tick(World world, EntityPlayerLocal player, float now)
@@ -83,9 +83,9 @@ namespace Workshop
                 var world = GameManager.Instance.World;
                 var player = world?.GetPrimaryPlayer();
                 if (player == null || CraftHistory.For(world) != history) return;
-                if (tab == 0)
+                if (tab == WorkshopTabs.Craft)
                     (jobs, board, scanSkipped) = Survey.Read(world, player, true);
-                else if (tab == 1)
+                else if (tab == WorkshopTabs.Forges)
                     (_, board, forgeSkipped) = Survey.Read(world, player, false);
                 else
                     foreach (var site in history.Jobs.Select(j => j.Site).Distinct())
@@ -120,6 +120,14 @@ namespace Workshop
             return () => Survey.Replenish(world, world.GetPrimaryPlayer(), reservePercent, lit, site);
         }
 
-        public int LineCount(int tab) => tab == 0 ? jobs.Count : tab == 1 ? board.Rows.Count : tab == 2 ? history.Jobs.Count : tab == 4 ? Bases.Locations.Count : tab == InventoryKeys.Tab ? InventoryCount : 0;
+        public int LineCount(int tab) => tab switch
+        {
+            WorkshopTabs.Craft => jobs.Count,
+            WorkshopTabs.Forges => board.Rows.Count,
+            WorkshopTabs.Progress => history.Jobs.Count,
+            WorkshopTabs.Bases => Bases.Locations.Count,
+            WorkshopTabs.Inventory => InventoryCount,
+            _ => 0
+        };
     }
 }

@@ -22,7 +22,7 @@ namespace Workshop
 
         void DrawLocations(CraftRow row)
         {
-            Text(new Rect(350, 102, 570, 36), "CRAFT " + row.Name + " AT", 17, Gold, bold: true);
+            Text(new Rect(350, 102, 570, 36), "CRAFT " + row.Name + " AT", 17, Color.white, bold: true);
             bool automatic = row.Proposal.Location == null;
             if (Button(new Rect(345, 145, 173, 42), "Auto", automatic)) Assign(row, null);
             Text(new Rect(530, 145, 396, 42), Bases.Locations.Count == 1 ?
@@ -45,7 +45,7 @@ namespace Workshop
                     $"Ready   /   {option.Inputs:N0} inputs   /   ~{Report.Duration(option.Seconds)}",
                     14, option.Warning == null ? Complete : Color.white, wrap: true);
             }
-            if (Button(new Rect(345, 464, 208, 42), "Manage bases")) RequestedTab = 4;
+            if (Button(new Rect(345, 464, 208, 42), "Manage bases")) RequestedTab = WorkshopTabs.Bases;
             if (pages > 1 && Button(new Rect(742, 464, 187, 42), $"More {choicePage + 1}/{pages}  >"))
                 choicePage = (choicePage + 1) % pages;
         }
@@ -87,7 +87,7 @@ namespace Workshop
         void DrawBases(int offset, int rows)
         {
             if (editing != Bases.Selected) BeginEdit(Bases.Selected == Bases.Nearby);
-            if (Button(new Rect(714, 49, 213, 38), "Pin new base here", adding)) BeginEdit(true);
+            if (!adding && Button(new Rect(714, 49, 213, 38), "New base")) BeginEdit(true);
             Fill(new Rect(2, 96, 347, 470), Slate);
             Fill(new Rect(354, 96, 584, 470), Slate);
             for (int i = offset; i < Math.Min(Bases.Locations.Count, offset + rows); i++)
@@ -97,10 +97,10 @@ namespace Workshop
                 var rect = new Rect(6, y, 339, 73);
                 Fill(rect, site == editing ? Selected : rect.Contains(Event.current.mousePosition) ? Cell : Ink);
                 Text(new Rect(16, y, 228, 36), site.Name, 18, Color.white, bold: true);
-                Text(new Rect(246, y, 90, 36), $"{site.Radius} m", 16, Gold, TextAnchor.MiddleRight);
+                Text(new Rect(246, y, 90, 36), $"{site.Radius} m", 16, Secondary, TextAnchor.MiddleRight);
                 string status = site.Automatic ? "Auto on" : site.Active ? "Active" : "Idle";
                 Text(new Rect(16, y + 34, 319, 32), (site == Bases.Nearby ? "Around you" : site.Coordinates) +
-                    $"   /   {status}   /   {site.Reserve}%", 14, Gold);
+                    $"   /   {status}   /   {site.Reserve}%", 14, Secondary);
                 if (GUI.Button(rect, GUIContent.none, GUIStyle.none))
                 {
                     Bases.Select(site);
@@ -109,12 +109,12 @@ namespace Workshop
                 }
             }
 
-            Text(new Rect(374, 106, 540, 41), adding ? "Pin your current position" : "Edit base", 21, Gold, bold: true);
+            Text(new Rect(374, 106, 540, 41), adding ? "New base at your location" : "Edit base", 21, Color.white, bold: true);
             GUI.SetNextControlName("WorkshopBaseName");
             baseField ??= new GUIStyle(GUI.skin.textField) { fontSize = 20, alignment = TextAnchor.MiddleLeft };
             baseName = GUI.TextField(new Rect(374, 154, 538, 46), baseName, 20, baseField);
             Typing = GUI.GetNameOfFocusedControl() == "WorkshopBaseName";
-            Text(new Rect(374, 204, 538, 34), "Unique name, up to 20 characters", 15, Gold);
+            Text(new Rect(374, 204, 538, 34), "Unique name, up to 20 characters", 15, Secondary);
             Text(new Rect(374, 247, 538, 34), "Workstations and storage within", 17);
             for (int i = 1; i <= 6; i++)
                 if (Button(new Rect(374 + (i - 1) * 91, 286, 83, 42), $"{5 * i} m", editRadius == 5 * i))
@@ -122,7 +122,7 @@ namespace Workshop
             Text(new Rect(374, 339, 396, 44), "Turn off idle stations after 10 seconds", 17);
             if (Button(new Rect(782, 339, 130, 44), shutDownIdle ? "ON" : "OFF", shutDownIdle))
                 shutDownIdle = !shutDownIdle;
-            if (Button(new Rect(374, 397, 259, 44), adding ? "Pin base" : "Save changes")) SaveBase(false);
+            if (Button(new Rect(374, 397, 259, 44), adding ? "Pin base here" : "Save changes")) SaveBase(false);
             if (!adding && Button(new Rect(646, 397, 266, 44), confirming ? "Confirm removal" : "Remove base"))
             {
                 if (confirming) SaveBase(true);
@@ -133,8 +133,8 @@ namespace Workshop
                 Fill(new Rect(366, 447, 559, 60), Blocked);
                 Text(new Rect(378, 447, 535, 60), baseError, 15, Color.white, wrap: true);
             }
-            else Text(new Rect(374, 447, 538, 60), "Select a location on the left to set its reserve and Auto in Forges. Assign each order separately in Craft.", 16, Gold, wrap: true);
-            if (Button(new Rect(374, 512, 538, 44), "Forges   /   " + editing.Name + "   >")) RequestedTab = 1;
+            else Text(new Rect(374, 447, 538, 60), "Select a location on the left to set its reserve and Auto in Forges. Assign each order separately in Craft.", 16, Color.white, wrap: true);
+            if (Button(new Rect(374, 512, 538, 44), "Forges   /   " + editing.Name + "   >")) RequestedTab = WorkshopTabs.Forges;
         }
     }
 }

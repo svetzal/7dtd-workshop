@@ -11,7 +11,6 @@ namespace Workshop
 
     public static class InventoryKeys
     {
-        public const int Tab = 5;
         static readonly KeyCode[] keys = { KeyCode.None, KeyCode.K, KeyCode.L, KeyCode.I,
             KeyCode.O, KeyCode.U, KeyCode.H, KeyCode.B, KeyCode.N, KeyCode.M };
 

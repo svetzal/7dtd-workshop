@@ -8,7 +8,7 @@ namespace Workshop
 
         public bool Due(int tab, bool enabled, float now)
         {
-            if (!enabled || (tab != 1 && tab != 2))
+            if (!enabled || (tab != WorkshopTabs.Forges && tab != WorkshopTabs.Progress))
             {
                 visible = 0;
                 return false;

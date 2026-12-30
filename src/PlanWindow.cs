@@ -7,6 +7,7 @@ namespace Workshop
     public sealed partial class Diagnostics
     {
         static readonly Color Gold = new Color(.92f, .84f, .63f);
+        static readonly Color Secondary = new Color(.83f, .83f, .83f);
         static readonly Color Ink = new Color(.045f, .045f, .045f, .97f);
         static readonly Color Slate = new Color(.22f, .22f, .22f, .97f);
         static readonly Color Cell = new Color(.34f, .34f, .34f, .96f);
@@ -51,7 +52,8 @@ namespace Workshop
         bool Button(Rect rect, string value, bool active = false)
         {
             bool over = GUI.enabled && rect.Contains(Event.current.mousePosition);
-            Fill(rect, active ? Gold : over ? Selected : Cell);
+            Fill(rect, Ink);
+            Fill(new Rect(rect.x + 1, rect.y + 1, rect.width - 2, rect.height - 2), active ? Gold : over ? Selected : Cell);
             Text(rect, value, 17, active ? Ink : Color.white, TextAnchor.MiddleCenter, true);
             return GUI.Button(rect, GUIContent.none, GUIStyle.none);
         }
@@ -96,7 +98,7 @@ namespace Workshop
 
         public void Draw(int tab, int offset, int rows, string status)
         {
-            if (tab == 0 && jobs.Count > 0 && GUI.enabled && !Changed && Time.unscaledTime >= nextPreview)
+            if (tab == WorkshopTabs.Craft && jobs.Count > 0 && GUI.enabled && !Changed && Time.unscaledTime >= nextPreview)
             {
                 nextPreview = Time.unscaledTime + 1;
                 RefreshPanel(0);
@@ -112,53 +114,54 @@ namespace Workshop
                 GUI.color = Color.white;
                 Fill(new Rect(0, 0, 940, 614), Ink);
                 Text(new Rect(7, 1, 117, 40), "WORKSHOP", 16, Color.white, TextAnchor.MiddleLeft, true);
-                if (Button(new Rect(123, 4, 78, 34), "CRAFT", tab == 0)) RequestedTab = 0;
-                if (Button(new Rect(204, 4, 88, 34), "FORGES", tab == 1)) RequestedTab = 1;
-                if (Button(new Rect(295, 4, 109, 34), "PROGRESS", tab == 2)) RequestedTab = 2;
-                if (Button(new Rect(407, 4, 103, 34), "SETTINGS", tab == 3)) RequestedTab = 3;
-                if (Button(new Rect(513, 4, 75, 34), "BASES", tab == 4)) RequestedTab = 4;
-                if (Button(new Rect(591, 4, 121, 34), "INVENTORY", tab == InventoryKeys.Tab)) RequestedTab = InventoryKeys.Tab;
+                int left = 123;
+                for (int i = 0; i < WorkshopTabs.Count; i++)
+                {
+                    var panel = WorkshopTabs.At(i);
+                    if (Button(new Rect(left, 4, panel.Width, 34), panel.Label, tab == i)) RequestedTab = i;
+                    left += panel.Width + 3;
+                }
                 var header = Header(status);
                 bool stacked = header.Context.Length > 0;
                 if (stacked)
-                    Text(new Rect(715, 1, 219, 19), header.Context, 12, Gold, TextAnchor.MiddleRight);
+                    Text(new Rect(715, 1, 219, 19), header.Context, 12, Secondary, TextAnchor.MiddleRight);
                 Text(new Rect(715, stacked ? 20 : 1, 219, stacked ? 21 : 40), header.Indicator,
-                    header.Indicator.Length > 31 ? 11 : 14, Gold, TextAnchor.MiddleRight);
+                    header.Indicator.Length > 31 ? 11 : 14, Secondary, TextAnchor.MiddleRight);
                 Fill(new Rect(2, 44, 936, 48), Slate);
-                if (tab != InventoryKeys.Tab && !inventoryNeedsScan) RefreshInventory();
-                if (tab == 3)
+                if (tab != WorkshopTabs.Inventory && !inventoryNeedsScan) RefreshInventory();
+                if (tab == WorkshopTabs.Settings)
                 {
                     Typing = false;
                     Text(new Rect(17, 44, 350, 48), "Settings", 23, Color.white, TextAnchor.MiddleLeft, true);
                     DrawSettings();
-                    Text(new Rect(16, 574, 800, 32), "Changes save automatically", 16, Gold);
-                    Text(new Rect(800, 574, 124, 32), "Esc close", 16, Gold, TextAnchor.MiddleRight);
+                    Text(new Rect(16, 574, 800, 32), "Changes save automatically", 16, Secondary);
+                    Text(new Rect(800, 574, 124, 32), "Esc close", 16, Secondary, TextAnchor.MiddleRight);
                     return;
                 }
-                if (tab != InventoryKeys.Tab) Text(new Rect(17, 44, 350, 48), tab == 0 ? $"Craft plan   /   {jobs.Count}" : tab == 1 ? "Forge plan" : tab == 4 ? "Bases" : "Craft progress",
+                if (tab != WorkshopTabs.Inventory) Text(new Rect(17, 44, 350, 48), tab == WorkshopTabs.Craft ? $"Craft plan   /   {jobs.Count}" : tab == WorkshopTabs.Forges ? "Forge plan" : tab == WorkshopTabs.Bases ? "Bases" : "Craft progress",
                     23, Color.white, TextAnchor.MiddleLeft, true);
-                if (tab != 0) Typing = false;
-                if (tab == 0) DrawJobs(offset, rows);
-                else if (tab == 1) DrawForges(offset, rows);
-                else if (tab == 4) DrawBases(offset, rows);
-                else if (tab == InventoryKeys.Tab) DrawInventory(offset, rows);
+                if (tab != WorkshopTabs.Craft) Typing = false;
+                if (tab == WorkshopTabs.Craft) DrawJobs(offset, rows);
+                else if (tab == WorkshopTabs.Forges) DrawForges(offset, rows);
+                else if (tab == WorkshopTabs.Bases) DrawBases(offset, rows);
+                else if (tab == WorkshopTabs.Inventory) DrawInventory(offset, rows);
                 else DrawProgress(offset, rows);
                 int count = LineCount(tab);
                 int last = Math.Max(1, (count + rows - 1) / rows);
                 if (offset > 0 && Button(new Rect(10, 575, 40, 31), "<")) PageStep = -1;
-                Text(new Rect(52, 575, 74, 31), $"{offset / rows + 1} / {last}", 16, Gold, TextAnchor.MiddleCenter);
+                Text(new Rect(52, 575, 74, 31), $"{offset / rows + 1} / {last}", 16, Secondary, TextAnchor.MiddleCenter);
                 if (offset + rows < count && Button(new Rect(128, 575, 40, 31), ">")) PageStep = 1;
-                int skipped = tab == 1 ? forgeSkipped : tab == 0 ? scanSkipped : 0;
+                int skipped = tab == WorkshopTabs.Forges ? forgeSkipped : tab == WorkshopTabs.Craft ? scanSkipped : 0;
                 bool failed = refreshFailed;
-                string hint = tab == 0 ? sourceChoices[(int)Settings.Sources] + "    /    Locked slots protected" :
-                    tab == InventoryKeys.Tab ? "Stash   " + InventoryKeys.Label(false) + "      Restock   " + InventoryKeys.Label(true) :
-                    tab == 4 ? "Select a location to manage its forges" :
-                    tab == 2 ? "Live station queues    /    " + deliveryChoices[(int)Settings.Pickup] :
+                string hint = tab == WorkshopTabs.Craft ? sourceChoices[(int)Settings.Sources] + "    /    Locked slots protected" :
+                    tab == WorkshopTabs.Inventory ? "Stash   " + InventoryKeys.Label(false) + "      Restock   " + InventoryKeys.Label(true) :
+                    tab == WorkshopTabs.Bases ? "Select a location to manage its forges" :
+                    tab == WorkshopTabs.Progress ? "Live station queues    /    " + deliveryChoices[(int)Settings.Pickup] :
                     "Alt+Up reserve     Alt+\\ Auto";
                 if (skipped > 0) hint = $"Skipped {skipped} unreadable stations or boxes";
                 if (failed) hint = "Live update failed. Retrying...";
-                Text(new Rect(180, 574, 410, 32), hint, 15, failed || skipped > 0 ? Warn : Gold);
-                Text(new Rect(594, 574, 330, 32), "Alt+Down refresh      Esc close", 16, Gold, TextAnchor.MiddleRight);
+                Text(new Rect(180, 574, 410, 32), hint, 15, failed || skipped > 0 ? Warn : Secondary);
+                Text(new Rect(594, 574, 330, 32), "Alt+Down refresh      Esc close", 16, Secondary, TextAnchor.MiddleRight);
             }
             finally { GUI.color = color; GUI.matrix = matrix; }
         }
@@ -204,12 +207,12 @@ namespace Workshop
         {
             Fill(new Rect(2, 96, 330, 418), Slate);
             Fill(new Rect(337, 96, 601, 418), Slate);
-            Text(new Rect(16, 98, 292, 36), "PLANNED JOBS", 16, Gold, TextAnchor.MiddleLeft, true);
+            Text(new Rect(16, 98, 292, 36), "PLANNED JOBS", 16, Color.white, TextAnchor.MiddleLeft, true);
             if (jobs.Count == 0)
             {
-                if (Button(new Rect(393, 49, 320, 38), "Manage bases")) RequestedTab = 4;
+                if (Button(new Rect(393, 49, 320, 38), "Manage bases")) RequestedTab = WorkshopTabs.Bases;
                 Text(new Rect(16, 146, 300, 42), "No pending jobs", 21);
-                Text(new Rect(362, 227, 547, 50), "Choose a recipe in Crafting", 24, Gold, TextAnchor.MiddleCenter, true);
+                Text(new Rect(362, 227, 547, 50), "Choose a recipe in Crafting", 24, Color.white, TextAnchor.MiddleCenter, true);
                 Text(new Rect(349, 278, 577, 38), "Click the hammer at the right of the recipe title.", 18, Color.white, TextAnchor.MiddleCenter);
                 Text(new Rect(349, 315, 577, 36), "Set the quantity here before submitting.", 17, Color.white, TextAnchor.MiddleCenter);
             }
@@ -229,11 +232,11 @@ namespace Workshop
                     Icon(new Rect(11, y + 5, 50, 50), job.Icon);
                     Text(new Rect(68, y + 2, 216, 29), job.Name, 17, Color.white, TextAnchor.MiddleLeft, true);
                     Text(new Rect(68, y + 29, 216, 25), $"{(job.ActualCrafts > 0 ? job.ActualCrafts : job.Count):N0} crafts    /    " +
-                        job.Site.Name, 14, job.Warning == null ? Gold : Color.white);
+                        job.Site.Name, 14, job.Warning == null ? Secondary : Color.white);
                     var remove = new Rect(289, y + 11, 37, 38);
                     bool hover = remove.Contains(Event.current.mousePosition);
                     Fill(remove, hover ? Blocked : Ink);
-                    Text(remove, "×", 24, hover ? Color.white : Gold, TextAnchor.MiddleCenter, true);
+                    Text(remove, "×", 24, hover ? Color.white : Secondary, TextAnchor.MiddleCenter, true);
                     if (GUI.Button(remove, GUIContent.none, GUIStyle.none))
                     {
                         RemoveProposal(i);
@@ -254,7 +257,7 @@ namespace Workshop
             }
             Fill(new Rect(2, 518, 936, 48), Cell);
             if (jobs.Count > 0 && jobs[selected].Tree != null && (results == null || results.Count == 0))
-                Text(new Rect(16, 518, 910, 48), jobs[selected].Warning == null ? "Leave unlocked backpack space for pickup. Follow each step in Progress." : "Have excludes locked slots and earlier jobs. Resolve the red warning before submitting.", 16, Gold);
+                Text(new Rect(16, 518, 910, 48), jobs[selected].Warning == null ? "Leave unlocked backpack space for pickup. Follow each step in Progress." : "Have excludes locked slots and earlier jobs. Resolve the red warning before submitting.", 16, Secondary);
             else if (results != null && results.Count > 0)
             {
                 Text(new Rect(16, 520, 728, 44), results[resultIndex], 16, Color.white, TextAnchor.MiddleLeft, true, true);
@@ -262,7 +265,7 @@ namespace Workshop
                     resultIndex = (resultIndex + 1) % results.Count;
             }
             else if (jobs.Count > 0 && jobs[selected].Comparison != null)
-                Text(new Rect(16, 518, 910, 48), jobs[selected].Comparison, 15, Gold);
+                Text(new Rect(16, 518, 910, 48), jobs[selected].Comparison, 15, Secondary);
             else Text(new Rect(16, 518, 910, 48), "Add jobs with the recipe hammer. Click × to remove a planned job. Submit checks stock and fuel.", 16);
         }
 
@@ -271,7 +274,7 @@ namespace Workshop
             Fill(new Rect(339, 98, 90, 91), Cell);
             Icon(new Rect(343, 102, 82, 82), row.Icon);
             Text(new Rect(441, 96, 484, 45), row.Name, 22, Color.white, TextAnchor.MiddleLeft, true);
-            Text(new Rect(441, 141, 80, 40), "Crafts", 17, Gold);
+            Text(new Rect(441, 141, 80, 40), "Crafts", 17, Secondary);
             int count = row.Count;
             if (Button(new Rect(517, 140, 54, 42), "-10")) SetCount(Math.Max(1, count - 10).ToString());
             if (Button(new Rect(574, 140, 42, 42), "-")) SetCount(Math.Max(1, count - 1).ToString());
@@ -295,8 +298,8 @@ namespace Workshop
                 DrawRequirements(row);
                 return;
             }
-            Text(new Rect(349, 192, 278, 35), "INGREDIENTS", 15, Gold, TextAnchor.MiddleLeft, true);
-            Text(new Rect(629, 192, 301, 35), "STATION SPLIT", 15, Gold, TextAnchor.MiddleLeft, true);
+            Text(new Rect(349, 192, 278, 35), "INGREDIENTS", 15, Color.white, TextAnchor.MiddleLeft, true);
+            Text(new Rect(629, 192, 301, 35), "STATION SPLIT", 15, Color.white, TextAnchor.MiddleLeft, true);
             if (InvalidQuantity)
             {
                 Text(new Rect(356, 278, 555, 40), "Enter a whole number of crafts from 1 to 32,767.", 18, Warn);
@@ -313,19 +316,19 @@ namespace Workshop
                     var item = row.Ingredients[i];
                     Icon(new Rect(342, y + 1, 35, 35), item.Icon);
                     Text(new Rect(381, y, 152, 37), item.Name, 15);
-                    Text(new Rect(531, y, 79, 37), item.Total.ToString("N0"), 15, Gold, TextAnchor.MiddleRight, true);
+                    Text(new Rect(531, y, 79, 37), item.Total.ToString("N0"), 15, Color.white, TextAnchor.MiddleRight, true);
                 }
                 if (i < row.Assignments.Count)
                 {
                     var part = row.Assignments[i];
                     Fill(new Rect(620, y + 33, 315f * part.Count / row.ActualCrafts, 4), Gold);
                     Text(new Rect(626, y, 241, 33), part.Name, 15);
-                    Text(new Rect(864, y, 67, 33), part.Count.ToString("N0"), 16, Gold, TextAnchor.MiddleRight, true);
+                    Text(new Rect(864, y, 67, 33), part.Count.ToString("N0"), 16, Color.white, TextAnchor.MiddleRight, true);
                 }
             }
             int pages = Math.Max(1, (Math.Max(row.Ingredients.Count, row.Assignments.Count) + 5) / 6);
             if (row.Warning != null) Banner(row.Warning, null, pages > 1);
-            else Text(new Rect(349, 466, 421, 42), row.Summary, 15, Gold);
+            else Text(new Rect(349, 466, 421, 42), row.Summary, 15, Secondary);
             if (pages > 1 && Button(new Rect(771, 467, 157, 39), $"More {detailPage + 1}/{pages}  >"))
                 detailPage = (detailPage + 1) % pages;
         }
@@ -335,15 +338,14 @@ namespace Workshop
             int width = paging ? 442 : 597;
             Fill(new Rect(339, 465, width, 47), warning == null ? Ink : Blocked);
             Fill(new Rect(339, 465, 6, 47), warning == null ? Gold : Red);
-            Text(new Rect(354, 465, width - 21, 47), warning ?? summary, 15,
-                warning == null ? Gold : Color.white, bold: true, wrap: true);
+            Text(new Rect(354, 465, width - 21, 47), warning ?? summary, 15, bold: true, wrap: true);
         }
 
         void DrawRequirements(CraftRow job)
         {
-            Text(new Rect(349, 192, 224, 35), "INGREDIENT TREE", 15, Gold, TextAnchor.MiddleLeft, true);
-            Text(new Rect(572, 192, 144, 35), "HAVE / NEED", 15, Gold, TextAnchor.MiddleRight, true);
-            Text(new Rect(734, 192, 196, 35), "REQUIREMENT", 15, Gold, TextAnchor.MiddleLeft, true);
+            Text(new Rect(349, 192, 224, 35), "INGREDIENT TREE", 15, Color.white, TextAnchor.MiddleLeft, true);
+            Text(new Rect(572, 192, 144, 35), "HAVE / NEED", 15, Color.white, TextAnchor.MiddleRight, true);
+            Text(new Rect(734, 192, 196, 35), "REQUIREMENT", 15, Color.white, TextAnchor.MiddleLeft, true);
             int pages = Math.Max(1, (job.Tree.Count + 5) / 6);
             detailPage = Math.Min(detailPage, pages - 1);
             for (int j = 0; j < 6; j++)
@@ -353,12 +355,12 @@ namespace Workshop
                 var item = job.Tree[i];
                 int y = 229 + 39 * j;
                 int x = 344 + Math.Min(item.Depth, 4) * 14;
-                Color accent = item.Blocked ? Warn : item.Have < item.Need ? Gold : new Color(.67f, .94f, .66f);
+                Color accent = item.Blocked ? Warn : item.Have < item.Need ? Secondary : new Color(.67f, .94f, .66f);
                 Fill(new Rect(339, y, 597, 37), item.Blocked ? Blocked : item.Depth == 0 ? Cell : Ink);
                 if (item.Depth > 0)
                 {
-                    Fill(new Rect(x - 9, y, 2, 19), Gold);
-                    Fill(new Rect(x - 9, y + 18, 9, 2), Gold);
+                    Fill(new Rect(x - 9, y, 2, 19), Secondary);
+                    Fill(new Rect(x - 9, y + 18, 9, 2), Secondary);
                 }
                 Icon(new Rect(x, y + 1, 35, 35), item.Icon);
                 Text(new Rect(x + 39, y, 540 - x, 37), item.Name, 15);
@@ -379,13 +381,13 @@ namespace Workshop
                 Fill(new Rect(x, 97, 153, 59), Cell);
                 Icon(new Rect(x + 3, 103, 47, 47), MaterialIcon(material));
                 Text(new Rect(x + 53, 97, 98, 18), material.ToString(), 15);
-                Text(new Rect(x + 53, 115, 98, 23), $"{board.Stock.Unlocked[material]:N0}", 18, Gold, TextAnchor.MiddleLeft, true);
+                Text(new Rect(x + 53, 115, 98, 23), $"{board.Stock.Unlocked[material]:N0}", 18, Color.white, TextAnchor.MiddleLeft, true);
                 Text(new Rect(x + 53, 138, 98, 17), $"Auto {board.Stock.Auto[material]:N0}", 13);
             }
-            Text(new Rect(12, 156, 920, 31), board.Summary, 16, Gold);
+            Text(new Rect(12, 156, 920, 31), board.Summary, 16, Secondary);
             Text(new Rect(12, 184, 920, 30), board.Fuel, 16);
             if (board.Rows.Count == 0)
-                Text(new Rect(15, 325, 910, 48), $"No forges within {Radius} m", 22, Gold, TextAnchor.MiddleCenter);
+                Text(new Rect(15, 325, 910, 48), $"No forges within {Radius} m", 22, Secondary, TextAnchor.MiddleCenter);
             for (int i = offset; i < Math.Min(board.Rows.Count, offset + rows); i++)
             {
                 var row = board.Rows[i];
@@ -397,7 +399,7 @@ namespace Workshop
                     Text(new Rect(12, y + 26, 397, 27), row.Forge.Unavailable, 15, Warn);
                     continue;
                 }
-                Text(new Rect(311, y, 101, 28), "~" + row.Melt, 16, Gold, TextAnchor.MiddleRight);
+                Text(new Rect(311, y, 101, 28), "~" + row.Melt, 16, Secondary, TextAnchor.MiddleRight);
                 Text(new Rect(11, y + 26, 403, 27), row.Fuel, 14);
                 for (int slot = 0; slot < 2; slot++)
                 {
@@ -406,7 +408,7 @@ namespace Workshop
                     Fill(new Rect(x, y, 256, 55), next.HasValue ? Selected : Cell);
                     Icon(new Rect(x + 4, y + 3, 49, 49), next.HasValue ? MaterialIcon(next.Value) : row.Forge.Icons[slot]);
                     Text(new Rect(x + 56, y + 1, 196, 23), next.HasValue ? "NEXT" :
-                        row.Forge.Slots[slot] == null ? "EMPTY" : "LOADED", 13, Gold, TextAnchor.MiddleLeft, true);
+                        row.Forge.Slots[slot] == null ? "EMPTY" : "LOADED", 13, Color.white, TextAnchor.MiddleLeft, true);
                     Text(new Rect(x + 56, y + 22, 196, 30), row.Slots[slot], 15);
                 }
             }

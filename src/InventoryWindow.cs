@@ -39,7 +39,7 @@ namespace Workshop
 
         void ResetInventory()
         {
-            RequestedTab = InventoryKeys.Tab;
+            RequestedTab = WorkshopTabs.Inventory;
             RefreshInventory();
             GUI.FocusControl(null);
         }
@@ -98,7 +98,7 @@ namespace Workshop
             transfer.Lines.RemoveAll(line => line.Moved == 0);
             inventoryMessage = $"Moved {count:N0} items. Review the containers above or refresh for a new preview.";
             inventoryWarning = false;
-            RequestedTab = InventoryKeys.Tab;
+            RequestedTab = WorkshopTabs.Inventory;
         }
 
         static string ItemLabel(string name) => ItemClass.GetItemClass(name, false)?.GetLocalizedItemName() ?? name;
@@ -125,7 +125,7 @@ namespace Workshop
                     if (noBase)
                     {
                         BeginEdit(true);
-                        RequestedTab = 4;
+                        RequestedTab = WorkshopTabs.Bases;
                         return;
                     }
                     var sites = Bases.Locations;
@@ -147,7 +147,7 @@ namespace Workshop
                 inventoryMessage = error is InvalidOperationException ? error.Message : "Inventory unavailable. Refresh or check the log.";
                 inventoryWarning = true;
             }
-            if (loadingStorage) Text(new Rect(15, 515, 680, 49), "Loading base storage...", 16, Gold);
+            if (loadingStorage) Text(new Rect(15, 515, 680, 49), "Loading base storage...", 16, Secondary);
             else if (!string.IsNullOrEmpty(inventoryMessage))
             {
                 Fill(new Rect(5, 515, 701, 49), inventoryWarning ? Blocked : Slate);
@@ -171,7 +171,7 @@ namespace Workshop
                 if (vehicles.Count == 0) inventoryMessage = "No available owned vehicles nearby.";
                 return;
             }
-            if (restock) Text(new Rect(655, 100, 275, 41), "Fill existing stacks", 16, Gold);
+            if (restock) Text(new Rect(655, 100, 275, 41), "Fill existing stacks", 16, Secondary);
             else if (Button(new Rect(650, 100, 280, 41), "Mode   /   " + stashModes[(int)inventoryOptions.Mode] + "   >"))
             {
                 inventoryOptions.Mode = (StashMode)(((int)inventoryOptions.Mode + 1) % 3);
@@ -179,9 +179,9 @@ namespace Workshop
                 ResetInventory();
                 return;
             }
-            Text(new Rect(16, 145, 282, 32), "ITEM", 15, Gold, bold: true);
-            Text(new Rect(300, 145, 180, 32), showingReceipt ? "BEFORE    MOVED" : "HELD       MOVING", 15, Gold, bold: true);
-            Text(new Rect(492, 145, 425, 32), restock ? "FROM STORAGE" : "TO STORAGE", 15, Gold, bold: true);
+            Text(new Rect(16, 145, 282, 32), "ITEM", 15, Color.white, bold: true);
+            Text(new Rect(300, 145, 180, 32), showingReceipt ? "BEFORE    MOVED" : "HELD       MOVING", 15, Color.white, bold: true);
+            Text(new Rect(492, 145, 425, 32), restock ? "FROM STORAGE" : "TO STORAGE", 15, Color.white, bold: true);
             if (transfer == null) return;
             for (int i = offset; i < Math.Min(transfer.Lines.Count, offset + rows); i++)
             {
@@ -191,8 +191,8 @@ namespace Workshop
                 var item = line.Stack.itemValue.ItemClass;
                 Icon(new Rect(10, y + 2, 48, 48), item.GetIconName());
                 Text(new Rect(65, y, 222, 52), item.GetLocalizedItemName(), 16, wrap: true);
-                Text(new Rect(285, y, 74, 52), $"{line.Stack.count:N0}", 16, Gold, TextAnchor.MiddleRight);
-                Text(new Rect(368, y, 88, 52), $"{line.Moved:N0}", 17, line.Moved > 0 ? Complete : Gold, TextAnchor.MiddleRight, true);
+                Text(new Rect(285, y, 74, 52), $"{line.Stack.count:N0}", 16, Secondary, TextAnchor.MiddleRight);
+                Text(new Rect(368, y, 88, 52), $"{line.Moved:N0}", 17, line.Moved > 0 ? Complete : Color.white, TextAnchor.MiddleRight, true);
                 Text(new Rect(490, y, 380, 52), line.Routes.Count == 0 ? line.Note :
                     line.Routes[0] + (line.Note == null ? "" : "   /   " + line.Note), 15, line.Note == null ? Color.white : Warn, wrap: true);
                 if (line.Routes.Count > 1 && Button(new Rect(874, y + 5, 54, 42), $"{line.Routes.Count} >"))
@@ -201,13 +201,13 @@ namespace Workshop
                     line.Routes.RemoveAt(0);
                 }
             }
-            if (transfer.Lines.Count == 0) Text(new Rect(18, 198, 888, 45), cargo + " is empty.", 18, Gold);
+            if (transfer.Lines.Count == 0) Text(new Rect(18, 198, 888, 45), cargo + " is empty.", 18, Secondary);
             if (inventoryMessage == null && inventoryOptions.Remote && Bases.Selected == Bases.Nearby && inventory.Boxes.Count == 0)
                 Text(new Rect(14, 515, 685, 49), Bases.Locations.Count == 1 ?
                     "No nearby storage. Pin a base at your crates before you travel." :
                     "No nearby storage. Click Base and choose a saved location for remote access.", 16, Warn, wrap: true);
             else if (inventoryMessage == null)
-                Text(new Rect(14, 515, 685, 49), $"{inventory.Boxes.Count} containers    /    {transfer.Total:N0} items to move", 17, Gold);
+                Text(new Rect(14, 515, 685, 49), $"{inventory.Boxes.Count} containers    /    {transfer.Total:N0} items to move", 17, Secondary);
             if (showingReceipt)
             {
                 if (Button(new Rect(711, 515, 220, 49), "New preview")) ResetInventory();
@@ -229,8 +229,8 @@ namespace Workshop
                 ResetInventory();
                 return;
             }
-            if (box.Overflow) { Text(new Rect(14, 156, 907, 34), "Overflow storage does not learn or accept pins.", 17, Gold); return; }
-            Text(new Rect(14, 144, 907, 32), "Pin items from this box or your backpack. Forget removes the pin and empty history.", 15, Gold);
+            if (box.Overflow) { Text(new Rect(14, 156, 907, 34), "Overflow storage does not learn or accept pins.", 17, Secondary); return; }
+            Text(new Rect(14, 144, 907, 32), "Pin items from this box or your backpack. Forget removes the pin and empty history.", 15, Secondary);
             for (int i = offset; i < Math.Min(homeItems.Count, offset + rows); i++)
             {
                 int y = 179 + (i - offset) * 55;
@@ -240,7 +240,7 @@ namespace Workshop
                 Icon(new Rect(12, y + 2, 48, 48), ItemClass.GetItemClass(name, false)?.GetIconName());
                 Text(new Rect(67, y, 322, 52), ItemLabel(name), 17, wrap: true);
                 Text(new Rect(402, y, 220, 52), home == null ? "Backpack" : home.Pinned ? "Pinned" :
-                    home.EmptySince.HasValue ? "Remembered" : "In storage", 16, Gold);
+                    home.EmptySince.HasValue ? "Remembered" : "In storage", 16, Secondary);
                 bool pin = home?.Pinned != true && Button(new Rect(661, y + 5, 123, 42), "Pin");
                 if (pin || ((home?.Pinned == true || home?.EmptySince != null) && Button(new Rect(791, y + 5, 135, 42), "Forget")))
                 {
@@ -257,21 +257,21 @@ namespace Workshop
         void DrawInventoryOptions()
         {
             Fill(new Rect(5, 98, 929, 466), Slate);
-            Text(new Rect(22, 112, 292, 44), "Stash mode", 19, Gold, bold: true);
+            Text(new Rect(22, 112, 292, 44), "Stash mode", 19, Color.white, bold: true);
             var mode = (StashMode)Choice(112, stashModes, (int)inventoryOptions.Mode);
             if (mode != inventoryOptions.Mode) { inventoryOptions.Mode = mode; inventoryOptions.Save(); }
             Text(new Rect(22, 160, 886, 40), "Expand opens extra stacks in matching boxes. Overflow also uses the named box as a last resort.", 16);
-            Text(new Rect(22, 210, 271, 44), "Overflow box name", 18, Gold);
+            Text(new Rect(22, 210, 271, 44), "Overflow box name", 18, Color.white);
             GUI.SetNextControlName("OverflowName");
             baseField ??= new GUIStyle(GUI.skin.textField) { fontSize = 20, alignment = TextAnchor.MiddleLeft };
             editOverflow = GUI.TextField(new Rect(302, 210, 444, 44), editOverflow ?? inventoryOptions.Overflow, 40, baseField);
             Typing = GUI.GetNameOfFocusedControl() == "OverflowName";
             if (Button(new Rect(753, 210, 162, 44), "Save name")) { inventoryOptions.Overflow = editOverflow.Trim(); inventoryOptions.Save(); GUI.FocusControl(null); }
-            Text(new Rect(22, 275, 275, 44), "Forget empty homes after", 18, Gold);
+            Text(new Rect(22, 275, 275, 44), "Forget empty homes after", 18, Color.white);
             if (Button(new Rect(302, 275, 64, 44), "-")) { inventoryOptions.Days = Math.Max(1, inventoryOptions.Days - 1); inventoryOptions.Save(); }
             Text(new Rect(370, 275, 182, 44), inventoryOptions.Days + " game days", 17, Color.white, TextAnchor.MiddleCenter);
             if (Button(new Rect(556, 275, 64, 44), "+")) { inventoryOptions.Days = Math.Min(99, inventoryOptions.Days + 1); inventoryOptions.Save(); }
-            Text(new Rect(22, 337, 272, 44), "Remote transfers", 18, Gold);
+            Text(new Rect(22, 337, 272, 44), "Remote transfers", 18, Color.white);
             if (Button(new Rect(302, 337, 162, 44), inventoryOptions.Remote ? "ON" : "OFF", inventoryOptions.Remote))
             {
                 inventoryOptions.Remote = !inventoryOptions.Remote;
@@ -280,7 +280,7 @@ namespace Workshop
             Text(new Rect(478, 337, 438, 44), Bases.Locations.Count == 1 ?
                 "Pin a base near your crates first. Nearby follows you." :
                 "Choose a saved base in Stash or Restock to use its storage while away.", 15, wrap: true);
-            Text(new Rect(22, 399, 275, 44), "Preview shortcuts", 18, Gold);
+            Text(new Rect(22, 399, 275, 44), "Preview shortcuts", 18, Color.white);
             if (Button(new Rect(302, 399, 298, 44), "Stash    " + InventoryKeys.Label(false))) InventoryKeys.Cycle(false);
             if (Button(new Rect(607, 399, 308, 44), "Restock    " + InventoryKeys.Label(true))) InventoryKeys.Cycle(true);
             Text(new Rect(22, 463, 882, 82), "Click a shortcut to cycle keys or turn it off. Restock fills locked backpack stacks. Stash leaves all locked slots alone. The toolbelt stays untouched.", 16, wrap: true);

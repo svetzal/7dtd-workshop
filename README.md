@@ -10,7 +10,7 @@ Close other windows and press **Option+J** (Alt+J). The game keeps running.
 
 | Keys | Action |
 | --- | --- |
-| Left / Right | Cycle through Craft, Forges, Progress, Settings, Bases and Inventory, or click a tab |
+| Left / Right | Cycle through Craft, Forges, Progress, Bases, Inventory and Settings, or click a tab |
 | Up / Down | Move one page within the current view |
 | Option+Up | On the forge plan, rescan and cycle through reserve percentages |
 | Option+Backslash | On the forge plan, start or stop automatic loading, fuelling and ignition |
@@ -255,8 +255,9 @@ unloaded base, idle stations get a fresh 10 seconds.
 
 ## Named bases
 
-1. Stand at the centre of a base. Open **Bases**, click **Pin new base here**,
-   enter a unique name and choose a radius. Click **Pin base**.
+1. Stand at the centre of a base. Open **Bases**. If you are editing a saved
+   base, click **New base**. Enter a unique name and choose a radius.
+   Click **Pin base here**.
 2. Select a location on the left to rename it, change its radius or manage
    its forges. Each saved base keeps its own reserve. Auto starts off each
    session. You can run it at several bases at once.
@@ -389,7 +390,7 @@ transfers and rollback. The checks do not launch Unity or open a save.
 ## In-game checks
 
 1. Open Workshop and verify that Craft plan has both the base and submission controls.
-2. Press Right six times. Check Forges, Progress, Settings, Bases, Inventory and the return to Craft.
+2. Press Right six times. Check Forges, Progress, Bases, Inventory, Settings and the return to Craft.
 3. Add crushed sand with the recipe hammer. Check the proposed split across nearby cement mixers.
    Submit the plan and compare Progress with the mixer queues. Close Workshop,
    reopen it and check that the counts advance. Check the backpack after the last craft finishes.

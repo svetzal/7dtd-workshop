@@ -23,6 +23,10 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Move Settings to the right end of the tab bar. Arrow keys follow the same order.
+- Use white headings, grey hints and outlined buttons across Workshop panels.
+  Hide New base while the form is open to prevent accidental resets.
+
 - Show a receipt with container coordinates and quantities after a transfer.
   Stash explains its routing. Nearby now directs players to save a base
   before using remote inventory access.

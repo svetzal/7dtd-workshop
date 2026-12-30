@@ -110,8 +110,10 @@ namespace Workshop
             int count = transfer.Total;
             transfer.Apply();
             showingReceipt = true;
-            transfer.Lines.RemoveAll(line => line.Moved == 0);
-            inventoryMessage = $"Moved {count:N0} items. Review the containers above or refresh for a new preview.";
+            transfer.Lines.RemoveAll(line => line.Moved == 0 && line.Combined == 0);
+            inventoryMessage = transfer.Combined > 0 ?
+                $"Stashed {count:N0} items. Combined {transfer.Combined:N0} in your backpack." :
+                $"Moved {count:N0} items. Review the containers above or refresh for a new preview.";
             inventoryWarning = false;
             RequestedTab = WorkshopTabs.Inventory;
         }
@@ -200,7 +202,7 @@ namespace Workshop
             }
             Text(new Rect(16, 145, 282, 32), "ITEM", 15, Color.white, bold: true);
             Text(new Rect(300, 145, 180, 32), showingReceipt ? "BEFORE    MOVED" : "HELD       MOVING", 15, Color.white, bold: true);
-            Text(new Rect(492, 145, 425, 32), restock ? "FROM STORAGE" : "TO STORAGE", 15, Color.white, bold: true);
+            Text(new Rect(492, 145, 425, 32), restock ? "FROM STORAGE" : "DESTINATION", 15, Color.white, bold: true);
             if (transfer == null) return;
             for (int i = offset; i < Math.Min(transfer.Lines.Count, offset + rows); i++)
             {
@@ -211,7 +213,8 @@ namespace Workshop
                 Icon(new Rect(10, y + 2, 48, 48), item?.GetIconName());
                 Text(new Rect(65, y, 222, 52), item?.GetLocalizedItemName() ?? line.Name, 16, wrap: true);
                 Text(new Rect(285, y, 74, 52), $"{line.Held:N0}", 16, Secondary, TextAnchor.MiddleRight);
-                Text(new Rect(368, y, 88, 52), $"{line.Moved:N0}", 17, line.Moved > 0 ? Complete : Color.white, TextAnchor.MiddleRight, true);
+                int moving = line.Moved + line.Combined;
+                Text(new Rect(368, y, 88, 52), $"{moving:N0}", 17, moving > 0 ? Complete : Color.white, TextAnchor.MiddleRight, true);
                 Text(new Rect(490, y, 380, 52), line.Routes.Count == 0 ? line.Note :
                     line.Routes[0] + (line.Note == null ? "" : "   /   " + line.Note), 15, line.Note == null ? Color.white : Warn, wrap: true);
                 if (line.Routes.Count > 1 && Button(new Rect(874, y + 5, 54, 42), $"{line.Routes.Count} >"))
@@ -223,7 +226,9 @@ namespace Workshop
             if (transfer.Lines.Count == 0) Text(new Rect(18, 198, 888, 45),
                 restock && loadouts.Active != null && ReferenceEquals(cargoVehicle, null) ?
                     "Set Keep quantities in Loadouts to restock supplies." : cargo + " is empty.", 18, Secondary);
-            if (inventoryMessage == null && inventoryOptions.Remote && Bases.Selected == Bases.Nearby && inventory.Boxes.Count == 0)
+            if (inventoryMessage == null && transfer.Combined > 0)
+                Text(new Rect(14, 515, 685, 49), $"Stash {transfer.Total:N0}   /   Combine {transfer.Combined:N0} in backpack", 17, Secondary);
+            else if (inventoryMessage == null && inventoryOptions.Remote && Bases.Selected == Bases.Nearby && inventory.Boxes.Count == 0)
                 Text(new Rect(14, 515, 685, 49), Bases.Locations.Count == 1 ?
                     "No nearby storage. Pin a base at your crates before you travel." :
                     "No nearby storage. Click Base and choose a saved location for remote access.", 16, Warn, wrap: true);
@@ -234,7 +239,7 @@ namespace Workshop
                 if (Button(new Rect(711, 515, 220, 49), "New preview")) ResetInventory();
                 return;
             }
-            if (transfer.Total > 0 && Button(new Rect(711, 515, 220, 49), restock ? "Apply restock" : "Apply stash"))
+            if ((transfer.Total > 0 || transfer.Combined > 0) && Button(new Rect(711, 515, 220, 49), restock ? "Apply restock" : "Apply stash"))
                 ScanInventory(true);
         }
 

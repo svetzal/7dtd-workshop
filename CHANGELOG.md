@@ -46,6 +46,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Stash combines split stacks of loadout supplies in unlocked backpack slots.
+
 - The hosted build explicitly references the game's XML assembly.
 
 ## [0.13.0] - 2026-12-29

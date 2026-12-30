@@ -335,6 +335,28 @@ class ForgeInventory
             new List<StorageGrid> { new StorageGrid(locker, "Supplies") }, restock, StashMode.Expand, true, book.Active);
         Supplies(false).Apply();
         Check(gear[0].count == 10 && gear[1].IsEmpty() && locker[2].count == 20, "Stash exceeded Keep");
+        var originalGear = gear;
+        gear = Slots(6, 4);
+        var combine = Supplies(false);
+        Check(combine.Total == 0 && combine.Combined == 4 && gear[0].count == 6 && gear[1].count == 4 &&
+            combine.Lines[1].Routes.Single().Contains("Stack 10"), "Keep-only preview must show the merge without writing");
+        gear.SetLocked(0, true);
+        Check(!combine.Matches(Supplies(false)) && Supplies(false).Combined == 0, "Merged into a locked slot");
+        gear.SetLocked(0, false);
+        gear.SetLocked(1, true);
+        Check(Supplies(false).Combined == 0, "Merged from a locked slot");
+        gear.SetLocked(1, false);
+        combine.Apply();
+        Check(gear[0].count == 10 && gear[1].IsEmpty() && locker[2].count == 20 && Supplies(false).Combined == 0,
+            "Keep 10 should consolidate 6 and 4 without touching storage");
+        gear = Slots(8, 4);
+        Supplies(false).Apply();
+        Check(gear[0].count == 10 && gear[1].IsEmpty() && locker[2].count == 22, "Stash excess before combining");
+        gear = Slots(5000, 2000);
+        book.Active.Keep[names[1]] = 7000;
+        Supplies(false).Apply();
+        Check(gear[0].count == 6000 && gear[1].count == 1000, "Keep merge exceeded stack capacity");
+        gear = originalGear;
         book.Active.Keep[names[1]] = 6030;
         Supplies(true).Apply();
         Check(gear[0].count == 6000 && gear[1].count == 30 && gear[2].IsEmpty(), "Restock missed multi-stack Keep");

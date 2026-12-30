@@ -61,7 +61,9 @@ and uses the same selection at every base.
 - **Supplies** shows stackable items you carry or can access. Set **Keep** to
   the quantity you want in your backpack, separate from toolbelt assignments.
   For example, with Keep at 300 rounds, Stash deposits 50 of 350 and Restock
-  retrieves 150 if you have 150. Locked backpack stacks count toward Keep.
+  retrieves 150 if you have 150. Stash combines partial stacks of Keep items
+  in unlocked backpack slots, even when nothing goes to storage.
+  Locked backpack stacks count toward Keep.
 - Click the loadout name to cycle selections. Keep targets take effect
   immediately. Stash can deposit unlisted items. Restock only retrieves
   listed supplies. Pins still give a box priority. Select **No loadout** to

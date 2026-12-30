@@ -60,7 +60,7 @@ namespace Workshop
     {
         public string Name;
         public int Held;
-        public int Moved;
+        public int Moved, Combined;
         public string Note;
         public readonly List<string> Routes = new List<string>();
     }
@@ -70,6 +70,7 @@ namespace Workshop
         public readonly List<InventoryLine> Lines = new List<InventoryLine>();
         readonly StorageGrid[] grids;
         public int Total => Lines.Sum(l => l.Moved);
+        public int Combined => Lines.Sum(l => l.Combined);
 
         public InventoryPlan(StorageGrid cargo, List<StorageGrid> boxes, bool restock, StashMode mode, bool backpack, Loadout loadout = null)
         {
@@ -109,10 +110,27 @@ namespace Workshop
                 else
                 {
                     int limit = line.Held;
-                    if (loadout != null && loadout.Keep.TryGetValue(line.Name, out int keep))
-                        limit = Math.Min(limit, Available(cargo, line.Name) - keep);
-                    if (limit <= 0) line.Note = "Keep for " + loadout.Name;
-                    else Stash(cargo, slot, boxes, mode, line, limit);
+                    if (loadout == null || !loadout.Keep.TryGetValue(line.Name, out int keep))
+                    {
+                        Stash(cargo, slot, boxes, mode, line, limit);
+                        continue;
+                    }
+                    limit = Math.Min(limit, Available(cargo, line.Name) - keep);
+                    if (limit > 0) Stash(cargo, slot, boxes, mode, line, limit);
+
+                    // Earlier slots have already offered their excess to storage.
+                    if (!stack.IsEmpty() && stack.count < stack.itemValue.ItemClass.MaxCount)
+                    {
+                        for (int i = 0; i < slot && !stack.IsEmpty(); i++)
+                        {
+                            if (cargo.Locked[i] || !MatchesSupply(cargo.After[i], line.Name)) continue;
+                            int amount = Move(cargo, slot, cargo, i, stack.count);
+                            if (amount == 0) continue;
+                            line.Combined += amount;
+                            line.Routes.Add($"Backpack slot {i + 1} +{amount:N0}   /   Stack {cargo.After[i].count:N0}");
+                        }
+                    }
+                    if (limit <= 0 && line.Combined == 0) line.Note = "Keep for " + loadout.Name;
                 }
             }
 

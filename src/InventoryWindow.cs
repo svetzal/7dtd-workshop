@@ -230,7 +230,12 @@ namespace Workshop
                 return;
             }
             if (box.Overflow) { Text(new Rect(14, 156, 907, 34), "Overflow storage does not learn or accept pins.", 17, Secondary); return; }
-            Text(new Rect(14, 144, 907, 32), "Pins across accessible boxes. Pin and Forget apply to the box selected above.", 15, Secondary);
+            Text(new Rect(14, 144, 907, 32), "Pin here links an item to the box above. Stash and Restock try that box first.", 16, Color.white);
+            if (string.IsNullOrEmpty(inventoryMessage))
+            {
+                Text(new Rect(14, 515, 907, 24), "Out of a pinned item? Restock adds up to one stack to a free, unlocked backpack slot.", 16);
+                Text(new Rect(14, 539, 907, 24), "A pin reserves no slot. Items move only when you apply a transfer.", 15, Secondary);
+            }
             for (int i = offset; i < Math.Min(homeItems.Count, offset + rows); i++)
             {
                 int y = 179 + (i - offset) * 55;

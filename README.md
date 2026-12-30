@@ -66,7 +66,9 @@ does not learn new homes. Restock can draw from it.
 ### Storage memory
 
 Open **Inventory > Storage**. Click the container name to cycle boxes. Click
-**Pin here** to give the selected box priority. Each pinned item lists its
+**Pin here** to link an item type to the selected box. Stash and Restock try
+that box first. A pin does not reserve a backpack slot. Items move only
+when you apply a transfer. Each pinned item lists its
 destination by name and coordinates, even if your backpack is empty. If you
 pinned an item to several accessible boxes, click the arrow beside the
 destination to see each one. The box selected at the top stays the same.

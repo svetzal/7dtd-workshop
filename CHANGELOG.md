@@ -23,6 +23,7 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Explain how pins affect Stash and backpack Restock on the Storage panel.
 - Show pinned box names and coordinates in Storage, including pins in other
   accessible boxes. Pin here and Forget here affect the selected box.
 - Restock checks pinned boxes first and replaces a missing pinned item with

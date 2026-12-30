@@ -21,6 +21,30 @@ namespace Workshop
         }
     }
 
+    internal sealed class StorageRow
+    {
+        public string Name;
+        public Home Local;
+        public string[] Pins;
+        public int Index;
+        public string Status => Pins.Length > 0 ? "Pinned to " + Pins[Index] :
+            Local == null ? "Backpack" : Local.EmptySince.HasValue ? "Remembered" : "In storage";
+
+        public static IEnumerable<StorageRow> For(StorageGrid selected, IEnumerable<StorageGrid> boxes, StorageGrid bag)
+        {
+            var pins = boxes.OrderByDescending(box => box == selected)
+                .SelectMany(box => box.Homes.Where(pair => pair.Value.Pinned)
+                    .Select(pair => (Name: pair.Key, box.Label)))
+                .ToLookup(pin => pin.Name, pin => pin.Label);
+            var carried = bag.Before.Where(StorageGrid.Plain).Select(stack => stack.itemValue.ItemClass.GetItemName());
+            foreach (string name in selected.Homes.Keys.Concat(carried).Concat(pins.Select(group => group.Key)).Distinct())
+            {
+                selected.Homes.TryGetValue(name, out var local);
+                yield return new StorageRow { Name = name, Local = local, Pins = pins[name].ToArray() };
+            }
+        }
+    }
+
     internal sealed class InventorySurvey
     {
         public readonly List<StorageGrid> Boxes = new List<StorageGrid>();

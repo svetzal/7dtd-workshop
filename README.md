@@ -66,13 +66,17 @@ does not learn new homes. Restock can draw from it.
 ### Storage memory
 
 Open **Inventory > Storage**. Click the container name to cycle boxes. Click
-**Pin** beside an item in the box or your backpack to give that box priority.
+**Pin here** to give the selected box priority. Each pinned item lists its
+destination by name and coordinates, even if your backpack is empty. If you
+pinned an item to several accessible boxes, click the arrow beside the
+destination to see each one. The box selected at the top stays the same.
+
 Backpack Restock checks pinned boxes first, then other accessible storage.
 If you have none of a pinned item, Restock starts one stack in an unlocked
 empty backpack slot. Multiple pins for the same item still request one stack.
 Vehicles only refill existing stacks. Remembered items do not start new stacks.
 
-Click **Forget** to remove a pin or an empty association. If stock remains,
+Click **Forget here** to remove a pin or an empty association for the selected box. If stock remains,
 the box still qualifies as a matching destination.
 
 Workshop learns the contents of accessible boxes when Inventory scans them.

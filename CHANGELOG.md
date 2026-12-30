@@ -23,6 +23,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Show pinned box names and coordinates in Storage, including pins in other
+  accessible boxes. Pin here and Forget here affect the selected box.
 - Restock checks pinned boxes first and replaces a missing pinned item with
   up to one stack in an unlocked backpack slot.
 

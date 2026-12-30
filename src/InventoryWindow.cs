@@ -18,7 +18,7 @@ namespace Workshop
         EntityVehicle cargoVehicle;
         string storageKey, inventoryMessage, editOverflow;
         bool inventoryNeedsScan = true, inventoryWarning, loadingStorage, showingReceipt;
-        readonly List<string> homeItems = new List<string>();
+        readonly List<StorageRow> homeItems = new List<StorageRow>();
         int InventoryCount => inventoryPage == InventoryPage.Homes ? homeItems.Count : transfer?.Lines.Count ?? 0;
 
         public bool CanLoadStorage(EntityPlayerLocal player) => inventoryPage != InventoryPage.Options &&
@@ -77,8 +77,8 @@ namespace Workshop
                 if (inventory.Boxes.Count == 0) { storageKey = null; return; }
                 storageKey = inventory.Keys[index];
                 var box = inventory.Boxes[index];
-                homeItems.AddRange(box.Homes.Keys.Concat(inventory.Bag.Before.Where(StorageGrid.Plain)
-                    .Select(s => s.itemValue.ItemClass.GetItemName())).Distinct().OrderBy(ItemLabel));
+                if (!box.Overflow)
+                    homeItems.AddRange(StorageRow.For(box, inventory.Boxes, inventory.Bag).OrderBy(row => ItemLabel(row.Name)));
                 return;
             }
             if (!ReferenceEquals(cargoVehicle, null) &&
@@ -230,25 +230,29 @@ namespace Workshop
                 return;
             }
             if (box.Overflow) { Text(new Rect(14, 156, 907, 34), "Overflow storage does not learn or accept pins.", 17, Secondary); return; }
-            Text(new Rect(14, 144, 907, 32), "Pin to stash here and restock a missing backpack stack. Forget removes the pin.", 15, Secondary);
+            Text(new Rect(14, 144, 907, 32), "Pins across accessible boxes. Pin and Forget apply to the box selected above.", 15, Secondary);
             for (int i = offset; i < Math.Min(homeItems.Count, offset + rows); i++)
             {
                 int y = 179 + (i - offset) * 55;
-                string name = homeItems[i];
-                box.Homes.TryGetValue(name, out var home);
+                var row = homeItems[i];
+                string name = row.Name;
+                var home = row.Local;
                 Fill(new Rect(5, y, 929, 52), i % 2 == 0 ? Slate : Ink);
                 Icon(new Rect(12, y + 2, 48, 48), ItemClass.GetItemClass(name, false)?.GetIconName());
-                Text(new Rect(67, y, 322, 52), ItemLabel(name), 17, wrap: true);
-                Text(new Rect(402, y, 220, 52), home == null ? "Backpack" : home.Pinned ? "Pinned" :
-                    home.EmptySince.HasValue ? "Remembered" : "In storage", 16, Secondary);
-                bool pin = home?.Pinned != true && Button(new Rect(661, y + 5, 123, 42), "Pin");
-                if (pin || ((home?.Pinned == true || home?.EmptySince != null) && Button(new Rect(791, y + 5, 135, 42), "Forget")))
+                Text(new Rect(67, y, 255, 52), ItemLabel(name), 17, wrap: true);
+                bool multiple = row.Pins.Length > 1;
+                Text(new Rect(327, y, multiple ? 246 : 324, 52), row.Status, 15,
+                    row.Pins.Length > 0 ? Color.white : Secondary, wrap: true);
+                if (multiple && Button(new Rect(578, y + 5, 78, 42), $"{row.Index + 1}/{row.Pins.Length} >"))
+                    row.Index = (row.Index + 1) % row.Pins.Length;
+                bool pin = home?.Pinned != true && Button(new Rect(661, y + 5, 123, 42), "Pin here");
+                if (pin || ((home?.Pinned == true || home?.EmptySince != null) && Button(new Rect(791, y + 5, 135, 42), "Forget here")))
                 {
                     CheckInventoryAccess(GameManager.Instance.World.GetPrimaryPlayer());
                     if (pin) inventory.Memory.Pin(storageKey, name);
                     else inventory.Memory.Forget(storageKey, name);
                     inventory.Memory.Save();
-                    ResetInventory();
+                    RefreshInventory();
                     return;
                 }
             }

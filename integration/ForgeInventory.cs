@@ -191,12 +191,26 @@ class ForgeInventory
         bag[2] = ItemStack.Empty;
         Check(Refill().Lines.Single().Note == "No available stock", "Missing pin had no shortage explanation");
         spare[0] = Stack(1, 5);
+        var tools = new StorageGrid(supplies, "Tools (1, 2, 3)", homes: pinned);
+        var other = new StorageGrid(spare, "Spare (4, 5, 6)", homes: remembered);
+        var emptyBag = new StorageGrid(bag, "Bag");
+        StorageRow Display(StorageGrid selected) => StorageRow.For(selected, new[] { tools, other }, emptyBag).Single();
+        Check(Display(other).Status == "Pinned to Tools (1, 2, 3)" && Display(other).Local.EmptySince.HasValue,
+            "A remembered box hid the actual pin");
+        Check(StorageRow.For(other, new[] { other }, emptyBag).Single().Status == "Remembered",
+            "Exposed a destination outside accessible storage");
         var priorHome = remembered[names[1]];
         memory.Pin("Home", names[1]);
+        var display = Display(other);
+        Check(display.Status == "Pinned to Spare (4, 5, 6)" && display.Pins.Length == 2,
+            "Show the selected destination first when multiple boxes are pinned");
+        display.Index = 1;
+        Check(display.Status == "Pinned to Tools (1, 2, 3)", "Could not inspect the other pin");
         Check(Refill().Lines.Count == 1 && Refill().Total == 5, "Duplicate pins requested two stacks");
         memory.Forget("Home", names[1]);
         remembered[names[1]] = priorHome;
         memory.Forget("Pinned", names[1]);
+        Check(Display(other).Status == "Remembered", "Forgotten destination still shown");
         Check(Refill().Lines.Count == 0, "Forgotten pins still requested missing items");
         memory.Pin("Pinned", names[1]);
         var primary = Slots(0);

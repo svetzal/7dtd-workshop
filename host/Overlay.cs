@@ -34,14 +34,16 @@ namespace Workshop
     {
         internal string Payload;
         readonly ReloadableView view = new ReloadableView();
-        readonly ForgeRun run = new ForgeRun(WorkshopBase.Release);
+        readonly ForgeRun run = new ForgeRun();
         internal void EndSession()
         {
             open = false;
             run.Stop();
+            WorkshopBase.Release();
             ReleasePointer();
         }
 
+        float nextBaseCheck;
         bool open, pinClicked;
         bool stale, submit;
         int tab, offset;
@@ -61,10 +63,16 @@ namespace Workshop
             bool toggle = (alt && Input.GetKeyDown(KeyCode.J)) || (open && Input.GetKeyDown(KeyCode.Escape));
             var activity = view.Current as IWorkshopActivity;
             bool background = !stale && activity?.HasWork == true;
-            if (!open && !toggle && !run.Active && !background) return;
+            if (!open && !toggle && !run.Active && !background && !WorkshopBase.Pinned) return;
             var world = GameManager.Instance.World;
             var player = world?.GetPrimaryPlayer();
             bool solo = player != null && ConnectionManager.Instance.IsSinglePlayer;
+            WorkshopBase.CheckSession(world, solo);
+            if (WorkshopBase.Pinned && open && Time.unscaledTime >= nextBaseCheck)
+            {
+                nextBaseCheck = Time.unscaledTime + 1;
+                WorkshopBase.Ready(world);
+            }
             bool blocked = !solo || LocalPlayerUI.AnyCursorWindowOpen();
             bool planner = !blocked && open && tab == 1 && !toggle;
             if (planner && !selection.HasValue && alt && Input.GetKeyDown(KeyCode.UpArrow))
@@ -84,10 +92,14 @@ namespace Workshop
             {
                 try
                 {
-                    if (wasPinned) run.Stop();
+                    if (wasPinned)
+                    {
+                        run.Stop();
+                        WorkshopBase.Forget(GameIO.GetSaveGameDir());
+                    }
                     else if (view.Current is IForgeAutomation automation)
                     {
-                        WorkshopBase.Pin(world, player.position, activity?.Radius ?? 15);
+                        WorkshopBase.Remember(GameIO.GetSaveGameDir(), world, player.position, activity?.Radius ?? 15);
                         if (!run.Active) run.Toggle(world, automation, false);
                         Debug.Log($"[Workshop] Base pinned at {WorkshopBase.Coordinates}");
                     }
@@ -118,7 +130,6 @@ namespace Workshop
                     run.Stop();
                 }
             }
-            refresh |= wasPinned && !WorkshopBase.Pinned;
             if (blocked || (toggle && open))
             {
                 open = false;
@@ -139,11 +150,12 @@ namespace Workshop
                     if (results != null && view.Current is ICraftSubmission updated) updated.ShowResults(results);
                     if (changed)
                     {
-                        bool pinned = WorkshopBase.Pinned;
                         run.Stop();
-                        if (pinned) view.Refresh(Payload, reserve);
+                        Debug.Log($"[Workshop] Loaded diagnostics revision {view.Revision}.");
                     }
-                    if (changed) Debug.Log($"[Workshop] Loaded diagnostics revision {view.Revision}.");
+                    if (!WorkshopBase.Pinned && !changeBase && view.Current is IWorkshopActivity current &&
+                        WorkshopBase.Restore(GameIO.GetSaveGameDir(), world, current.Radius))
+                        view.Current.Scan(reserve);
                     stale = false;
                 }
                 catch (Exception failure)

@@ -179,7 +179,7 @@ in range. A fire outside the radius can continue burning.
 
 Stand at the centre of the base. Choose the forge reserve first, then go to
 Craft plan and click **Pin base here + Auto**. This starts forge loading and
-keeps one location active for the current solo session. Scans, craft submissions
+saves one location in the current world's `WorkshopBase.txt`. Scans, craft submissions
 and automatic replenishment use the selected radius around that point, even
 when you travel. The header shows how many required chunks are loaded and active.
 Transfers wait for all 9 chunks up to 15 m, or all 25 for larger radii.
@@ -189,9 +189,13 @@ The game advances station queues. Workshop checks for idle fires it lit while
 pinned, including cooking fires. The observer can also affect performance and
 other world simulation. Test in a creative world first.
 
-Click **Stop base** on Craft plan or turn Auto off to release the observer.
-Changing the reserve, reloading code, leaving the world or losing solo mode also
-stops the run. Existing queues and fires remain. Pin again to resume remote mode.
+Turn Auto off to stop forge transfers and keep the base active. Changing the
+reserve or reloading code also stops Auto and keeps the pin. Leaving the world
+or losing solo mode releases the observer. Open Workshop again in that solo
+save to restore the base. Turn Auto on when you want transfers to resume.
+
+Click **Stop base** on Craft to forget the location and return to local scans.
+Existing queues and fires remain. To move the base, stop it and pin a new location.
 
 To test, stock enough iron and fuel for several batches above the reserve.
 Pin the base and submit a cooking job. Travel beyond render distance. Open
@@ -231,15 +235,16 @@ unlocked fuel above the reserve. The preview assumes enough fuel for the full lo
 
 ## Download Workshop
 
-Open **Actions** in the private GitHub repository. Select **Build Workshop** and
-open a successful run. Download `Workshop-<version>.zip` under **Artifacts**.
+Open **Releases** in the private GitHub repository. Download
+`Workshop-<version>.zip` from the release assets.
 Quit the game and extract the ZIP into `Mods`. Check that the manifest is at
 `Mods/Workshop/ModInfo.xml`.
 
 ## Build a distribution ZIP
 
-GitHub Actions runs on pushes to `main`, pushes of tags such as `v0.12.0`, and
-manual runs. A release tag must match the version in `ModInfo.xml`. The workflow
+Push a tag matching the version in `ModInfo.xml`, such as `v0.13.0`, to publish
+a GitHub release. The release job attaches the verified ZIP after the build passes.
+Pushes to `main` and manual runs produce test artifacts only. The workflow
 runs the .NET tests and compiles against the 7 Days to Die 3.5 dedicated server
 assemblies downloaded from Steam. The ZIP contains only the Workshop loader,
 planner, manifest, window patch and localization file. The Mac integration checks

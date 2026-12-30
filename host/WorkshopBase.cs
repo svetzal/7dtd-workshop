@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
 using UnityEngine;
 
 namespace Workshop
@@ -18,6 +20,56 @@ namespace Workshop
         internal static int ActiveChunks { get; private set; }
         public static bool Pinned => observer != null;
         internal static string Coordinates => $"{Math.Floor(center.x)}, {Math.Floor(center.y)}, {Math.Floor(center.z)}";
+
+        static string PinPath(string save) => Path.Combine(save, "WorkshopBase.txt");
+
+        internal static void Remember(string save, World world, Vector3 position, int radius)
+        {
+            Pin(world, position, radius);
+            try
+            {
+                File.WriteAllText(PinPath(save), FormattableString.Invariant($"{center.x:R} {center.y:R} {center.z:R}"));
+            }
+            catch
+            {
+                Release();
+                throw;
+            }
+        }
+
+        internal static void Forget(string save)
+        {
+            File.Delete(PinPath(save));
+            Release();
+        }
+
+        internal static bool Restore(string save, World world, int radius)
+        {
+            string path = PinPath(save);
+            if (Pinned || !File.Exists(path)) return false;
+            string[] fields = File.ReadAllText(path).Split(' ');
+            var position = new Vector3();
+            bool valid = fields.Length == 3;
+            for (int i = 0; valid && i < 3; i++)
+            {
+                valid = float.TryParse(fields[i], NumberStyles.Float, CultureInfo.InvariantCulture, out float value)
+                    && !float.IsNaN(value) && Math.Abs(value) < int.MaxValue;
+                position[i] = value;
+            }
+            if (!valid)
+            {
+                Console.WriteLine("[Workshop] Ignoring invalid base coordinates in " + path);
+                return false;
+            }
+            Pin(world, position, radius);
+            return true;
+        }
+
+        internal static void CheckSession(World world, bool solo)
+        {
+            if (Pinned && (!solo || !ReferenceEquals(session, world) || !ReferenceEquals(manager, world.m_ChunkManager)))
+                Release();
+        }
 
         internal static void Pin(World world, Vector3 position, int radius)
         {

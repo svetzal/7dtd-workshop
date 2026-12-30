@@ -443,11 +443,13 @@ class Jobs : ICraftSubmission
         var chunks = (ChunkManager)FormatterServices.GetUninitializedObject(typeof(ChunkManager));
         world.m_ChunkManager = chunks;
         chunks.m_ObservedEntities = new List<ChunkManager.ChunkObserver>();
-        var home = new UnityEngine.Vector3(-17, 64, 31);
+        var home = new UnityEngine.Vector3(-17.125f, 64.75f, 31.875f);
         var away = new UnityEngine.Vector3(900, 61, 244);
         var other = chunks.AddChunkObserver(away, true, 6, -1);
-        var run = new ForgeRun(WorkshopBase.Release);
-        WorkshopBase.Pin(world, home, 15);
+        var run = new ForgeRun();
+        var save = System.IO.Directory.CreateDirectory("save-one").FullName;
+        var secondSave = System.IO.Directory.CreateDirectory("save-two").FullName;
+        WorkshopBase.Remember(save, world, home, 15);
         WorkshopBase.Pin(world, away, 30);
         run.Start(world, () => "Working");
         run.Tick(world, true, false, 0);
@@ -465,21 +467,39 @@ class Jobs : ICraftSubmission
         WorkshopBase.TrackFire(stove);
         Check(!WorkshopBase.FinishedFire(stove, true) && WorkshopBase.FinishedFire(stove, false) &&
             !WorkshopBase.FinishedFire(stove, false), "Fire ownership or idle detection failed");
-        run.Stop();
+        run.Select(2);
+        WorkshopBase.CheckSession(world, true);
+        Check(!run.Active && WorkshopBase.Origin(world, away).Equals(home),
+            "Changing reserve lost the base");
+        WorkshopBase.CheckSession(world, false);
         Check(chunks.m_ObservedEntities.Single() == other && WorkshopBase.Origin(world, away).Equals(away),
-            "Stopping base did not restore local mode");
-        WorkshopBase.Pin(world, home, 15);
-        run.Start(world, () => "Working");
-        run.Tick(new object(), true, false, 2);
+            "Leaving solo mode kept a remote observer");
+        Check(!WorkshopBase.Restore(secondSave, world, 15) && !WorkshopBase.Pinned,
+            "Another save inherited the base");
+        Check(WorkshopBase.Restore(save, world, 15) && WorkshopBase.Origin(world, away).Equals(home) &&
+            !WorkshopBase.Restore(save, world, 15) && chunks.m_ObservedEntities.Count == 2 && !run.Active,
+            "Reopening a save must restore one observer at the saved position without starting Auto");
+        WorkshopBase.CheckSession((World)FormatterServices.GetUninitializedObject(typeof(World)), true);
         Check(chunks.m_ObservedEntities.Single() == other, "Observer leaked across worlds");
-        WorkshopBase.Pin(world, home, 30);
+        Check(WorkshopBase.Restore(save, world, 30), "Base was forgotten on world change");
         var expanded = (from x in Enumerable.Range(-4, 5) from z in Enumerable.Range(-1, 5)
                         select WorldChunkCache.MakeChunkKey(x, z)).ToArray();
         Check(WorkshopBase.RequiredChunks == 25 && chunks.m_ObservedEntities.Last().viewDim == 3 &&
             WorkshopBase.CountReady(new ArraySegment<long>(expanded), (x, z) => true) == 25,
             "Expanded base did not cover the outer chunks");
-        WorkshopBase.Release();
-        Console.WriteLine("Native chunk observer, remote position, fire ownership and release passed.");
+        WorkshopBase.Forget(save);
+        Check(chunks.m_ObservedEntities.Single() == other && !WorkshopBase.Restore(save, world, 15),
+            "Explicitly stopped base returned");
+        System.IO.File.WriteAllText(System.IO.Path.Combine(save, "WorkshopBase.txt"), "NaN 0 0");
+        Check(!WorkshopBase.Restore(save, world, 15) && !WorkshopBase.Pinned, "Invalid base activated");
+        try
+        {
+            WorkshopBase.Remember("missing/save", world, home, 15);
+            throw new Exception("Pin succeeded without a save directory");
+        }
+        catch (System.IO.DirectoryNotFoundException) { }
+        Check(chunks.m_ObservedEntities.Single() == other, "Failed save left the observer active");
+        Console.WriteLine("Per-save pin, solo return, fire ownership, failed save and explicit removal passed.");
 
         Settings.Set(2, 99, -1);
         Check(Settings.Radius == 15 && Settings.Sources == Ingredients.StorageFirst &&

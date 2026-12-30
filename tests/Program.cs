@@ -35,18 +35,23 @@ Check(BoxChoice.Preference("A", "Home") != BoxChoice.Preference("A", "Mine") &&
 var rescanned = BoxChoice.Sorted(surveyed.Reverse().Skip(1));
 Check(rescanned[BoxChoice.Restore(rescanned, "west")].Key == "west" && BoxChoice.Restore(rescanned, "south") == 0,
     "Remember the box by identity and fall back when it disappears");
-var menu = new InventoryPicker("Loadouts", Enumerable.Range(1, 39).Select(n => $"Kit {n}"), 38, i => chosen = i);
+var fullBase = new InventoryPicker("Storage", Enumerable.Range(1, 24).Select(n => $"Box {n}"), 23, i => chosen = i);
+Check(fullBase.Pages == 1 && fullBase.Page == 0 && fullBase.Columns * fullBase.Rows == 24,
+    "All 24 storage boxes should fit on one page");
+fullBase.Choose(23);
+Check(chosen == 23, "Last box unreachable on first page");
+var menu = new InventoryPicker("Loadouts", Enumerable.Range(1, 49).Select(n => $"Kit {n}"), 48, i => chosen = i);
 Check(menu.Pages == 3 && menu.Page == 2, "Picker did not open at selection");
 menu.Step(1);
 Check(chosen == 0, "Next from last did not wrap");
 menu.Turn(-1);
 menu.Choose(2);
-Check(chosen == 20, "Second page did not select the displayed item");
+Check(chosen == 26, "Second page did not select the displayed item");
 menu.Filter("Kit 38");
 menu.Choose(0);
 Check(chosen == 37 && menu.Page == 0, "Filtering on last page did not reset to first result");
 menu.Filter("");
-Check(menu.Page == 2 && menu.Matches.Length == 39, "Clearing search lost selection");
+Check(menu.Page == 2 && menu.Matches.Length == 49, "Clearing search lost selection");
 var unavailable = new InventoryPicker("Vehicle", new[] { "Backpack", "Bike" }, -1, i => chosen = i);
 unavailable.Step(1);
 Check(chosen == 0, "Unable to return to backpack after vehicle left range");

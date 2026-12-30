@@ -9,7 +9,7 @@ and [Semantic Versioning](https://semver.org/).
 
 - Browse Inventory boxes, bases, loadouts and vehicles in both directions
   with arrows or the mouse wheel. Click a name to search the grid. Storage
-  remembers the last box selected at each base.
+  shows up to 24 boxes per page and remembers the last selection at each base.
 
 - Edit saved stack quantities in Loadouts > Toolbelt without recapturing the belt.
 

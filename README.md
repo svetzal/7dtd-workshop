@@ -127,7 +127,7 @@ does not learn new homes. Restock can draw from it.
 
 ### Storage memory
 
-Open **Inventory > Storage**. Click the container name to see up to 18 boxes
+Open **Inventory > Storage**. Click the container name to see up to 24 boxes
 per page. Named boxes appear alphabetically, followed by unnamed boxes.
 Duplicate and unnamed boxes show coordinates. Workshop remembers your last
 choice for each base in each save on this device.

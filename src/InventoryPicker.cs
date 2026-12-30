@@ -39,7 +39,9 @@ namespace Workshop
 
     internal sealed class InventoryPicker
     {
-        public const int PageSize = 18;
+        public int Columns => Labels.Length <= 6 ? 2 : 3;
+        public int Rows => Labels.Length > 18 ? 8 : 6;
+        public int PageSize => Columns * Rows;
         public readonly string Title;
         public readonly string[] Labels;
         public readonly int Selected;

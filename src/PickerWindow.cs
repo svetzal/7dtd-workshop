@@ -67,16 +67,17 @@ namespace Workshop
                 list.Turn(Math.Sign(e.delta.y));
                 e.Use();
             }
-            int start = list.Page * InventoryPicker.PageSize;
-            int count = Math.Min(InventoryPicker.PageSize, list.Matches.Length - start);
+            int start = list.Page * list.PageSize;
+            int count = Math.Min(list.PageSize, list.Matches.Length - start);
             if (count == 0)
                 Text(new Rect(16, 150, 900, 48), "No matches. Clear the search to see all choices.", 18, Secondary, TextAnchor.MiddleCenter);
-            int columns = list.Labels.Length <= 6 ? 2 : 3;
+            int columns = list.Columns;
+            int height = 408 / list.Rows;
             int width = 924 / columns;
             for (int cell = 0; cell < count; cell++)
             {
                 int index = list.Matches[start + cell];
-                var rect = new Rect(10 + cell % columns * width, 101 + cell / columns * 68, width - 5, 63);
+                var rect = new Rect(10 + cell % columns * width, 101 + cell / columns * height, width - 5, height - 4);
                 bool active = index == list.Selected;
                 bool clicked = Button(rect, "", active);
                 Text(new Rect(rect.x + 7, rect.y + 2, rect.width - 14, rect.height - 4), list.Labels[index],

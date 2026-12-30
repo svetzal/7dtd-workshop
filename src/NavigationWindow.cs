@@ -47,7 +47,8 @@ namespace Workshop
             }
             var header = Header(status);
             Text(new Rect(700, -28, 229, 33), header.Indicator, header.Indicator.Length > 27 ? 12 : 14, Secondary, TextAnchor.MiddleRight);
-            Text(new Rect(557, 8, 372, 32), header.Context.Length > 0 ? header.Context : "Base   /   " + Bases.Selected.Name,
+            Text(new Rect(557, 8, 372, 32), header.Context.Length > 0 ? header.Context :
+                tab == WorkshopTabs.Inventory && navigation.Inventory == InventoryPage.Find ? "All accessible storage" : "Base   /   " + Bases.Selected.Name,
                 15, Color.white, TextAnchor.MiddleRight);
             switch (navigation.Active)
             {
@@ -69,7 +70,7 @@ namespace Workshop
                     break;
                 case Section.Inventory:
                     for (int i = 0; i < inventoryPages.Length; i++)
-                        if (Button(new Rect(8 + i * 135, 9, 131, 31), inventoryPages[i], (int)navigation.Inventory == i))
+                        if (Button(new Rect(8 + i * 108, 9, 105, 31), inventoryPages[i], (int)navigation.Inventory == i))
                         {
                             navigation.Inventory = (InventoryPage)i;
                             loadoutView = LoadoutView.Supplies;

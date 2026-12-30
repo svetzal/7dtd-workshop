@@ -22,6 +22,7 @@ namespace Workshop
             Bases.Locations.Any(site => site != Bases.Nearby && site.ShutDownIdle) ||
             (history.AwaitingPickup && Bases.Locations.Any(NeedsBase));
         public bool NeedsBase(WorkshopBase site) => history.NeedsBase(site) ||
+            (stockFrame >= 0 && Time.frameCount - stockFrame <= 1 && stockSites.Contains(site)) ||
             (site == Bases.Selected && stationFrame >= 0 && Time.frameCount - stationFrame <= 1);
         List<string> results;
         XUi ui;

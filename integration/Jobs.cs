@@ -636,6 +636,9 @@ class Jobs : ICraftSubmission
             InventorySurvey.InReach(home, firstBase, false) && InventorySurvey.InReach(away, Bases.Nearby, false),
             "Inventory ignored the remote transfer switch or applied it to Nearby");
         Bases.Select(firstBase);
+        Check(StockSearch.Areas(away, false).SequenceEqual(new[] { mine, Bases.Nearby }) &&
+            StockSearch.Areas(away, true).Count() == 3 && Bases.Selected == firstBase,
+            "Find loaded a distant base without remote access or changed the selected base");
         void InventoryAtDistance(bool remote) => Bases.Manage(world, true, false,
             InventorySurvey.InReach(away, Bases.Selected, remote), _ => false);
         InventoryAtDistance(false);

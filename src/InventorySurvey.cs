@@ -90,6 +90,22 @@ namespace Workshop
         public static bool InReach(Vector3 player, WorkshopBase site, bool remote) =>
             remote || (player - site.Origin(player)).sqrMagnitude <= site.Radius * site.Radius;
 
+        public static IEnumerable<(TileEntityComposite Box, ItemStackGrid Grid, string Key, string Sign, string Coordinates)>
+            AccessibleBoxes(World world, EntityPlayerLocal player, WorkshopBase site)
+        {
+            var seen = new HashSet<ItemStackGrid>();
+            foreach (var box in Survey.InOrder(world, player, site).OfType<TileEntityComposite>())
+            {
+                if (!Report.CanInspect(box.PlayerPlaced, box.LocalPlayerIsOwner, box.IsUserAccessing())) continue;
+                var grid = box.GetFeature<TEFeatureStorage>()?.ItemGrid;
+                if (grid == null || grid == player.bag.ItemGrid || !seen.Add(grid)) continue;
+                var p = box.ToWorldPos();
+                string key = $"{p.x},{p.y},{p.z}/{box.blockValue.Block.GetBlockName()}";
+                var sign = box.GetFeature<TEFeatureSignable>()?.GetAuthoredText()?.Text?.Trim();
+                yield return (box, grid, key, sign, $"{p.x}, {p.y}, {p.z}");
+            }
+        }
+
         public InventorySurvey(World world, EntityPlayerLocal player, WorkshopBase site, InventoryOptions options)
         {
             if (!InReach(player.position, site, options.Remote))
@@ -97,23 +113,17 @@ namespace Workshop
             if (!site.Ready(world)) throw new InvalidOperationException("Base chunks loading. Refresh to try again.");
             Bag = new StorageGrid(player.bag.ItemGrid, "Backpack");
             Memory = Bases.Storage;
-            foreach (var box in Survey.InOrder(world, player, site).OfType<TileEntityComposite>())
+            foreach (var (box, grid, key, sign, coordinates) in AccessibleBoxes(world, player, site))
             {
-                if (!Report.CanInspect(box.PlayerPlaced, box.LocalPlayerIsOwner, box.IsUserAccessing())) continue;
-                var grid = box.GetFeature<TEFeatureStorage>()?.ItemGrid;
-                if (grid == null || grid == Bag.Grid || Boxes.Any(b => b.Grid == grid)) continue;
-                var p = box.ToWorldPos();
-                string key = $"{p.x},{p.y},{p.z}/{box.blockValue.Block.GetBlockName()}";
-                var sign = box.GetFeature<TEFeatureSignable>()?.GetAuthoredText()?.Text?.Trim();
                 bool overflow = !string.IsNullOrWhiteSpace(options.Overflow) &&
                     string.Equals(sign, options.Overflow.Trim(), StringComparison.OrdinalIgnoreCase);
-                string label = (string.IsNullOrWhiteSpace(sign) ? "Box" : sign) + $" ({p.x}, {p.y}, {p.z})";
+                string label = (string.IsNullOrWhiteSpace(sign) ? "Box" : sign) + $" ({coordinates})";
                 var memory = Memory;
                 Dictionary<string, Home> Observe() => memory.Observe(key,
                     StorageRow.StoredNames(grid),
                     GameUtils.WorldTimeToTotalMinutes(world.GetWorldTime()), (ulong)options.Days * 1440);
                 if (overflow) memory.ForgetLearned(key);
-                Containers.Add(new BoxChoice(Boxes.Count, key, sign, $"{p.x}, {p.y}, {p.z}"));
+                Containers.Add(new BoxChoice(Boxes.Count, key, sign, coordinates));
                 Boxes.Add(new StorageGrid(grid, label, box.SetModified, overflow ? null : Observe(), overflow));
                 memory.Track(box, grid, key, overflow ? null : (Action)(() =>
                 {

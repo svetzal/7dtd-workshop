@@ -1,7 +1,7 @@
 namespace Workshop
 {
     internal enum Section { Home, Crafting, Inventory, Bases, Settings }
-    internal enum InventoryPage { Stash, Restock, Homes, Loadouts }
+    internal enum InventoryPage { Stash, Restock, Homes, Loadouts, Find }
     internal enum SettingsPage { Crafting, Inventory, Shortcuts }
 
     // The loader still needs the exact panel for native submit and forge controls.

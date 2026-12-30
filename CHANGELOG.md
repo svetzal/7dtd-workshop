@@ -7,6 +7,10 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Search accessible storage under Inventory > Find by item, box, base or
+  category. See box coordinates, locked quantities and totals without
+  counting boxes twice where bases overlap.
+
 - Open Home to check the active loadout, stopped orders, pending automatic
   pickups and paused stations. An existing draft still opens Plan.
 - Select Prepare on Home or in backpack transfers to review missing supplies

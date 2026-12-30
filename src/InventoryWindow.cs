@@ -7,7 +7,7 @@ namespace Workshop
 {
     public sealed partial class Diagnostics
     {
-        static readonly string[] inventoryPages = { "Stash", "Restock", "Storage", "Loadouts" };
+        static readonly string[] inventoryPages = { "Stash", "Restock", "Storage", "Loadouts", "Find" };
         static readonly string[] stashModes = { "Top up", "Expand", "Overflow" };
         InventoryOptions inventoryOptions;
         InventorySurvey inventory;
@@ -20,10 +20,12 @@ namespace Workshop
         string BoxPreference => BoxChoice.Preference(loadoutDirectory, inventorySite.Name);
         bool inventoryNeedsScan = true, inventoryWarning, loadingStorage, showingReceipt;
         readonly List<StorageRow> homeItems = new List<StorageRow>();
-        int InventoryCount => navigation.Inventory == InventoryPage.Loadouts ? LoadoutCount :
+        int InventoryCount => navigation.Inventory == InventoryPage.Find ? matches.Count :
+            navigation.Inventory == InventoryPage.Loadouts ? LoadoutCount :
             navigation.Inventory == InventoryPage.Homes ? homeItems.Count : transfer?.Lines.Count ?? 0;
 
-        public bool CanLoadStorage(EntityPlayerLocal player) => InventorySurvey.InReach(player.position, Bases.Selected, inventoryOptions.Remote);
+        public bool CanLoadStorage(EntityPlayerLocal player) =>
+            navigation.Inventory != InventoryPage.Find && InventorySurvey.InReach(player.position, Bases.Selected, inventoryOptions.Remote);
 
         public void PreviewInventory(bool restock)
         {
@@ -94,6 +96,14 @@ namespace Workshop
             var player = world.GetPrimaryPlayer();
             CheckInventoryAccess(player);
             EnsureLoadouts();
+            filters.TryGetValue(navigation.Inventory, out var selected);
+            var selection = selected != null && categories.Names.Contains(selected) ? selected : ItemCategories.All;
+            if (navigation.Inventory == InventoryPage.Find)
+            {
+                filter = new CategoryFilter(categories, selection);
+                ScanStock(world, player);
+                return;
+            }
             if (CanLoadStorage(player) && !inventorySite.Ready(world))
             {
                 inventoryNeedsScan = true;
@@ -101,9 +111,7 @@ namespace Workshop
                 return;
             }
             inventory = new InventorySurvey(world, player, inventorySite, inventoryOptions);
-            filters.TryGetValue(navigation.Inventory, out var selected);
-            filter = new CategoryFilter(categories, selected != null && categories.Names.Contains(selected)
-                ? selected : ItemCategories.All);
+            filter = new CategoryFilter(categories, selection);
             if (navigation.Inventory == InventoryPage.Loadouts)
             {
                 ScanLoadout(player);
@@ -156,11 +164,20 @@ namespace Workshop
         {
             try
             {
+                bool finding = navigation.Inventory == InventoryPage.Find;
+                if (finding && GUI.enabled) stockFrame = Time.frameCount;
                 if (picker != null) { DrawPicker(); return; }
                 if (inventorySite != Bases.Selected && GUI.enabled) ResetInventory();
+                if (finding && GUI.enabled && Time.unscaledTime >= nextStockScan) inventoryNeedsScan = true;
                 if (inventoryNeedsScan && GUI.enabled) ScanInventory(false);
                 if (Button(new Rect(775, 49, 155, 38), "Refresh")) ResetInventory();
                 if (DrawCategoryFilter()) return;
+                if (finding)
+                {
+                    if (inventoryWarning) Text(new Rect(15, 150, 900, 60), inventoryMessage, 16, Warn);
+                    else if (filter != null) DrawStock(offset, rows);
+                    return;
+                }
                 bool noBase = Bases.Locations.Count == 1;
                 if (inventoryOptions.Remote && Bases.Selected == Bases.Nearby)
                     Text(new Rect(568, 49, 203, 38), noBase ? "Remote needs a saved base" : "Nearby is local only", 14, Warn, TextAnchor.MiddleCenter, true, true);
@@ -190,6 +207,12 @@ namespace Workshop
             }
             catch (Exception error)
             {
+                if (navigation.Inventory == InventoryPage.Find)
+                {
+                    stockSites.Clear();
+                    matches.Clear();
+                    nextStockScan = float.PositiveInfinity;
+                }
                 if (!(error is InvalidOperationException)) Debug.LogException(error);
                 transfer = null;
                 inventoryNeedsScan = false;

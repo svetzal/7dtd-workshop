@@ -29,7 +29,7 @@ row selects a panel within the section.
 | --- | --- |
 | Home | Loadout readiness, submitted orders and workstation activity |
 | Crafting | Plan, Progress, Forges |
-| Inventory | Stash, Restock, Storage, Loadouts |
+| Inventory | Stash, Restock, Storage, Loadouts, Find |
 | Bases | Locations, Workstations |
 | Settings | Crafting, Inventory, Shortcuts |
 
@@ -82,6 +82,22 @@ in either direction. Scrolling over the grid changes pages.
   container and vehicle slots alone.
 - Under **Settings > Shortcuts**, click each shortcut to cycle keys or turn it off.
   On macOS, Alt means Option.
+
+### Find stored items
+
+Open **Inventory > Find** and type part of an item, base or box name.
+Combine terms such as `iron mine` to find iron at Mine. Choose a category
+to narrow the results. Each row shows the quantity in one box, the total
+for that item across matching boxes, and the box name and coordinates.
+Locked quantities count toward the total and appear below the quantity.
+Equipment of different qualities counts together by item type.
+
+Find checks Nearby and saved bases within reach. **Remote transfers** lets
+it check distant saved bases too. Check the coverage line for areas still
+loading or out of range. Find skips busy boxes and excludes vehicles,
+backpacks and station trays. Shared boxes count once even where bases
+overlap. The view refreshes every two seconds. Searching leaves the
+selected base, pins and storage memory unchanged.
 
 ### Loadouts
 

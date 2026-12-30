@@ -146,6 +146,7 @@ namespace Workshop
                 int skipped = tab == WorkshopTabs.Forges ? forgeSkipped : tab == WorkshopTabs.Craft ? scanSkipped : 0;
                 bool failed = refreshFailed;
                 string hint = tab == WorkshopTabs.Craft ? sourceChoices[(int)Settings.Sources] + "    /    Locked slots protected" :
+                    tab == WorkshopTabs.Inventory && navigation.Inventory == InventoryPage.Find ? "Read only    /    Refreshes every 2 seconds" :
                     tab == WorkshopTabs.Inventory ? "Stash   " + InventoryKeys.Label(false) + "      Restock   " + InventoryKeys.Label(true) :
                     tab == WorkshopTabs.Bases ? (navigation.Stations ? "Live workstations at the selected base" : "Select a location to manage its forges") :
                     tab == WorkshopTabs.Progress ? "Live station queues    /    " + deliveryChoices[(int)Settings.Pickup] :

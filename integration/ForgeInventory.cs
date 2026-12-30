@@ -116,6 +116,24 @@ class ForgeInventory
             slots.SetSlotLocks(new PackedBoolArray(amounts.Length));
             return slots;
         }
+        var search = new StockSearch();
+        var shared = Slots(10, 15, 0);
+        shared[2] = Stack(2, 50);
+        shared.SetLocked(1, true);
+        string DisplayStock(string name) => name == names[1] ? "Scrap Iron" : "Coal";
+        search.Add("Home", "a", "Metal (1, 2, 3)", shared, DisplayStock);
+        search.Add("Nearby", "a", "Metal (1, 2, 3)", shared, DisplayStock);
+        search.Add("Mine", "b", "Metal (4, 5, 6)", Slots(31), DisplayStock);
+        var ironHits = search.Find("IRON metal", _ => true);
+        Check(search.Boxes == 2 && ironHits.Count == 2 && ironHits.All(r => r.Total == 56) &&
+            ironHits[0].Count == 25 && ironHits[0].Locked == 15 && ironHits[0].Sites.Count == 2,
+            "Search counted an overlapping box twice or hid locked quantities");
+        Check(search.Find("nearby iron", _ => true).Single().Total == 25 &&
+            search.Find("mine", _ => true).Single().Total == 31 &&
+            search.Find("metal", name => name == names[2]).Single().Count == 50 &&
+            !search.Find("mine coal", _ => true).Any() && shared[1].count == 15 && shared.IsSlotLocked(1),
+            "Search ignored location, category or changed stock");
+        Console.WriteLine("Stock search passed overlapping areas, locks, and categories.");
         var pack = Slots(2000, 50);
         pack.SetLocked(1, true);
         var metal = Slots(5800, 0);

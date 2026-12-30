@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using UnityEngine;
 
 namespace Workshop
@@ -18,7 +19,7 @@ namespace Workshop
 
         void Shutdown(ref ModEvents.SWorldShuttingDownData data)
         {
-            WorkshopBase.Release();
+            Bases.Close();
             GameManager.Instance?.GetComponent<Overlay>()?.EndSession();
         }
 
@@ -34,25 +35,21 @@ namespace Workshop
     {
         internal string Payload;
         readonly ReloadableView view = new ReloadableView();
-        readonly ForgeRun run = new ForgeRun();
+        ForgeRun run => Bases.Selected?.Run;
         internal void EndSession()
         {
             open = false;
-            run.Stop();
-            WorkshopBase.Release();
+            Bases.Suspend();
             ReleasePointer();
         }
 
-        float nextBaseCheck;
-        bool open, pinClicked;
+        bool open;
         bool stale, submit;
         int tab, offset;
         const int Rows = 6;
 
         void Update()
         {
-            bool pin = pinClicked;
-            pinClicked = false;
             bool request = submit;
             submit = false;
             bool click = clicked;
@@ -63,18 +60,14 @@ namespace Workshop
             bool toggle = (alt && Input.GetKeyDown(KeyCode.J)) || (open && Input.GetKeyDown(KeyCode.Escape));
             var activity = view.Current as IWorkshopActivity;
             bool background = !stale && activity?.HasWork == true;
-            if (!open && !toggle && !run.Active && !background && !WorkshopBase.Pinned) return;
+            if (!open && !toggle && !background && !Bases.Locations.Any(b => b.Active || b.Automatic)) return;
             var world = GameManager.Instance.World;
             var player = world?.GetPrimaryPlayer();
             bool solo = player != null && ConnectionManager.Instance.IsSinglePlayer;
-            WorkshopBase.CheckSession(world, solo);
-            if (WorkshopBase.Pinned && open && Time.unscaledTime >= nextBaseCheck)
-            {
-                nextBaseCheck = Time.unscaledTime + 1;
-                WorkshopBase.Ready(world);
-            }
+            Bases.Manage(world, solo, open && tab == 0 && XUiC_WorkshopPlan.Jobs.Count > 0,
+                open && tab == 1, site => activity?.NeedsBase(site) == true);
             bool blocked = !solo || LocalPlayerUI.AnyCursorWindowOpen();
-            bool planner = !blocked && open && tab == 1 && !toggle;
+            bool planner = run != null && !blocked && open && tab == 1 && !toggle;
             if (planner && !selection.HasValue && alt && Input.GetKeyDown(KeyCode.UpArrow))
                 selection = (run.ReserveIndex + 1) % ForgeRun.Reserves.Length;
             bool changeReserve = planner && selection.HasValue && selection.Value != run.ReserveIndex;
@@ -82,39 +75,15 @@ namespace Workshop
             bool dispatch = editor?.InvalidQuantity != true && request && open && !toggle && !blocked && !stale && captured != null &&
                 tab == 0 && view.Current is ICraftSubmission && Application.isFocused &&
                 !player.IsDead() && !GameManager.Instance.IsPaused();
-            bool changeBase = pin && open && tab == 0 && !blocked && !toggle && !stale &&
-                captured != null && Application.isFocused && !player.IsDead() && !GameManager.Instance.IsPaused();
-            bool wasPinned = WorkshopBase.Pinned;
-            bool refresh = changeBase || dispatch || toggle || (open && alt && Input.GetKeyDown(KeyCode.DownArrow));
+            bool refresh = dispatch || toggle || (open && alt && Input.GetKeyDown(KeyCode.DownArrow));
             if (planner && !changeReserve && (click || (alt && Input.GetKeyDown(KeyCode.Backslash))))
                 run.Toggle(world, view.Current as IForgeAutomation, stale);
-            if (changeBase)
+            foreach (var site in Bases.Locations)
             {
+                if (!site.Automatic) continue;
                 try
                 {
-                    if (wasPinned)
-                    {
-                        run.Stop();
-                        WorkshopBase.Forget(GameIO.GetSaveGameDir());
-                    }
-                    else if (view.Current is IForgeAutomation automation)
-                    {
-                        WorkshopBase.Remember(GameIO.GetSaveGameDir(), world, player.position, activity?.Radius ?? 15);
-                        if (!run.Active) run.Toggle(world, automation, false);
-                        Debug.Log($"[Workshop] Base pinned at {WorkshopBase.Coordinates}");
-                    }
-                }
-                catch (Exception failure)
-                {
-                    run.Stop("Pin failed - check game log");
-                    Debug.LogException(failure);
-                }
-            }
-            if (run.Active)
-            {
-                try
-                {
-                    run.Tick(world, solo, blocked || refresh || changeReserve || player.IsDead() ||
+                    site.Run.Tick(world, solo, blocked || refresh || changeReserve || player.IsDead() ||
                         GameManager.Instance.IsPaused(), Time.unscaledTime);
                 }
                 catch (Exception failure) { Debug.LogException(failure); }
@@ -127,7 +96,7 @@ namespace Workshop
                 {
                     Debug.LogException(failure);
                     stale = true;
-                    run.Stop();
+                    Bases.StopAll();
                 }
             }
             if (blocked || (toggle && open))
@@ -139,10 +108,11 @@ namespace Workshop
             if (changeReserve || refresh)
             {
                 open = true;
-                int reserve = changeReserve ? ForgeRun.Reserves[selection.Value] : run.Reserve;
+                int reserve = changeReserve ? ForgeRun.Reserves[selection.Value] : (run?.Reserve ?? 25);
                 try
                 {
-                    if (changeReserve) run.Select(selection.Value);
+                    if (changeReserve) Bases.SetReserve(selection.Value);
+                    if (dispatch) view.Current.Scan(reserve);
                     var results = dispatch
                         ? XUiC_WorkshopPlan.SubmitPlan((ICraftSubmission)view.Current)
                         : null;
@@ -150,18 +120,15 @@ namespace Workshop
                     if (results != null && view.Current is ICraftSubmission updated) updated.ShowResults(results);
                     if (changed)
                     {
-                        run.Stop();
+                        Bases.StopAll();
                         Debug.Log($"[Workshop] Loaded diagnostics revision {view.Revision}.");
                     }
-                    if (!WorkshopBase.Pinned && !changeBase && view.Current is IWorkshopActivity current &&
-                        WorkshopBase.Restore(GameIO.GetSaveGameDir(), world, current.Radius))
-                        view.Current.Scan(reserve);
                     stale = false;
                 }
                 catch (Exception failure)
                 {
                     Debug.LogException(failure);
-                    run.Stop();
+                    Bases.StopAll();
                     stale = true;
                 }
                 if (toggle) tab = 0;
@@ -169,13 +136,13 @@ namespace Workshop
                 return;
             }
             if (view.Count == 0) return;
-            if (editor?.Changed == true && !stale)
+            if (editor?.Changed == true && !stale && run != null)
             {
                 try { view.Current.Scan(run.Reserve); }
                 catch (Exception failure)
                 {
                     Debug.LogException(failure);
-                    run.Stop();
+                    Bases.StopAll();
                     stale = true;
                 }
             }
@@ -197,22 +164,6 @@ namespace Workshop
             if (editor != null) editor.PageStep = 0;
             if ((page > 0 || Input.GetKeyDown(KeyCode.DownArrow)) && offset + Rows < view.Current.LineCount(tab)) offset += Rows;
             if (page < 0 || Input.GetKeyDown(KeyCode.UpArrow)) offset = Math.Max(0, offset - Rows);
-        }
-
-        void DrawBase()
-        {
-            if (tab != 0 || !(view.Current is IForgeAutomation)) return;
-            float scale = WorkshopLayout.Scale(Screen.width, Screen.height);
-            bool enabled = GUI.enabled;
-            try
-            {
-                GUI.enabled = enabled && captured != null && !stale;
-                var style = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(18 * scale), fontStyle = FontStyle.Bold };
-                string label = WorkshopBase.Pinned ? $"Stop base   {WorkshopBase.Coordinates}" : "Pin base here + Auto";
-                if (GUI.Button(new Rect(Screen.width / 2f - 78 * scale, Screen.height / 2f - 258 * scale,
-                    320 * scale, 40 * scale), label, style)) pinClicked = true;
-            }
-            finally { GUI.enabled = enabled; }
         }
 
         void DrawSubmit()
@@ -239,8 +190,8 @@ namespace Workshop
                 GUI.Box(new Rect(30, 60, 490, 36), "Workshop failed to load. Check the log and press Alt+Down to retry.");
                 return;
             }
-            string status = stale ? "Update failed - stale data" : WorkshopBase.Pinned ? $"Base {WorkshopBase.ActiveChunks}/{WorkshopBase.RequiredChunks} chunks" : $"Revision {view.Revision}";
-            if (run.Active || tab == 1) status += "     Auto " + run.Status;
+            string status = stale ? "Update failed - stale data" : tab == 1 && Bases.Selected != Bases.Nearby ? $"{Bases.Selected.Name}   {Bases.Selected.ActiveChunks}/{Bases.Selected.RequiredChunks} chunks" : $"Revision {view.Revision}";
+            if (run != null && tab == 1) status += "     Auto " + run.Status;
             bool enabled = GUI.enabled;
             try
             {
@@ -248,9 +199,8 @@ namespace Workshop
                 view.Current.Draw(tab, offset, Rows, status);
             }
             finally { GUI.enabled = enabled; }
-            DrawBase();
             DrawSubmit();
-            if (tab == 1) DrawForgeControls();
+            if (tab == 1 && run != null) DrawForgeControls();
         }
     }
 }

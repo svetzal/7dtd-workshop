@@ -5,6 +5,19 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Save multiple named bases with separate radii and forge reserves. Workshop
+  imports your existing pin as Home Base.
+- Compare availability and estimated times by location in Craft. Assign a
+  different base to each order or let Auto choose a saved base.
+- Follow each order's location in Progress. Workshop keeps its ingredient
+  jobs at the same base and releases idle bases.
+
+### Fixed
+
+- The hosted build explicitly references the game's XML assembly.
+
 ## [0.13.0] - 2026-12-29
 
 First tagged release of Workshop for 7 Days to Die 3.5 (b16). Download

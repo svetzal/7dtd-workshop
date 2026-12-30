@@ -16,7 +16,7 @@ namespace Workshop
     public interface IWorkshopActivity
     {
         bool HasWork { get; }
-        int Radius { get; }
+        bool NeedsBase(WorkshopBase site);
         void Tick(World world, EntityPlayerLocal player, float now);
     }
 

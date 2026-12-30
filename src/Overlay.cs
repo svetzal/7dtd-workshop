@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Workshop
@@ -11,12 +12,14 @@ namespace Workshop
         CraftHistory history;
         int plan;
         readonly LiveRefresh live = new LiveRefresh();
-        int scanSkipped, forgeSkipped, reserve;
+        int scanSkipped, forgeSkipped;
+        float nextPreview;
         bool refreshFailed;
         float nextPickup;
         public int Radius => Settings.Radius;
 
-        public bool HasWork => history.AwaitingPickup && Settings.Pickup != Delivery.Manual;
+        public bool HasWork => history.AwaitingPickup && Bases.Locations.Any(NeedsBase);
+        public bool NeedsBase(WorkshopBase site) => history.NeedsBase(site);
         List<string> results;
         XUi ui;
         public bool Changed { get; private set; }
@@ -31,26 +34,34 @@ namespace Workshop
             var player = world.GetPrimaryPlayer();
             ui = LocalPlayerUI.GetUIForPlayer(player).xui;
             Settings.Load();
-            reserve = reservePercent;
-            (jobs, board, scanSkipped) = Survey.Read(world, player, reserve, true);
+            Bases.Open(GameIO.GetSaveGameDir(), world, Radius);
+            (jobs, board, scanSkipped) = Survey.Read(world, player, true);
             forgeSkipped = scanSkipped;
             refreshFailed = false;
             Changed = false;
             history = CraftHistory.For(world);
             plan = history.NextPlan;
-            return 4;
+            return 5;
         }
 
         public void Tick(World world, EntityPlayerLocal player, float now)
         {
             if (now < nextPickup || history != CraftHistory.For(world)) return;
             nextPickup = now + 1;
-            var origin = WorkshopBase.Origin(world, player.position);
-            if (!Settings.CanDeliver(player.position, origin) || !WorkshopBase.Ready(world) ||
-                player.bag?.ItemGrid == null) return;
-            history.Collect(Survey.AvailableStations(world, origin), player.bag.ItemGrid);
-            history.FinishIngredients((recipe, count, tier, number, continuation) =>
-                Survey.Submit(world, player, recipe, count, tier, number, continuation));
+            foreach (var site in Bases.Locations)
+            {
+                if (!NeedsBase(site) || !site.Ready(world)) continue;
+                var origin = site.Origin(player.position);
+                var stations = Survey.AvailableStations(world, origin, site.Radius);
+                if (!Settings.CanDeliver(player.position, origin, site) || player.bag?.ItemGrid == null)
+                {
+                    history.Update(stations, site);
+                    continue;
+                }
+                history.Collect(stations, player.bag.ItemGrid, site);
+                history.FinishIngredients((recipe, count, tier, number, continuation) =>
+                    Survey.Submit(world, player, recipe, count, tier, number, continuation.Root.Site, continuation), site);
+            }
         }
 
         void RefreshPanel(int tab)
@@ -60,10 +71,14 @@ namespace Workshop
                 var world = GameManager.Instance.World;
                 var player = world?.GetPrimaryPlayer();
                 if (player == null || CraftHistory.For(world) != history) return;
-                if (tab == 1)
-                    (_, board, forgeSkipped) = Survey.Read(world, player, reserve, false);
-                else if (history.Jobs.Count > 0)
-                    history.Update(Survey.AvailableStations(world, WorkshopBase.Origin(world, player.position)));
+                if (tab == 0)
+                    (jobs, board, scanSkipped) = Survey.Read(world, player, true);
+                else if (tab == 1)
+                    (_, board, forgeSkipped) = Survey.Read(world, player, false);
+                else
+                    foreach (var site in history.Jobs.Select(j => j.Site).Distinct())
+                        if (site.Ready(world))
+                            history.Update(Survey.AvailableStations(world, site.Origin(player.position), site.Radius), site);
                 refreshFailed = false;
             }
             catch (Exception error)
@@ -75,19 +90,24 @@ namespace Workshop
 
         public void ShowResults(List<string> results) => this.results = results;
 
-        public string Submit(Recipe recipe, int count, int tier)
+        public string Submit(CraftProposal proposal)
         {
             var world = GameManager.Instance.World;
-            return Survey.Submit(world, world.GetPrimaryPlayer(), recipe, count, tier, plan);
+            var row = jobs.Single(r => r.Proposal == proposal);
+            if (row.Warning != null) return row.Site.Name + "   /   " + row.Warning;
+            var error = Survey.Submit(world, world.GetPrimaryPlayer(), proposal.Recipe, proposal.Count,
+                proposal.Tier, plan, row.Site);
+            return error == null ? null : row.Site.Name + "   /   " + error;
         }
 
         public Func<string> CreatePass(int reservePercent)
         {
             var lit = new HashSet<TileEntityWorkstation>();
             var world = GameManager.Instance.World;
-            return () => Survey.Replenish(world, world.GetPrimaryPlayer(), reservePercent, lit);
+            var site = Bases.Selected;
+            return () => Survey.Replenish(world, world.GetPrimaryPlayer(), reservePercent, lit, site);
         }
 
-        public int LineCount(int tab) => tab == 0 ? jobs.Count : tab == 1 ? board.Rows.Count : tab == 2 ? history.Jobs.Count : 0;
+        public int LineCount(int tab) => tab == 0 ? jobs.Count : tab == 1 ? board.Rows.Count : tab == 2 ? history.Jobs.Count : tab == 4 ? Bases.Locations.Count : 0;
     }
 }

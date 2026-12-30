@@ -14,19 +14,32 @@ namespace Workshop
     public interface ICraftSubmission
     {
         void ShowResults(List<string> results);
-        string Submit(Recipe recipe, int count, int tier);
+        string Submit(CraftProposal proposal);
+    }
+
+    public sealed class CraftProposal
+    {
+        public Recipe Recipe { get; internal set; }
+        public int Count { get; internal set; }
+        public int Tier { get; internal set; }
+        public WorkshopBase Location { get; set; }
     }
 
     public sealed class XUiC_WorkshopPlan : XUiController
     {
-        static readonly List<(Recipe Recipe, int Count, int Tier)> jobs = new List<(Recipe, int, int)>();
-        public static IReadOnlyList<(Recipe Recipe, int Count, int Tier)> Jobs => jobs;
+        static readonly List<CraftProposal> jobs = new List<CraftProposal>();
+        public static IReadOnlyList<CraftProposal> Jobs => jobs;
+        public static bool Remove(int index, int displayedCount)
+        {
+            if (jobs.Count != displayedCount || index < 0 || index >= jobs.Count) return false;
+            jobs.RemoveAt(index);
+            return true;
+        }
         public static bool SetQuantity(int index, string text)
         {
             if (index < 0 || index >= jobs.Count || !int.TryParse(text, out int count) ||
                 count < 1 || count > short.MaxValue) return false;
-            var job = jobs[index];
-            jobs[index] = (job.Recipe, count, job.Tier);
+            jobs[index].Count = count;
             return true;
         }
 
@@ -39,7 +52,7 @@ namespace Workshop
             {
                 var job = jobs[i];
                 var name = job.Recipe.GetOutputItemClass().GetLocalizedItemName();
-                var error = target.Submit(job.Recipe, job.Count, job.Tier);
+                var error = target.Submit(job);
                 if (error == null) jobs.RemoveAt(i);
                 else i++;
                 results.Add($"{name} x{job.Count}    " + (error ?? "Queued"));
@@ -74,7 +87,7 @@ namespace Workshop
                 return $"Removed last job. Workshop has {jobs.Count} left";
             }
             if (recipe == null || count <= 0) return "Choose a recipe and quantity";
-            jobs.Add((recipe, count, tier));
+            jobs.Add(new CraftProposal { Recipe = recipe, Count = count, Tier = tier });
             return $"Workshop plan +{count}   /   {jobs.Count} jobs   /   Option+J to preview";
         }
     }

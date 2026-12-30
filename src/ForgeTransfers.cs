@@ -49,17 +49,17 @@ namespace Workshop
         }
 
         internal static string Replenish(World world, EntityPlayerLocal player, int reservePercent,
-            HashSet<TileEntityWorkstation> lit)
+            HashSet<TileEntityWorkstation> lit, WorkshopBase site)
         {
-            if (!WorkshopBase.Ready(world)) return "Base chunks loading";
+            if (!site.Ready(world)) return "Base chunks loading";
             var stations = new Dictionary<Forge, TileEntityWorkstation>();
             var bins = new Dictionary<string, List<Source>>();
             var stock = SmallBatches.Materials.ToDictionary(m => m, m => 0L);
-            foreach (var tile in InOrder(world, player))
+            foreach (var tile in InOrder(world, player, site))
             {
                 if (tile.IsUserAccessing()) continue;
                 if (tile is TileEntityWorkstation stove && !IsForge(stove) &&
-                    WorkshopBase.FinishedFire(stove, stove.Queue?.Any(j => j?.Recipe != null && j.Multiplier > 0) == true))
+                    site.FinishedFire(stove, stove.Queue?.Any(j => j?.Recipe != null && j.Multiplier > 0) == true))
                 {
                     stove.IsBurning = false;
                     stove.UpdateLightState(world, stove.blockValue);
@@ -96,7 +96,7 @@ namespace Workshop
                 if (station.IsUserAccessing()) continue;
                 if (order.Finish <= 0 && forge.Queue <= 0)
                 {
-                    bool finished = WorkshopBase.FinishedFire(station, false);
+                    bool finished = site.FinishedFire(station, false);
                     if ((lit.Remove(station) || finished) && station.IsBurning)
                     {
                         station.IsBurning = false;
@@ -144,8 +144,13 @@ namespace Workshop
             return $"{running}/{stations.Count} working" + (waiting > 0 ? $"   {waiting} short fuel" : "");
         }
 
-        internal sealed class Source
+        internal sealed class Source : IEquatable<Source>
         {
+            // Overlapping scans and backpack views can describe the same physical slot.
+            public bool Equals(Source other) => other != null && ReferenceEquals(Grid, other.Grid) && Index == other.Index;
+            public override bool Equals(object other) => Equals(other as Source);
+            public override int GetHashCode() => Grid.GetHashCode() ^ Index;
+
             public readonly TileEntityComposite Box;
             public readonly ItemStackGrid Grid;
             public readonly int Index, Keep;
@@ -175,9 +180,9 @@ namespace Workshop
 
             public ForgeTransfer(Dictionary<string, List<Source>> bins) => this.bins = bins;
 
-            public ForgeTransfer Copy()
+            public ForgeTransfer Copy(Dictionary<string, List<Source>> scope = null)
             {
-                var trial = new ForgeTransfer(bins);
+                var trial = new ForgeTransfer(scope ?? bins);
                 foreach (var entry in taken) trial.taken.Add(entry.Key, entry.Value);
                 foreach (var entry in deposits) trial.deposits.Add(entry.Key, entry.Value);
                 return trial;

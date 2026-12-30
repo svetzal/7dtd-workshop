@@ -109,6 +109,23 @@ namespace Workshop
             reserved = new Survey.ForgeTransfer(bins);
         }
 
+        // Carry forward only reservations. Each candidate sees its own stock and stations.
+        public CraftPlanner At(BaseStock location)
+        {
+            var trial = (CraftPlanner)MemberwiseClone();
+            trial.stations = location.Stations.Select(s => s.Copy()).ToList();
+            trial.reserved = reserved.Copy(location.Bins);
+            trial.queued = queued.ToDictionary(k => k.Key, k => k.Value.ToList());
+            trial.spent = new Dictionary<(TileEntityWorkstation, int), int>(spent);
+            foreach (var station in trial.stations)
+            {
+                if (!queued.TryGetValue(station.Tile, out var entries)) continue;
+                station.FreeSlots -= entries.Count;
+                station.Seconds += entries.Sum(q => q.Multiplier * (double)q.Recipe.craftingTime);
+            }
+            return trial;
+        }
+
         public long Available(Recipe recipe, ItemStack ingredient)
         {
             if (!recipe.materialBasedRecipe) return reserved.Available(ingredient);

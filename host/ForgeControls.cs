@@ -42,7 +42,6 @@ namespace Workshop
         void ReleasePointer()
         {
             submit = false;
-            pinClicked = false;
             clicked = false;
             selectedButton = null;
             if (ReferenceEquals(captured, null)) return;

@@ -14,8 +14,22 @@ namespace Workshop
         public CraftStation Copy() => (CraftStation)MemberwiseClone();
     }
 
+    internal sealed class BaseStock
+    {
+        public readonly WorkshopBase Site;
+        public bool Loading;
+        public readonly List<CraftStation> Stations = new List<CraftStation>();
+        public readonly Dictionary<string, List<Survey.Source>> Bins = new Dictionary<string, List<Survey.Source>>();
+        public BaseStock(WorkshopBase site) => Site = site;
+    }
+
     internal sealed class CraftRow
     {
+        public CraftProposal Proposal;
+        public WorkshopBase Site;
+        public double Seconds;
+        public long Inputs;
+        public List<CraftRow> Choices;
         public string Name, Icon, Warning, Summary, Comparison;
         public int Count, ActualCrafts;
         public List<IngredientRow> Tree;
@@ -26,17 +40,6 @@ namespace Workshop
 
     internal static class CraftPlan
     {
-        public static bool RemoveProposal(int index, int displayedCount)
-        {
-            // The installed loader exposes the pending list as IReadOnlyList. Keep the
-            // edit in the reloadable view and refuse stale or immutable snapshots.
-            if (!(XUiC_WorkshopPlan.Jobs is IList<(Recipe Recipe, int Count, int Tier)> pending) ||
-                pending.IsReadOnly || pending.Count != displayedCount || index < 0 || index >= pending.Count)
-                return false;
-            pending.RemoveAt(index);
-            return true;
-        }
-
         // One proposed entry costs one queue slot, regardless of its multiplier.
         public static Dictionary<CraftStation, int> Split(List<CraftStation> stations, Recipe recipe,
             int count, double seconds, Func<CraftStation, int> capacity)
@@ -66,53 +69,82 @@ namespace Workshop
             return result;
         }
 
-        public static List<CraftRow> Preview(CraftPlanner planner, List<CraftRequest> requests, IngredientTree tree)
+        public static List<CraftRow> Preview(List<BaseStock> locations, List<CraftRequest> requests, IngredientTree tree)
         {
             var rows = new List<CraftRow>();
+            CraftPlanner previous = null;
             for (int i = 0; i < requests.Count; i++)
             {
                 var job = XUiC_WorkshopPlan.Jobs[i];
-                var product = job.Recipe.GetOutputItemClass();
-                var row = new CraftRow {
-                    Name = product.GetLocalizedItemName() + (product.HasQuality ? $"  T{job.Tier}" : ""),
-                    Icon = product.GetIconName(), Count = job.Count
-                };
-                rows.Add(row);
-                var quote = planner.Choose(requests[i], out row.Warning);
-                var option = quote?.Option ?? requests[i].Options.FirstOrDefault();
-                if (option == null) continue;
-                if (quote == null)
+                var trials = locations.Select(stock =>
                 {
-                    row.Tree = tree.Describe(option, planner);
-                    var steps = planner.Components(option, row.Tree, ref row.Warning, null, out var remaining);
-                    if (steps != null)
-                    {
-                        foreach (var part in row.Tree.Where(r => r.Step != null))
-                        {
-                            string when = remaining.ContainsKey(part.Step.Original.itemValueType) ? "Later" : "First";
-                            part.Action = $"{when}   /   Make {part.Need - part.Have:N0}";
-                        }
-                        row.ActualCrafts = job.Count;
-                        row.Summary = remaining.Count > 0
-                            ? $"Submit starts {steps.Count} ingredient jobs. Later steps queue after pickup."
-                            : $"Submit queues {steps.Count} ingredient jobs first, then {row.Name} after pickup.";
-                    }
-                    continue;
-                }
-                foreach (var ingredient in option.Prepared.ingredients)
-                {
-                    var item = ingredient.itemValue.ItemClass;
-                    row.Ingredients.Add((item.GetIconName(), item.GetLocalizedItemName(), (long)ingredient.count * option.Crafts));
-                }
-                row.ActualCrafts = option.Crafts;
-                row.Summary = option.Crafts != job.Count
-                    ? $"{job.Count:N0} requested  /  {option.Crafts:N0} crafts for {(long)option.Crafts * option.Prepared.count:N0} items"
-                    : $"{(long)option.Crafts * option.Prepared.count:N0} items  /  {quote.Summary}";
-                row.Comparison = quote.Comparison;
-                foreach (var part in quote.Parts)
-                    row.Assignments.Add((part.Key.Name, part.Value));
+                    var planner = previous?.At(stock) ??
+                        new CraftPlanner(stock.Stations.Select(s => s.Copy()).ToList(), stock.Bins);
+                    return (Row: Evaluate(job, stock, planner, requests[i], tree), Planner: planner);
+                }).ToList();
+                var candidates = trials.Where(t => job.Location != null ? t.Row.Site == job.Location :
+                    locations.Count == 1 || t.Row.Site != Bases.Nearby);
+                var ranked = candidates.OrderBy(t => t.Row.Warning != null);
+                var chosen = Settings.Preference == RecipePreference.Fastest
+                    ? ranked.ThenBy(t => t.Row.Seconds).ThenBy(t => t.Row.Inputs).First()
+                    : ranked.ThenBy(t => t.Row.Inputs).ThenBy(t => t.Row.Seconds).First();
+                if (chosen.Row.Warning == null) previous = chosen.Planner;
+                chosen.Row.Choices = trials.Select(t => t.Row).ToList();
+                rows.Add(chosen.Row);
             }
             return rows;
+        }
+
+        static CraftRow Evaluate(CraftProposal job, BaseStock stock, CraftPlanner planner, CraftRequest request, IngredientTree tree)
+        {
+            var product = job.Recipe.GetOutputItemClass();
+            var row = new CraftRow {
+                Name = product.GetLocalizedItemName() + (product.HasQuality ? $"  T{job.Tier}" : ""),
+                Icon = product.GetIconName(), Count = job.Count
+            };
+            row.Proposal = job;
+            row.Site = stock.Site;
+            if (stock.Loading) { row.Warning = "Base chunks loading"; return row; }
+            var quote = planner.Choose(request, out row.Warning);
+            var option = quote?.Option ?? request.Options.FirstOrDefault();
+            if (option == null) return row;
+            if (quote == null)
+            {
+                row.Tree = tree?.Describe(option, planner) ?? new List<IngredientRow>();
+                var steps = planner.Components(option, row.Tree, ref row.Warning, null, out var remaining);
+                if (steps != null)
+                {
+                    foreach (var part in row.Tree.Where(r => r.Step != null))
+                    {
+                        string when = remaining.ContainsKey(part.Step.Original.itemValueType) ? "Later" : "First";
+                        part.Action = $"{when}   /   Make {part.Need - part.Have:N0}";
+                    }
+                    row.Inputs = row.Tree.Sum(part => Math.Min(part.Have, part.Need));
+                    row.Seconds = steps.Max(q => q.Finish) + option.Prepared.craftingTime * option.Crafts +
+                        row.Tree.Where(r => r.Step != null && remaining.ContainsKey(r.Step.Original.itemValueType))
+                            .Sum(r => r.Step.Prepared.craftingTime * (double)r.Step.Crafts);
+                    row.ActualCrafts = job.Count;
+                    row.Summary = remaining.Count > 0
+                        ? $"Submit starts {steps.Count} ingredient jobs. Later steps queue after pickup."
+                        : $"Submit queues {steps.Count} ingredient jobs first, then {row.Name} after pickup.";
+                }
+                return row;
+            }
+            foreach (var ingredient in option.Prepared.ingredients)
+            {
+                var item = ingredient.itemValue.ItemClass;
+                row.Ingredients.Add((item.GetIconName(), item.GetLocalizedItemName(), (long)ingredient.count * option.Crafts));
+            }
+            row.Seconds = quote.Finish;
+            row.Inputs = option.Units;
+            row.ActualCrafts = option.Crafts;
+            row.Summary = option.Crafts != job.Count
+                ? $"{job.Count:N0} requested  /  {option.Crafts:N0} crafts for {(long)option.Crafts * option.Prepared.count:N0} items"
+                : $"{(long)option.Crafts * option.Prepared.count:N0} items  /  {quote.Summary}";
+            row.Comparison = quote.Comparison;
+            foreach (var part in quote.Parts)
+                row.Assignments.Add((part.Key.Name, part.Value));
+            return row;
         }
     }
 }

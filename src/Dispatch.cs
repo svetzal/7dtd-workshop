@@ -98,11 +98,11 @@ namespace Workshop
             return capacity;
         }
 
-        internal static string Submit(World world, EntityPlayerLocal player, Recipe original, int count, int tier, int plan, CraftContinuation continuation = null)
+        internal static string Submit(World world, EntityPlayerLocal player, Recipe original, int count, int tier, int plan, WorkshopBase site, CraftContinuation continuation = null)
         {
             if (!ConnectionManager.Instance.IsSinglePlayer || player == null || player.IsDead() ||
                 GameManager.Instance.IsPaused() || LocalPlayerUI.AnyCursorWindowOpen()) return "Unavailable";
-            if (!WorkshopBase.Ready(world)) return "Base chunks loading";
+            if (!site.Ready(world)) return "Base chunks loading";
             var request = CraftRequest.Read(original, player, count, tier);
             if (request.Error != null) return request.Error;
             var candidates = request.Options.Select(o => o.Original).ToList();
@@ -116,7 +116,7 @@ namespace Workshop
                     r => Prepare(r, player, 1), r => CraftRequest.Restriction(r, player, 1));
                 names.UnionWith(candidates.SelectMany(r => r.ingredients).Select(i => i.itemValue.ItemClass.GetItemName()));
             }
-            foreach (var tile in InOrder(world, player))
+            foreach (var tile in InOrder(world, player, site))
             {
                 if (tile.IsUserAccessing()) continue;
                 if (tile is TileEntityWorkstation station && station.IsPlayerPlaced)
@@ -136,7 +136,7 @@ namespace Workshop
             }
             if (names.Count > 0 && player.bag?.ItemGrid is ItemStackGrid backpack)
                 IncludeBackpack(bins, backpack, names);
-            return Dispatch(world, player.entityId, request, stations, bins, plan, tree, tier, continuation);
+            return Dispatch(world, player.entityId, request, stations, bins, plan, tree, tier, continuation, site);
         }
 
         internal static void IncludeBackpack(Dictionary<string, List<Source>> bins, ItemStackGrid backpack,
@@ -178,7 +178,7 @@ namespace Workshop
 
         internal static string Dispatch(World world, int owner, CraftRequest request,
             List<CraftStation> stations, Dictionary<string, List<Source>> bins, int plan, IngredientTree tree = null, int tier = 1,
-            CraftContinuation continuation = null)
+            CraftContinuation continuation = null, WorkshopBase site = null)
         {
             var planner = new CraftPlanner(stations, bins);
             var quote = planner.Choose(request, out string reason);
@@ -187,14 +187,14 @@ namespace Workshop
                 var root = request.Options[0];
                 var rows = tree.Describe(root, planner);
                 var steps = planner.Components(root, rows, ref reason, continuation?.Remaining, out var remaining);
-                if (steps != null) return Enqueue(world, owner, steps, plan, continuation, root, tier, remaining, rows);
+                if (steps != null) return Enqueue(world, owner, steps, plan, continuation, site, root, tier, remaining, rows);
             }
-            if (quote != null) return Enqueue(world, owner, new List<CraftQuote> { quote }, plan, continuation);
+            if (quote != null) return Enqueue(world, owner, new List<CraftQuote> { quote }, plan, continuation, site);
             if (continuation != null) continuation.WaitForStation = planner.WaitForStation;
             return reason;
         }
 
-        static string Enqueue(World world, int owner, List<CraftQuote> steps, int plan, CraftContinuation continuation,
+        static string Enqueue(World world, int owner, List<CraftQuote> steps, int plan, CraftContinuation continuation, WorkshopBase site,
             RecipeOption root = null, int tier = 1, Dictionary<int, long> remaining = null, List<IngredientRow> rows = null)
         {
             // Each quote includes all earlier withdrawals in this stage. Apply each queue,
@@ -255,14 +255,18 @@ namespace Workshop
             var history = CraftHistory.For(world);
             var final = continuation?.Root ?? (root == null ? jobs.Single() :
                 new SubmittedJob(plan, root.Prepared, new Dictionary<CraftStation, int>(), root.Crafts));
-            if (continuation == null) final.CaptureTree(rows, root?.Prepared ?? steps[0].Option.Prepared);
+            if (continuation == null)
+            {
+                final.Site = site;
+                final.CaptureTree(rows, root?.Prepared ?? steps[0].Option.Prepared);
+            }
             Transfers.Commit(writes);
             if (continuation == null) history.Record(final);
             if (root != null) history.WaitFor(final, root.Original, tier, jobs, remaining);
             else if (continuation != null) history.Assemble(final, jobs.Single());
             foreach (var station in lit)
             {
-                WorkshopBase.TrackFire(station);
+                final.Site?.TrackFire(station);
                 try { station.UpdateLightState(world, station.blockValue); station.UpdateVisible(); }
                 catch (Exception error) { UnityEngine.Debug.LogException(error); }
             }

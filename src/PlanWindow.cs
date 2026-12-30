@@ -96,6 +96,11 @@ namespace Workshop
 
         public void Draw(int tab, int offset, int rows, string status)
         {
+            if (tab == 0 && jobs.Count > 0 && GUI.enabled && !Changed && Time.unscaledTime >= nextPreview)
+            {
+                nextPreview = Time.unscaledTime + 1;
+                RefreshPanel(0);
+            }
             if (live.Due(tab, GUI.enabled, Time.unscaledTime)) RefreshPanel(tab);
             float scale = WorkshopLayout.Scale(Screen.width, Screen.height);
             var matrix = GUI.matrix;
@@ -106,11 +111,12 @@ namespace Workshop
             {
                 GUI.color = Color.white;
                 Fill(new Rect(0, 0, 940, 614), Ink);
-                Text(new Rect(16, 1, 153, 40), "WORKSHOP", 21, Color.white, TextAnchor.MiddleLeft, true);
-                if (Button(new Rect(175, 4, 110, 34), "CRAFT", tab == 0)) RequestedTab = 0;
-                if (Button(new Rect(288, 4, 110, 34), "FORGES", tab == 1)) RequestedTab = 1;
-                if (Button(new Rect(401, 4, 128, 34), "PROGRESS", tab == 2)) RequestedTab = 2;
-                if (Button(new Rect(532, 4, 120, 34), "SETTINGS", tab == 3)) RequestedTab = 3;
+                Text(new Rect(12, 1, 135, 40), "WORKSHOP", 18, Color.white, TextAnchor.MiddleLeft, true);
+                if (Button(new Rect(148, 4, 88, 34), "CRAFT", tab == 0)) RequestedTab = 0;
+                if (Button(new Rect(239, 4, 94, 34), "FORGES", tab == 1)) RequestedTab = 1;
+                if (Button(new Rect(336, 4, 112, 34), "PROGRESS", tab == 2)) RequestedTab = 2;
+                if (Button(new Rect(451, 4, 89, 34), "BASES", tab == 4)) RequestedTab = 4;
+                if (Button(new Rect(543, 4, 109, 34), "SETTINGS", tab == 3)) RequestedTab = 3;
                 var header = Header(status);
                 bool stacked = header.Context.Length > 0;
                 if (stacked)
@@ -127,20 +133,22 @@ namespace Workshop
                     Text(new Rect(800, 574, 124, 32), "Esc close", 16, Gold, TextAnchor.MiddleRight);
                     return;
                 }
-                Text(new Rect(17, 44, 350, 48), tab == 0 ? $"Craft plan   /   {jobs.Count}" : tab == 1 ? "Forge plan" : "Craft progress",
+                Text(new Rect(17, 44, 350, 48), tab == 0 ? $"Craft plan   /   {jobs.Count}" : tab == 1 ? "Forge plan" : tab == 4 ? "Bases" : "Craft progress",
                     23, Color.white, TextAnchor.MiddleLeft, true);
                 if (tab != 0) Typing = false;
                 if (tab == 0) DrawJobs(offset, rows);
                 else if (tab == 1) DrawForges(offset, rows);
+                else if (tab == 4) DrawBases(offset, rows);
                 else DrawProgress(offset, rows);
                 int count = LineCount(tab);
                 int last = Math.Max(1, (count + rows - 1) / rows);
                 if (offset > 0 && Button(new Rect(10, 575, 40, 31), "<")) PageStep = -1;
                 Text(new Rect(52, 575, 74, 31), $"{offset / rows + 1} / {last}", 16, Gold, TextAnchor.MiddleCenter);
                 if (offset + rows < count && Button(new Rect(128, 575, 40, 31), ">")) PageStep = 1;
-                int skipped = tab == 1 ? forgeSkipped : scanSkipped;
-                bool failed = tab != 0 && refreshFailed;
+                int skipped = tab == 1 ? forgeSkipped : tab == 0 ? scanSkipped : 0;
+                bool failed = refreshFailed;
                 string hint = tab == 0 ? sourceChoices[(int)Settings.Sources] + "    /    Locked slots protected" :
+                    tab == 4 ? "Select a location to manage its forges" :
                     tab == 2 ? "Live station queues    /    " + deliveryChoices[(int)Settings.Pickup] :
                     "Alt+Up reserve     Alt+\\ Auto";
                 if (skipped > 0) hint = $"Skipped {skipped} unreadable stations or boxes";
@@ -153,6 +161,7 @@ namespace Workshop
 
         void SelectJob(int index)
         {
+            comparing = false;
             selected = index;
             quantity = jobs[index].Count.ToString();
             InvalidQuantity = false;
@@ -172,7 +181,7 @@ namespace Workshop
 
         void RemoveProposal(int index)
         {
-            if (!CraftPlan.RemoveProposal(index, jobs.Count)) return;
+            if (!XUiC_WorkshopPlan.Remove(index, jobs.Count)) return;
             jobs.RemoveAt(index);
             results = null;
             resultIndex = 0;
@@ -194,6 +203,7 @@ namespace Workshop
             Text(new Rect(16, 98, 292, 36), "PLANNED JOBS", 16, Gold, TextAnchor.MiddleLeft, true);
             if (jobs.Count == 0)
             {
+                if (Button(new Rect(393, 49, 320, 38), "Manage bases")) RequestedTab = 4;
                 Text(new Rect(16, 146, 300, 42), "No pending jobs", 21);
                 Text(new Rect(362, 227, 547, 50), "Choose a recipe in Crafting", 24, Gold, TextAnchor.MiddleCenter, true);
                 Text(new Rect(349, 278, 577, 38), "Click the hammer at the right of the recipe title.", 18, Color.white, TextAnchor.MiddleCenter);
@@ -215,7 +225,7 @@ namespace Workshop
                     Icon(new Rect(11, y + 5, 50, 50), job.Icon);
                     Text(new Rect(68, y + 2, 216, 29), job.Name, 17, Color.white, TextAnchor.MiddleLeft, true);
                     Text(new Rect(68, y + 29, 216, 25), $"{(job.ActualCrafts > 0 ? job.ActualCrafts : job.Count):N0} crafts    /    " +
-                        (job.Warning != null ? "Blocked" : job.Tree != null ? "Ingredients first" : $"{job.Assignments.Count} stations"), 14, job.Warning == null ? Gold : Color.white);
+                        job.Site.Name, 14, job.Warning == null ? Gold : Color.white);
                     var remove = new Rect(289, y + 11, 37, 38);
                     bool hover = remove.Contains(Event.current.mousePosition);
                     Fill(remove, hover ? Blocked : Ink);
@@ -227,7 +237,16 @@ namespace Workshop
                     }
                     if (GUI.Button(new Rect(3, y, 282, 60), GUIContent.none, GUIStyle.none)) SelectJob(i);
                 }
-                DrawJob(jobs[selected]);
+                var row = jobs[selected];
+                if (Button(new Rect(393, 49, 320, 38), (row.Proposal.Location == null ? "Auto   /   " : "Base   /   ") + row.Site.Name + "   >"))
+                {
+                    comparing = !comparing;
+                    choicePage = 0;
+                    Typing = false;
+                    GUI.FocusControl(null);
+                }
+                if (comparing) DrawLocations(row);
+                else DrawJob(row);
             }
             Fill(new Rect(2, 518, 936, 48), Cell);
             if (jobs.Count > 0 && jobs[selected].Tree != null && (results == null || results.Count == 0))

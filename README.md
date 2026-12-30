@@ -10,7 +10,7 @@ Close other windows and press **Option+J** (Alt+J). The game keeps running.
 
 | Keys | Action |
 | --- | --- |
-| Left / Right | Cycle through Craft, Forges, Progress and Settings, or click a tab |
+| Left / Right | Cycle through Craft, Forges, Progress, Bases and Settings, or click a tab |
 | Up / Down | Move one page within the current view |
 | Option+Up | On the forge plan, rescan and cycle through reserve percentages |
 | Option+Backslash | On the forge plan, start or stop automatic loading, fuelling and ignition |
@@ -26,7 +26,7 @@ vehicle cargo and drones. Opening Workshop always starts on Craft plan.
 Workshop saves these choices on this computer across worlds and restarts.
 
 - **Workshop radius** includes workstations and storage within 5 to 30 m in 5 m steps.
-  The default is 15 m. Stop a pinned base before changing its radius.
+  The default is 15 m. This setting applies to Nearby and new bases.
 - **Job ingredients** defaults to Storage first. Workshop uses unlocked backpack
   slots for any shortfall. Backpack first reverses that order. Storage only protects
   the whole backpack. The toolbelt is always excluded. Fuel and forge Auto use boxes.
@@ -35,8 +35,7 @@ Workshop saves these choices on this computer across worlds and restarts.
   equally. Fastest minimizes the estimated finish time across the assigned stations,
   including work already queued. Ties use the other measure, then the selected recipe.
 - **Finished items** defaults to At base. Each station delivers its finished batch
-  to unlocked backpack slots when you are within the scan radius. With a pin, you
-  must be inside the base radius. Remote also delivers while you are away from a
+  to unlocked backpack slots when you are within the scan radius. For a named base, enter that base's radius to collect each stage. Remote also delivers while you are away from a
   pinned base. Leave in tray keeps the outputs at their stations for manual pickup.
 
 Delivery runs while Workshop is closed. It pauses during other game windows, while
@@ -55,7 +54,8 @@ reloading new code ends tracking. Collect any remaining outputs manually.
    crafts or use the step buttons. Workshop recalculates the ingredient totals and
    station split. The [Forged Iron example](docs/ui/crafting-forged-iron.png) shows
    the game counter stuck at one. Workshop can use smelted units in nearby forges.
-   Press **Option+Down** to recalculate as station queues change.
+   Click the location above the job details to compare bases or assign this job.
+   Craft refreshes once a second while a plan is open.
    Click **×** on any planned job to remove it. Workshop recalculates the
    remaining jobs. Orders already in Progress keep running.
 4. Click **Submit plan**. Check the result for each job. Queued jobs leave the plan.
@@ -73,7 +73,7 @@ two feasible choices when available. Each job reserves its inputs and station
 capacity for the preview. Submission checks live conditions again, so the winner
 can change.
 
-When Craft shows **Ingredients first**, Submit starts each ready branch of the
+When a job needs ingredients, Submit starts each ready branch of the
 recipe tree. Workshop checks stock again after each stage reaches the backpack.
 For example, it can make Glue at a chemistry station while a workbench makes
 Cloth Fragments. After pickup it makes Duct Tape, then Repair Kits. Each stage
@@ -175,36 +175,41 @@ Click **Auto ON** to stop transfers. Existing loads and fires stay in place.
 During a run, Workshop extinguishes fires it started when it finds the forge idle and
 in range. A fire outside the radius can continue burning.
 
-### Pin a base for remote operation
+## Named bases
 
-Stand at the centre of the base. Choose the forge reserve first, then go to
-Craft plan and click **Pin base here + Auto**. This starts forge loading and
-saves one location in the current world's `WorkshopBase.txt`. Scans, craft submissions
-and automatic replenishment use the selected radius around that point, even
-when you travel. The header shows how many required chunks are loaded and active.
-Transfers wait for all 9 chunks up to 15 m, or all 25 for larger radii.
+1. Stand at the centre of a base. Open **Bases**, click **Pin new base here**,
+   enter a unique name and choose a radius. Click **Pin base**.
+2. Select a location on the left to rename it, change its radius or manage
+   its forges. Each saved base keeps its own reserve. Auto starts off each
+   session. You can run it at several bases at once.
+3. In **Craft**, select an order and click its location above the details.
+   Each row shows the estimated time and inputs, or a reason the job cannot
+   start. Select a location to assign it, even if you need to fix a shortage.
+   **Nearby** uses the area around your player.
+4. Choose **Auto** to compare saved bases. With no saved bases it uses Nearby.
+   **Fastest** prefers the shortest estimate. Otherwise Workshop prefers fewer
+   input units, then the shorter estimate. **As selected** keeps your recipe.
+   Times for multistage jobs are estimates and exclude travel and pickup delays.
+5. Submit the plan. Each order in **Progress** shows its location. Its ingredient
+   jobs and assembly stay there even when you select another base in Forges.
 
-Workshop asks the game to keep the area active without building visual meshes.
-The game advances station queues. Workshop checks for idle fires it lit while
-pinned, including cooking fires. The observer can also affect performance and
-other world simulation. Test in a creative world first.
+Each location uses the stations and boxes inside its own radius. The backpack
+remains available according to **Job ingredients**. The preview counts a shared
+slot only once, even when two radii overlap. Automatic location selection runs
+in plan order and checks again at submission. A manual assignment never switches
+to another location to fill a shortage.
 
-Turn Auto off to stop forge transfers and keep the base active. Changing the
-reserve or reloading code also stops Auto and keeps the pin. Leaving the world
-or losing solo mode releases the observer. Open Workshop again in that solo
-save to restore the base. Turn Auto on when you want transfers to resume.
+Workshop keeps the relevant chunks active while comparing a plan, viewing
+forges, running Auto or tracking work and pickup. It releases idle locations.
+A radius up to 15 m requires 9 active chunks. Larger radii require 25. Loading
+several bases at once can affect game performance.
 
-Click **Stop base** on Craft to forget the location and return to local scans.
-Existing queues and fires remain. To move the base, stop it and pin a new location.
+Workshop stores names, positions, radii and reserves in the world's
+`WorkshopBases.txt`. It imports the previous single pin as **Home Base**.
+To move a base, remove it and pin the new location. Finish orders and turn off
+Auto before resizing or removing a base. Reassign any proposals before removal.
 
-To test, stock enough iron and fuel for several batches above the reserve.
-Pin the base and submit a cooking job. Travel beyond render distance. Open
-Workshop, check for **Base 9/9 chunks** or **Base 25/25 chunks** and watch Forges for a new batch
-when the first batch finishes. Return to the base
-and check the cooking output and fire. Stop the base and check that the scan
-returns to your location.
-
-### Reserve per box
+## Reserve per box
 
 Workshop keeps the selected fraction of one full stack of each material in each box.
 The same rule applies separately to coal and wood. At 25%, a box with 1,580 iron
@@ -275,9 +280,9 @@ build and install. For another installation, set `GameDir` to the directory cont
 
 1. Edit the planner, survey or window in `src/`. Run `./install.sh` while playing.
 2. In the open overlay, press **Option+Down**. If closed, press **Option+J**.
-3. Check the loaded version at the right of the header, after Auto. When the base
-   is unpinned, the suffix `+r1` counts successful code loads in this session.
-   A pinned base shows chunk coverage instead of the counter. A refresh keeps the selected reserve and tab index, and
+3. Check the loaded version at the right of the header, after Auto. The suffix
+   `+r1` counts successful code loads in this session. Forges shows chunk
+   coverage for a saved base instead of the counter. A refresh keeps the selected reserve and tab index, and
    returns to the first row. An identical build only refreshes the snapshot.
 
 The loader in `host/` owns the game callbacks, keyboard controls and view contract.

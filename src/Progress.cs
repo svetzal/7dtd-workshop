@@ -25,10 +25,17 @@ namespace Workshop
 
         public readonly List<SubmittedJob> Jobs = new List<SubmittedJob>();
         // Keep dispatch order even though the UI groups the newest plan first.
-        readonly List<StationProgress> deliveries = new List<StationProgress>();
+        readonly List<(WorkshopBase Site, StationProgress Part)> deliveries = new List<(WorkshopBase, StationProgress)>();
         readonly List<(SubmittedJob Final, Recipe Recipe, int Tier, List<StationProgress> Parts, Dictionary<int, long> Remaining)> waiting =
             new List<(SubmittedJob, Recipe, int, List<StationProgress>, Dictionary<int, long>)>();
         public bool AwaitingPickup => deliveries.Count > 0 || waiting.Any(w => !w.Final.Stopped);
+
+        public bool NeedsBase(WorkshopBase site) =>
+            waiting.Any(w => w.Final.Site == site && !w.Final.Stopped) ||
+            deliveries.Any(d => d.Site == site && !d.Part.PickupFinished &&
+                (Settings.Pickup != Delivery.Manual || d.Part.Done < d.Part.Total));
+
+        public bool Uses(WorkshopBase site) => NeedsBase(site) || waiting.Any(w => w.Final.Site == site);
 
         public bool CanResume(SubmittedJob job) => job.Stopped && waiting.Any(w => w.Final == job);
 
@@ -48,22 +55,22 @@ namespace Workshop
             final.Status = remaining.Count == 0 ? "Waiting for ingredient pickup" :
                 $"Waiting for pickup. {remaining.Count} more ingredient types to craft before assembly.";
             final.Attach(jobs, remaining);
-            foreach (var job in jobs) deliveries.AddRange(job.Stations);
+            foreach (var job in jobs) deliveries.AddRange(job.Stations.Select(s => (final.Site, s)));
             waiting.Add((final, recipe, tier, jobs.SelectMany(j => j.Stations).ToList(), remaining));
         }
 
         public void Assemble(SubmittedJob final, SubmittedJob assembly)
         {
             final.StartAssembly(assembly);
-            deliveries.AddRange(assembly.Stations);
+            deliveries.AddRange(assembly.Stations.Select(s => (final.Site, s)));
         }
 
-        public void FinishIngredients(Func<Recipe, int, int, int, CraftContinuation, string> submit)
+        public void FinishIngredients(Func<Recipe, int, int, int, CraftContinuation, string> submit, WorkshopBase site = null)
         {
             foreach (var pending in waiting.ToArray())
             {
                 var final = pending.Final;
-                if (final.Stopped) continue;
+                if (final.Site != site || final.Stopped) continue;
                 bool lost = pending.Parts.Any(p => p.PickupFinished && !p.Delivered);
                 if (!lost && pending.Parts.Any(p => !p.Delivered)) continue;
                 final.Stopped = true;
@@ -89,26 +96,27 @@ namespace Workshop
         {
             int index = Jobs.FindIndex(j => j.Plan < job.Plan);
             Jobs.Insert(index < 0 ? Jobs.Count : index, job);
-            deliveries.AddRange(job.Stations);
+            deliveries.AddRange(job.Stations.Select(s => (job.Site, s)));
         }
 
-        public void Collect(HashSet<TileEntityWorkstation> nearby, ItemStackGrid bag)
+        public void Collect(HashSet<TileEntityWorkstation> nearby, ItemStackGrid bag, WorkshopBase site = null)
         {
-            Update(nearby);
+            Update(nearby, site);
             for (int i = 0; i < deliveries.Count; i++)
             {
-                var part = deliveries[i];
+                if (deliveries[i].Site != site) continue;
+                var part = deliveries[i].Part;
                 if (!part.TryCollect(nearby, bag, out var tile, out var before, out int moved)) continue;
                 // Later jobs counted this yield in their original tray or work ahead.
                 for (int j = i + 1; j < deliveries.Count; j++)
-                    deliveries[j].EarlierPickup(tile, part.Product, before, moved);
+                    deliveries[j].Part.EarlierPickup(tile, part.Product, before, moved);
             }
-            deliveries.RemoveAll(p => p.PickupFinished);
+            deliveries.RemoveAll(p => p.Part.PickupFinished);
         }
 
-        public void Update(HashSet<TileEntityWorkstation> nearby)
+        public void Update(HashSet<TileEntityWorkstation> nearby, WorkshopBase site = null)
         {
-            foreach (var root in Jobs)
+            foreach (var root in Jobs.Where(j => j.Site == site))
                 foreach (var job in root.Components.Append(root))
                 foreach (var part in job.Stations)
                     part.Update(nearby);
@@ -117,6 +125,7 @@ namespace Workshop
 
     internal sealed class SubmittedJob
     {
+        public WorkshopBase Site { get; internal set; }
         public readonly int Plan, Product;
         public int Total { get; private set; }
         double secondsPerCraft;
@@ -337,8 +346,8 @@ namespace Workshop
 
     internal static partial class Survey
     {
-        public static HashSet<TileEntityWorkstation> AvailableStations(World world, UnityEngine.Vector3 origin) =>
-            new HashSet<TileEntityWorkstation>(Nearby(world, origin)
+        public static HashSet<TileEntityWorkstation> AvailableStations(World world, UnityEngine.Vector3 origin, int radius) =>
+            new HashSet<TileEntityWorkstation>(Nearby(world, origin, radius)
                 .OfType<TileEntityWorkstation>().Where(t => t.IsPlayerPlaced && !t.IsUserAccessing()));
     }
 }

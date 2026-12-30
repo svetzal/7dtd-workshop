@@ -35,7 +35,10 @@ namespace Workshop
             PlayerPrefs.Save();
         }
 
-        public static bool CanDeliver(Vector3 player, Vector3 origin) =>
-            Pickup == Delivery.Remote || (Pickup == Delivery.Local && (player - origin).sqrMagnitude <= Radius * Radius);
+        public static bool CanDeliver(Vector3 player, Vector3 origin, WorkshopBase site = null)
+        {
+            int radius = site?.Radius ?? Radius;
+            return Pickup == Delivery.Remote || (Pickup == Delivery.Local && (player - origin).sqrMagnitude <= radius * radius);
+        }
     }
 }

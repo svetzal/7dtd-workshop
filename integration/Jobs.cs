@@ -8,10 +8,10 @@ class Jobs : ICraftSubmission
 {
     public void ShowResults(List<string> results) {}
     public int successful, submitted;
-    public string Submit(Recipe recipe, int count, int tier)
+    public string Submit(CraftProposal proposal)
     {
-        if (recipe.craftingTime == 2) return "Out of cement";
-        submitted = count;
+        if (proposal.Recipe.craftingTime == 2) return "Out of cement";
+        submitted = proposal.Count;
         successful++;
         return null;
     }
@@ -85,6 +85,59 @@ class Jobs : ICraftSubmission
             "Did not reserve only the winning recipe's inputs across jobs");
         Check(pack[0].count == 6 && a.Tile.Queue.All(q => q == null) && b.Tile.Queue.All(q => q == null),
             "Preview changed inventory or queued work");
+        var fast = new BaseStock(new WorkshopBase("Fast", default, 10));
+        var cheapSite = new BaseStock(new WorkshopBase("Cheap", default, 20));
+        fast.Stations.Add(a);
+        cheapSite.Stations.Add(b);
+        var sites = new List<BaseStock> { fast, cheapSite };
+        foreach (var site in sites) Survey.IncludeBackpack(site.Bins, pack, CraftRequest.IngredientsFor(order.Options));
+        XUiC_WorkshopPlan.Edit(true, false, small, 2, 1);
+        CraftRow Pick() => CraftPlan.Preview(sites, new List<CraftRequest> { order }, null).Single();
+        Check(Pick().Site == fast.Site, "Did not prefer the faster base");
+        Settings.Set(15, 1, 0, (int)RecipePreference.FewestIngredients);
+        Check(Pick().Site == cheapSite.Site, "Did not prefer the cheaper base");
+        cheapSite.Loading = true;
+        Check(Pick().Site == fast.Site, "Routed to unloaded chunks");
+        XUiC_WorkshopPlan.Jobs[0].Location = cheapSite.Site;
+        Check(Pick().Warning != null && Pick().Site == cheapSite.Site, "Reassigned explicit location");
+        cheapSite.Loading = false;
+        XUiC_WorkshopPlan.Edit(true, false, small, 2, 1);
+        XUiC_WorkshopPlan.Jobs[1].Location = fast.Site;
+        var pair = new List<CraftRequest> { order, order };
+        var routes = CraftPlan.Preview(sites, pair, null);
+        Check(routes[0].Site == cheapSite.Site && routes[1].Site == fast.Site &&
+            routes.All(r => r.Warning == null), "Mixed plan lost explicit destinations");
+        pack[0].count = 4;
+        Check(CraftPlan.Preview(sites, pair, null)[1].Warning != null, "Shared backpack double counted");
+        fast.Bins.Clear();
+        pack[0].count = 6;
+        Check(CraftPlan.Preview(sites, pair, null)[1].Warning != null, "Borrowed another location's stock");
+        var separate = new ItemStackGrid { items = new[] { Stack(2, 4) } };
+        separate.SetSlotLocks(new PackedBoolArray(1));
+        Survey.IncludeBackpack(fast.Bins, separate, CraftRequest.IngredientsFor(order.Options));
+        var splitWorld = (World)FormatterServices.GetUninitializedObject(typeof(World));
+        foreach (var route in CraftPlan.Preview(sites, pair, null))
+        {
+            var site = sites.Single(s => s.Site == route.Site);
+            Check(Survey.Dispatch(splitWorld, 42, order, site.Stations, site.Bins, 1, site: route.Site) == null,
+                "Mixed dispatch failed");
+        }
+        var splitHistory = CraftHistory.For(splitWorld);
+        Check(pack[0].count == 4 && separate[0].IsEmpty() && a.Tile.Queue.Last().Multiplier == 2 &&
+            b.Tile.Queue.Last().Multiplier == 1 && splitHistory.Jobs.Select(j => j.Site).SequenceEqual(
+                new[] { cheapSite.Site, fast.Site }), "Mixed orders used the wrong supply, queue or progress location");
+        a.Tile.queue = b.Tile.queue = new RecipeQueueItem[4];
+        a.Tile.output[0] = b.Tile.output[0] = Stack(3, 2);
+        var bothTiles = new HashSet<TileEntityWorkstation> { a.Tile, b.Tile };
+        splitHistory.Collect(bothTiles, separate, fast.Site);
+        Check(separate[0].count == 2 && a.Tile.output[0].IsEmpty() && b.Tile.output[0].count == 2 &&
+            !splitHistory.NeedsBase(fast.Site) && splitHistory.NeedsBase(cheapSite.Site),
+            "Pickup crossed location boundaries or kept finished work active");
+        b.Tile.output[0] = ItemStack.Empty;
+        b.Tile.queue = new RecipeQueueItem[4];
+        XUiC_WorkshopPlan.Edit(true, true, null, 0, 0);
+        XUiC_WorkshopPlan.Edit(true, true, null, 0, 0);
+        Settings.Set(15, 1, 0, (int)RecipePreference.Fastest);
         pack[0].count = 2;
         var world = (World)FormatterServices.GetUninitializedObject(typeof(World));
         Check(Survey.Dispatch(world, 42, order, Both(), bins, 1) == null && pack[0].IsEmpty() &&
@@ -136,6 +189,8 @@ class Jobs : ICraftSubmission
         grid.SetLocked(3, true);
         var order = new CraftRequest { Error = reason, Options = { new RecipeOption(firstAid, firstAid, 10) } };
         XUiC_WorkshopPlan.Edit(true, false, firstAid, 10, 1);
+        var clinic = new WorkshopBase("Clinic", default, 15);
+        var yard = new WorkshopBase("Yard", default, 10);
         string creamLock = null;
         CraftRow Preview(params Recipe[] catalog)
         {
@@ -144,8 +199,10 @@ class Jobs : ICraftSubmission
             var stock = new Dictionary<string, List<Survey.Source>>();
             Survey.IncludeBackpack(stock, grid, new HashSet<string>(requested.SelectMany(r => r.ingredients)
                 .Select(i => i.itemValue.ItemClass.GetItemName())));
-            var planner = new CraftPlanner(station, stock);
-            return CraftPlan.Preview(planner, new List<CraftRequest> { order }, tree).Single();
+            var snapshot = new BaseStock(clinic);
+            snapshot.Stations.AddRange(station);
+            foreach (var pair in stock) snapshot.Bins.Add(pair.Key, pair.Value);
+            return CraftPlan.Preview(new List<BaseStock> { snapshot }, new List<CraftRequest> { order }, tree).Single();
         }
         var row = Preview(cream, bandage, cloth);
         Check(row.Warning == reason && row.Assignments.Count == 0 &&
@@ -187,7 +244,7 @@ class Jobs : ICraftSubmission
             var bins = new Dictionary<string, List<Survey.Source>>();
             Survey.IncludeBackpack(bins, grid, new HashSet<string>(names));
             var bench = new CraftStation { Tile = tile, Name = "Workbench", FreeSlots = slots, Accepts = r => true };
-            return Survey.Dispatch(world, 42, order, new List<CraftStation>{bench}, bins, 1, steps ? treeForSubmit : null, 1, continuation);
+            return Survey.Dispatch(world, 42, order, new List<CraftStation>{bench}, bins, 1, steps ? treeForSubmit : null, 1, continuation, clinic);
         }
         Settings.Set(15, 1, 0);
         Check(Submit(true) == reason, "Bypassed locked parent");
@@ -210,11 +267,18 @@ class Jobs : ICraftSubmission
         var nearby = new HashSet<TileEntityWorkstation>{tile};
         void Tick()
         {
-            history.Collect(nearby, grid);
-            history.FinishIngredients((r, n, t, plan, remaining) => Submit(false, remaining));
+            history.Collect(nearby, grid, clinic);
+            history.FinishIngredients((r, n, t, plan, remaining) =>
+            {
+                Check(remaining.Root.Site == clinic, "Continuation switched bases");
+                return Submit(false, remaining);
+            }, clinic);
         }
         tile.queue = new RecipeQueueItem[4];
         tile.output = new[] { Stack(2, 12), Stack(3, 12) };
+        history.Collect(nearby, grid, yard);
+        Check(tile.output[0].count == 12 && history.NeedsBase(clinic) && !history.NeedsBase(yard),
+            "Another base collected the clinic's intermediate output");
         grid.SetLocked(3, true);
         Tick();
         Check(tile.queue.Last() == null && history.AwaitingPickup, "Started before both pickups");
@@ -309,7 +373,12 @@ class Jobs : ICraftSubmission
             if (preview)
             {
                 XUiC_WorkshopPlan.Edit(true, false, kit, 20, 1);
-                var row = CraftPlan.Preview(new CraftPlanner(stations, bins), new List<CraftRequest>{order}, tree).Single();
+                var stock = new BaseStock(new WorkshopBase("Tools", default, 15));
+                stock.Stations.AddRange(stations);
+                foreach (var pair in bins) stock.Bins.Add(pair.Key, pair.Value);
+                var empty = new BaseStock(new WorkshopBase("Empty", default, 10));
+                var row = CraftPlan.Preview(new List<BaseStock>{ empty, stock }, new List<CraftRequest>{order}, tree).Single();
+                Check(row.Site == stock.Site && row.Choices[0].Warning != null, "Recursive plan chose an empty site");
                 XUiC_WorkshopPlan.Edit(true, true, null, 0, 0);
                 Check(row.Warning == null && row.Tree.Single(i => i.Name == "Tape").Action.StartsWith("Later") &&
                     row.Tree.Count(i => i.Action.StartsWith("First")) == 2, "Wrong stage labels");
@@ -446,60 +515,89 @@ class Jobs : ICraftSubmission
         var home = new UnityEngine.Vector3(-17.125f, 64.75f, 31.875f);
         var away = new UnityEngine.Vector3(900, 61, 244);
         var other = chunks.AddChunkObserver(away, true, 6, -1);
-        var run = new ForgeRun();
         var save = System.IO.Directory.CreateDirectory("save-one").FullName;
         var secondSave = System.IO.Directory.CreateDirectory("save-two").FullName;
-        WorkshopBase.Remember(save, world, home, 15);
-        WorkshopBase.Pin(world, away, 30);
-        run.Start(world, () => "Working");
-        run.Tick(world, true, false, 0);
-        Check(chunks.m_ObservedEntities.Count == 2 && !chunks.m_ObservedEntities[1].bBuildVisualMeshAround &&
-            WorkshopBase.Origin(world, away).Equals(home), "Remote base followed player or duplicated observer");
+        System.IO.File.WriteAllText(System.IO.Path.Combine(save, "WorkshopBase.txt"), "-17.125 64.75 31.875");
+        Bases.Open(save, world, 15);
+        var firstBase = Bases.Selected;
+        Check(firstBase.Name == "Home Base" && firstBase.Origin(away).Equals(home), "Lost the legacy pin");
+        Bases.Add("Mine", away, 30);
+        var mine = Bases.Selected;
+        var delta = new UnityEngine.Vector3(20, 0, 0);
+        Check(Settings.CanDeliver(away + delta, away, mine) && !Settings.CanDeliver(home + delta, home, firstBase),
+            "Pickup ignored the assigned base radius");
+        Bases.SetReserve(3);
+        void Manage(bool solo, bool planning, bool busy) =>
+            Bases.Manage(world, solo, planning, false, site => busy && site == firstBase);
+        Manage(true, true, false);
+        Manage(true, true, false);
+        Check(chunks.m_ObservedEntities.Count == 3 && !chunks.m_ObservedEntities[1].bBuildVisualMeshAround &&
+            mine.Origin(home).Equals(away) && mine.RequiredChunks == 25, "Scanning duplicated observers");
         var keys = (from x in Enumerable.Range(-3, 3) from z in Enumerable.Range(0, 3)
                     select WorldChunkCache.MakeChunkKey(x, z)).ToArray();
-        Check(WorkshopBase.CountReady(new ArraySegment<long>(keys), (x, z) => true) == 9 &&
-            WorkshopBase.CountReady(new ArraySegment<long>(keys, 1, 8), (x, z) => true) == 8 &&
-            WorkshopBase.CountReady(new ArraySegment<long>(keys), (x, z) => x != -2) == 6,
+        Check(firstBase.CountReady(new ArraySegment<long>(keys), (x, z) => true) == 9 &&
+            firstBase.CountReady(new ArraySegment<long>(keys, 1, 8), (x, z) => true) == 8 &&
+            firstBase.CountReady(new ArraySegment<long>(keys), (x, z) => x != -2) == 6,
             "Base needs both active and loaded chunks, including negative coordinates");
         var stove = (TileEntityWorkstation)FormatterServices.GetUninitializedObject(typeof(TileEntityWorkstation));
         stove.isBurning = true;
-        Check(!WorkshopBase.FinishedFire(stove, false), "Claimed manual fire");
-        WorkshopBase.TrackFire(stove);
-        Check(!WorkshopBase.FinishedFire(stove, true) && WorkshopBase.FinishedFire(stove, false) &&
-            !WorkshopBase.FinishedFire(stove, false), "Fire ownership or idle detection failed");
-        run.Select(2);
-        WorkshopBase.CheckSession(world, true);
-        Check(!run.Active && WorkshopBase.Origin(world, away).Equals(home),
-            "Changing reserve lost the base");
-        WorkshopBase.CheckSession(world, false);
-        Check(chunks.m_ObservedEntities.Single() == other && WorkshopBase.Origin(world, away).Equals(away),
-            "Leaving solo mode kept a remote observer");
-        Check(!WorkshopBase.Restore(secondSave, world, 15) && !WorkshopBase.Pinned,
-            "Another save inherited the base");
-        Check(WorkshopBase.Restore(save, world, 15) && WorkshopBase.Origin(world, away).Equals(home) &&
-            !WorkshopBase.Restore(save, world, 15) && chunks.m_ObservedEntities.Count == 2 && !run.Active,
-            "Reopening a save must restore one observer at the saved position without starting Auto");
-        WorkshopBase.CheckSession((World)FormatterServices.GetUninitializedObject(typeof(World)), true);
-        Check(chunks.m_ObservedEntities.Single() == other, "Observer leaked across worlds");
-        Check(WorkshopBase.Restore(save, world, 30), "Base was forgotten on world change");
+        Check(!firstBase.FinishedFire(stove, false), "Claimed manual fire");
+        firstBase.TrackFire(stove);
+        Check(!firstBase.FinishedFire(stove, true) && firstBase.FinishedFire(stove, false) &&
+            !firstBase.FinishedFire(stove, false), "Fire ownership or idle detection failed");
+        mine.Run.Start(world, () => "Mine");
+        Bases.Select(firstBase);
+        firstBase.Run.Start(world, () => "Home");
+        Bases.SetReserve(2);
+        Manage(true, false, true);
+        Check(firstBase.Active && !firstBase.Automatic && mine.Automatic && mine.Active && mine.Reserve == 75,
+            "One base changed another base's automation or unloaded active work");
+        Manage(true, false, false);
+        Check(!firstBase.Active && mine.Active, "Idle base retained chunks");
+        Manage(false, false, false);
+        Check(chunks.m_ObservedEntities.Single() == other && !mine.Automatic, "Observer or Auto leaked into multiplayer");
+        try { Bases.Edit("Hilltop", 30, true); throw new Exception("Changed radius during an order"); }
+        catch (ArgumentException) { }
+        Bases.Edit("Hilltop", 30, false);
+        Manage(true, true, false);
         var expanded = (from x in Enumerable.Range(-4, 5) from z in Enumerable.Range(-1, 5)
                         select WorldChunkCache.MakeChunkKey(x, z)).ToArray();
-        Check(WorkshopBase.RequiredChunks == 25 && chunks.m_ObservedEntities.Last().viewDim == 3 &&
-            WorkshopBase.CountReady(new ArraySegment<long>(expanded), (x, z) => true) == 25,
-            "Expanded base did not cover the outer chunks");
-        WorkshopBase.Forget(save);
-        Check(chunks.m_ObservedEntities.Single() == other && !WorkshopBase.Restore(save, world, 15),
-            "Explicitly stopped base returned");
-        System.IO.File.WriteAllText(System.IO.Path.Combine(save, "WorkshopBase.txt"), "NaN 0 0");
-        Check(!WorkshopBase.Restore(save, world, 15) && !WorkshopBase.Pinned, "Invalid base activated");
-        try
-        {
-            WorkshopBase.Remember("missing/save", world, home, 15);
-            throw new Exception("Pin succeeded without a save directory");
-        }
+        Check(firstBase.CountReady(new ArraySegment<long>(expanded), (x, z) => true) == 25, "Radius edit lost coverage");
+        try { Bases.Add("  MINE ", home, 10); throw new Exception("Duplicate name"); }
+        catch (ArgumentException) { }
+        try { Bases.Remove(true); throw new Exception("Removed active base"); }
+        catch (ArgumentException) { }
+        Bases.Suspend();
+        Check(!firstBase.Active && !mine.Active && Bases.Selected == firstBase, "Suspending lost assigned locations");
+        Manage(true, false, true);
+        Check(firstBase.Active && !mine.Active, "Suspended order did not regain its base");
+        Bases.Close();
+        Check(chunks.m_ObservedEntities.Single() == other, "Observer leaked across worlds");
+        Bases.Open(secondSave, world, 15);
+        Check(Bases.Locations.Count == 1 && Bases.Selected.Origin(away).Equals(away), "Cross-save base leak");
+        Bases.Close();
+        Bases.Open(save, world, 5);
+        Check(Bases.Selected.Name == "Hilltop" && Bases.Selected.Radius == 30 && Bases.Selected.Reserve == 50 &&
+            Bases.Locations[2].Name == "Mine" && Bases.Locations[2].Reserve == 75 &&
+            Bases.Locations.All(b => !b.Active && !b.Automatic), "Base settings did not persist independently");
+        XUiC_WorkshopPlan.Edit(true, false, Make(1), 1, 0);
+        XUiC_WorkshopPlan.Jobs[0].Location = Bases.Selected;
+        try { Bases.Remove(false); throw new Exception("Removed assigned location"); }
+        catch (ArgumentException) { }
+        XUiC_WorkshopPlan.Edit(true, true, null, 0, 0);
+        Bases.Remove(false);
+        Bases.Select(Bases.Locations.Last());
+        Bases.Remove(false);
+        Bases.Close();
+        Bases.Open(save, world, 5);
+        Check(Bases.Locations.Count == 1, "Deleted legacy pin came back");
+        Bases.Close();
+        Bases.Open("missing/save", world, 15);
+        try { Bases.Add("Test", home, 15); throw new Exception("Pin succeeded without save directory"); }
         catch (System.IO.DirectoryNotFoundException) { }
-        Check(chunks.m_ObservedEntities.Single() == other, "Failed save left the observer active");
-        Console.WriteLine("Per-save pin, solo return, fire ownership, failed save and explicit removal passed.");
+        Check(Bases.Locations.Count == 1, "Failed pin changed catalog");
+        Bases.Close();
+        Console.WriteLine("Named base migration, independent automation, observer lifetime, rename and removal passed.");
 
         Settings.Set(2, 99, -1);
         Check(Settings.Radius == 15 && Settings.Sources == Ingredients.StorageFirst &&
@@ -750,7 +848,7 @@ class Jobs : ICraftSubmission
         orders.Collect(local, pack);
         Check(pack[0].itemValue.type == 3 && pack[0].count == 1 && first.output[0].IsEmpty(),
             "Charred meat did not return to the empty backpack slot");
-        CheckRecipeChoices();
+
         Console.WriteLine("Backpack sources, priority, locks, delivery modes, overflow and repeated pickup passed.");
         Check(XUiC_WorkshopPlan.SetQuantity(1, "32767") && XUiC_WorkshopPlan.SetQuantity(1, "125"),
             "Bulk count entry failed");
@@ -759,9 +857,9 @@ class Jobs : ICraftSubmission
         Check(jobs[0].Count == 6 && jobs[1].Tier == 1 && jobs[1].Recipe == dinner,
             "Editing an order changed another job, recipe or tier");
         XUiC_WorkshopPlan.Edit(true, false, dinner, 2, 1);
-        Check(!CraftPlan.RemoveProposal(1, 2) && !CraftPlan.RemoveProposal(-1, 3) &&
-            !CraftPlan.RemoveProposal(3, 3) && jobs.Count == 3, "Stale removal changed the plan");
-        Check(CraftPlan.RemoveProposal(1, 3) && jobs.Count == 2 && jobs[0].Recipe == mix &&
+        Check(!XUiC_WorkshopPlan.Remove(1, 2) && !XUiC_WorkshopPlan.Remove(-1, 3) &&
+            !XUiC_WorkshopPlan.Remove(3, 3) && jobs.Count == 3, "Stale removal changed the plan");
+        Check(XUiC_WorkshopPlan.Remove(1, 3) && jobs.Count == 2 && jobs[0].Recipe == mix &&
             jobs[1].Recipe == dinner && jobs[1].Count == 2 && jobs[1].Tier == 1, "Removed wrong duplicate");
         var target = new Jobs();
         var results = XUiC_WorkshopPlan.SubmitPlan(target);
@@ -772,13 +870,14 @@ class Jobs : ICraftSubmission
         XUiC_WorkshopPlan.Edit(true, false, dinner, 3, 1);
         XUiC_WorkshopPlan.Edit(true, true, null, 0, 0);
         Check(jobs.Count == 1 && jobs[0].Recipe == mix, "Undo removed wrong job");
-        Check(CraftPlan.RemoveProposal(0, 1) && jobs.Count == 0 && XUiC_WorkshopPlan.SubmitPlan(target).Count == 0 &&
+        Check(XUiC_WorkshopPlan.Remove(0, 1) && jobs.Count == 0 && XUiC_WorkshopPlan.SubmitPlan(target).Count == 0 &&
             target.successful == 1, "Removing the last blocked proposal changed submitted work");
         XUiC_WorkshopPlan.Edit(true, false, dinner, 3, 1);
         Console.WriteLine("Removing duplicate and blocked proposals, stale requests and empty plan passed.");
         var shutdown = new ModEvents.SWorldShuttingDownData();
         XUiC_WorkshopPlan.ResetPlan(ref shutdown);
         Check(jobs.Count == 0, "Jobs crossed worlds");
+        CheckRecipeChoices();
         CheckBandageTree();
         CheckRepairKits();
         Console.WriteLine("Craft plans passed selection, access, mixer split, independent cooking, undo and world reset.");

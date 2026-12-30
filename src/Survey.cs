@@ -7,26 +7,26 @@ namespace Workshop
 {
     internal static partial class Survey
     {
-        static IEnumerable<TileEntity> Nearby(World world, Vector3 origin)
+        static IEnumerable<TileEntity> Nearby(World world, Vector3 origin, int radius)
         {
             int x = Mathf.FloorToInt(origin.x);
             int z = Mathf.FloorToInt(origin.z);
-            for (int cx = (x - Settings.Radius) >> 4; cx <= (x + Settings.Radius) >> 4; cx++)
-            for (int cz = (z - Settings.Radius) >> 4; cz <= (z + Settings.Radius) >> 4; cz++)
+            for (int cx = (x - radius) >> 4; cx <= (x + radius) >> 4; cx++)
+            for (int cz = (z - radius) >> 4; cz <= (z + radius) >> 4; cz++)
             {
                 if (!(world.GetChunkSync(cx, cz) is Chunk chunk)) continue;
                 foreach (var tile in chunk.GetTileEntities().list)
                 {
                     if (!(tile is TileEntityComposite || tile is TileEntityWorkstation)) continue;
                     var p = tile.ToWorldPos();
-                    if (Report.InRange(p.x + .5f - origin.x, p.y + .5f - origin.y, p.z + .5f - origin.z, Settings.Radius))
+                    if (Report.InRange(p.x + .5f - origin.x, p.y + .5f - origin.y, p.z + .5f - origin.z, radius))
                         yield return tile;
                 }
             }
         }
 
-        static IEnumerable<TileEntity> InOrder(World world, EntityPlayerLocal player) =>
-            Nearby(world, WorkshopBase.Origin(world, player.position)).OrderBy(t => t.ToWorldPos().x)
+        static IEnumerable<TileEntity> InOrder(World world, EntityPlayerLocal player, WorkshopBase site) =>
+            Nearby(world, site.Origin(player.position), site.Radius).OrderBy(t => t.ToWorldPos().x)
                 .ThenBy(t => t.ToWorldPos().z).ThenBy(t => t.ToWorldPos().y);
 
         static string Label(TileEntity tile)
@@ -35,7 +35,7 @@ namespace Workshop
             return $"{tile.blockValue.Block.GetLocalizedBlockName()}   ({p.x}, {p.y}, {p.z})";
         }
 
-        public static (List<CraftRow> Jobs, ForgeBoard Forges, int Skipped) Read(World world, EntityPlayerLocal player, int reservePercent, bool includeCraftPlan)
+        public static (List<CraftRow> Jobs, ForgeBoard Forges, int Skipped) Read(World world, EntityPlayerLocal player, bool includeCraftPlan)
         {
             var requests = includeCraftPlan ? XUiC_WorkshopPlan.Jobs
                 .Select(job => CraftRequest.Read(job.Recipe, player, job.Count, job.Tier)).ToList() : new List<CraftRequest>();
@@ -47,13 +47,33 @@ namespace Workshop
                     r => Prepare(r, player, 1), r => CraftRequest.Restriction(r, player, 1));
             var names = new HashSet<string>(requested.Where(r => !r.materialBasedRecipe)
                 .SelectMany(r => r.ingredients).Select(i => i.itemValue.ItemClass.GetItemName()));
-            var bins = new Dictionary<string, List<Source>>();
+            var snapshots = new List<BaseStock>();
             int skipped = 0;
+            ForgeBoard board = null;
+            foreach (var site in Bases.Locations)
+            {
+                bool preview = requests.Count > 0;
+                if (!preview && site != Bases.Selected) continue;
+                var snapshot = new BaseStock(site) { Loading = !site.Ready(world) };
+                if (preview) snapshots.Add(snapshot);
+                var current = ReadSite(world, player, requested, names, snapshot, ref skipped);
+                if (site == Bases.Selected) board = current;
+            }
+            return (includeCraftPlan ? CraftPlan.Preview(snapshots, requests, tree) : null, board, skipped);
+        }
+
+        static ForgeBoard ReadSite(World world, EntityPlayerLocal player, List<Recipe> requested,
+            HashSet<string> names, BaseStock snapshot, ref int skipped)
+        {
+            var site = snapshot.Site;
+            var bins = snapshot.Bins;
             var forges = new List<Forge>();
-            var stations = new List<CraftStation>();
+            var stations = snapshot.Stations;
             var stock = SmallBatches.Materials.ToDictionary(m => m, m => 0L);
             long availableWood = 0, availableCoal = 0;
-            foreach (var tile in InOrder(world, player))
+            bool showForges = site == Bases.Selected;
+            var tiles = snapshot.Loading ? Enumerable.Empty<TileEntity>() : InOrder(world, player, site);
+            foreach (var tile in tiles)
             {
                 try
                 {
@@ -61,10 +81,10 @@ namespace Workshop
                     {
                         if (station.IsUserAccessing())
                         {
-                            if (IsForge(station)) forges.Add(new Forge { Name = Label(tile), Unavailable = "In use" });
+                            if (showForges && IsForge(station)) forges.Add(new Forge { Name = Label(tile), Unavailable = "In use" });
                             continue;
                         }
-                        if (IsForge(station))
+                        if (showForges && IsForge(station))
                         {
                             var queue = (station.Queue ?? Array.Empty<RecipeQueueItem>())
                                 .Where(j => j?.Recipe != null && j.Multiplier > 0);
@@ -84,7 +104,8 @@ namespace Workshop
                         var grid = box.GetFeature<TEFeatureStorage>()?.ItemGrid;
                         if (grid == null) continue;
                         if (requested.Count > 0) AddSupplies(bins, CraftSupplies(box, grid, names));
-                        foreach (var source in Supplies(box, grid, reservePercent))
+                        if (!showForges) continue;
+                        foreach (var source in Supplies(box, grid, site.Reserve))
                         {
                             string item = grid[source.Index].itemValue.ItemClass.GetItemName();
                             if (item == "resourceWood") availableWood += source.Available;
@@ -100,12 +121,12 @@ namespace Workshop
                     Debug.LogWarning("[Workshop] " + error);
                 }
             }
+            if (!snapshot.Loading && names.Count > 0 && player.bag?.ItemGrid is ItemStackGrid backpack)
+                IncludeBackpack(bins, backpack, names);
+            if (!showForges) return null;
             int wood = ItemClass.GetFuelValue(ItemClass.GetItem("resourceWood", false));
             int coal = ItemClass.GetFuelValue(ItemClass.GetItem("resourceCoal", false));
-            if (names.Count > 0 && player.bag?.ItemGrid is ItemStackGrid backpack)
-                IncludeBackpack(bins, backpack, names);
-            return (includeCraftPlan ? CraftPlan.Preview(new CraftPlanner(stations, bins), requests, tree) : null,
-                SmallBatches.Preview(forges, stock, wood, coal, availableWood, availableCoal), skipped);
+            return SmallBatches.Preview(forges, stock, wood, coal, availableWood, availableCoal);
         }
 
         internal static string MaterialIcon(MaterialKind kind) =>

@@ -61,7 +61,7 @@ namespace Workshop
                 Text(new Rect(66, y, 192, 30), job.Name, 17, Color.white, TextAnchor.MiddleLeft, true);
                 Text(new Rect(258, y, 62, 30), $"x{job.Total:N0}", 14, Gold, TextAnchor.MiddleRight, true);
                 var fraction = job.FinishedWork / job.PlannedWork;
-                Text(new Rect(66, y + 30, 260, 25), $"Plan {job.Plan}   /   {(int)(100 * fraction)}%   /   {TimeLeft(job)}",
+                Text(new Rect(66, y + 30, 260, 25), $"{(int)(100 * fraction)}%   {TimeLeft(job)}   /   {job.Site.Name}",
                     14, job.Stopped ? Warn : job.Done == job.Total ? Complete : Gold);
                 Meter(66, y + 58, 253, fraction, 1);
                 if (GUI.Button(rect, GUIContent.none, GUIStyle.none)) Watch(i);
@@ -73,7 +73,7 @@ namespace Workshop
                 19, Gold, TextAnchor.MiddleRight, true);
             Meter(334, 82, 584, done, total);
             Icon(new Rect(348, 101, 60, 60), selectedJob.Icon);
-            Text(new Rect(420, 97, 503, 34), selectedJob.Name, 21, Color.white, TextAnchor.MiddleLeft, true);
+            Text(new Rect(420, 97, 503, 34), selectedJob.Name + "   /   " + selectedJob.Site.Name, 19, Color.white, TextAnchor.MiddleLeft, true);
             if (selectedJob.Stopped)
             {
                 Fill(new Rect(342, 130, 590, 42), Blocked);

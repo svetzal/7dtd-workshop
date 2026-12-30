@@ -242,8 +242,12 @@ Quit the game and extract the ZIP into `Mods`. Check that the manifest is at
 
 ## Build a distribution ZIP
 
-Push a tag matching the version in `ModInfo.xml`, such as `v0.13.0`, to publish
-a GitHub release. The release job attaches the verified ZIP after the build passes.
+Record changes under **Unreleased** in the [changelog](CHANGELOG.md).
+Before a release, set the version in `ModInfo.xml` and move the changes under
+a heading such as `## [0.13.0] - 2026-12-29`. Keep an empty Unreleased heading
+above it. Commit and push to `main`, then push the matching tag (for example,
+`git tag -a v0.13.0 -m "Workshop 0.13.0"` and `git push origin v0.13.0`).
+After the build passes, GitHub publishes that entry with the verified ZIP.
 Pushes to `main` and manual runs produce test artifacts only. The workflow
 runs the .NET tests and compiles against the 7 Days to Die 3.5 dedicated server
 assemblies downloaded from Steam. The ZIP contains only the Workshop loader,

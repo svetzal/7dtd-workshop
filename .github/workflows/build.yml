@@ -12,6 +12,8 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      notes: ${{ steps.package.outputs.notes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,6 +36,7 @@ jobs:
       - name: Compile loader and planner
         run: dotnet build Workshop.csproj -c Release -p:Managed="$RUNNER_TEMP/server/7DaysToDieServer_Data/Managed"
       - name: Package and verify Workshop
+        id: package
         run: python3 package.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -54,8 +57,10 @@ jobs:
           skip-decompress: true
       - name: Publish the tested ZIP
         env:
+          NOTES: ${{ needs.build.outputs.notes }}
           GH_TOKEN: ${{ github.token }}
         run: |
           zip="Workshop-${GITHUB_REF_NAME#v}.zip"
           unzip -t "$zip"
-          gh release create "$GITHUB_REF_NAME" "$zip" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+          test -n "$NOTES"
+          gh release create "$GITHUB_REF_NAME" "$zip" --repo "$GITHUB_REPOSITORY" --verify-tag --notes "$NOTES"

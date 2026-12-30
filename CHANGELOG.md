@@ -1,0 +1,158 @@
+# Changelog
+
+Workshop follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
+and [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.13.0] - 2026-12-29
+
+First tagged release of Workshop for 7 Days to Die 3.5 (b16). Download
+`Workshop-0.13.0.zip` and extract it into `Mods` with the game closed.
+
+### Added
+
+- Plan crafting jobs across nearby workstations. Workshop can make missing
+  ingredients, track each order and deliver finished items to your backpack.
+- Preview forge loads and automate replenishment with a reserve for each box.
+- Workshop now remembers a separate base location for each solo save. Open
+  Workshop to restore the pin. Auto stays off until you turn it on.
+- The distribution ZIP includes the MIT license.
+
+### Changed
+
+- **Stop base** forgets the saved location. Turning Auto off, changing the
+  reserve or reloading the planner keeps the pin.
+
+### Fixed
+
+- Stopping forge automation no longer moves remote crafting scans back to
+  your current position.
+
+## Development history
+
+The entries below come from Git history. They describe changes made while
+each version was in `ModInfo.xml`. These builds had no release tags.
+
+## [0.12.0] - 2026-12-29
+
+### Added
+
+- GitHub Actions builds and tests Workshop and packages a versioned ZIP.
+
+### Changed
+
+- The header shows the loaded version after Auto. With no base pinned, it
+  also shows the session reload count.
+
+## [0.11.0] - 2026-12-29
+
+### Added
+
+- Edit craft quantities independently of backpack stock. Review ingredients
+  and the station split, or remove an individual proposal before submission.
+- Track submitted orders in Progress. Expand an order to inspect ingredient
+  jobs and individual station queues.
+- Choose the scan radius, storage or backpack priority, and local, remote
+  or manual pickup. Locked slots stay protected.
+- Compare recipes by ingredient count or finish time. Workshop can plan
+  missing ingredients recursively and run independent steps in parallel.
+- Blocked jobs show their ingredient tree, shortages and unlock requirements.
+
+### Changed
+
+- Forges refreshes every second while visible. The Workshop window and text
+  take up less space.
+
+### Fixed
+
+- Orders wait for a station to become available. You can resume stopped
+  orders without repeating completed steps.
+
+## [0.10.0] - 2026-12-29
+
+### Changed
+
+- Workshop opens on Craft and groups the controls under Craft and Forges.
+
+## [0.9.0] - 2026-12-29
+
+### Added
+
+- Pin a base for remote crafting and forge operation during a solo session.
+
+## [0.8.0] - 2026-12-29
+
+### Added
+
+- Submit jobs to nearby station queues and draw ingredients from storage.
+
+### Changed
+
+- Per-box reserves apply only to automatic forge replenishment.
+
+## [0.7.0] - 2026-12-29
+
+### Added
+
+- Preview multiple crafting jobs from the game's recipe panel.
+
+## [0.6.1] - 2026-12-29
+
+### Fixed
+
+- Escape closes Workshop without opening the game menu.
+
+## [0.6.0] - 2026-12-29
+
+### Added
+
+- Keep a reserve in each storage box when loading small forge batches.
+
+### Fixed
+
+- Workshop captures the mouse on every page.
+
+## [0.5.2] - 2026-12-29
+
+### Changed
+
+- Choose a forge strategy beside the Auto switch.
+
+## [0.5.1] - 2026-12-29
+
+### Added
+
+- Toggle forge automation with the mouse as well as the keyboard.
+
+## [0.5.0] - 2026-12-29
+
+### Added
+
+- Automatically replenish nearby forges in solo play using available fuel.
+- Balance small batches against each forge's reserves and log transfers.
+
+## [0.4.0] - 2026-12-29
+
+### Added
+
+- Reload the diagnostics overlay without restarting the game.
+
+## [0.3.0] - 2026-12-29
+
+### Added
+
+- Preview short smelting batches for six materials across free forge slots.
+
+## [0.2.0] - 2026-12-29
+
+### Added
+
+- Preview iron, clay and fuel allocations at selectable stack targets.
+
+## [0.1.0] - 2026-12-29
+
+### Added
+
+- Inspect nearby storage, workstation recipes and fuel estimates in a
+  read-only overlay.

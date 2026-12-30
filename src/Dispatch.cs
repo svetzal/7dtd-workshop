@@ -266,7 +266,6 @@ namespace Workshop
             else if (continuation != null) history.Assemble(final, jobs.Single());
             foreach (var station in lit)
             {
-                final.Site?.TrackFire(station);
                 try { station.UpdateLightState(world, station.blockValue); station.UpdateVisible(); }
                 catch (Exception error) { UnityEngine.Debug.LogException(error); }
             }

@@ -10,7 +10,9 @@ namespace Workshop
         readonly Vector3 center;
         ChunkManager manager;
         ChunkManager.ChunkObserver observer;
-        readonly HashSet<TileEntityWorkstation> fires = new HashSet<TileEntityWorkstation>();
+        readonly Dictionary<TileEntityWorkstation, float> idleSince = new Dictionary<TileEntityWorkstation, float>();
+        float lastCheck;
+        public bool ShutDownIdle { get; internal set; } = true;
         internal readonly ForgeRun Run = new ForgeRun();
         public string Name { get; internal set; }
         public int Radius { get; internal set; }
@@ -47,7 +49,6 @@ namespace Workshop
             observer = null;
             manager = null;
             ActiveChunks = 0;
-            fires.Clear();
         }
 
         public bool Ready(World world)
@@ -73,16 +74,46 @@ namespace Workshop
             return count;
         }
 
-        public void TrackFire(TileEntityWorkstation station)
+        internal void ResetIdle() => idleSince.Clear();
+
+        // Only consecutive observations count. An open window, pause or unloaded chunk
+        // must not let a newly lit fire inherit an earlier idle interval.
+        public void CheckIdle(float now, HashSet<TileEntityWorkstation> stations, Action<TileEntityWorkstation> extinguish)
         {
-            if (Active) fires.Add(station);
+            if (now - lastCheck > 2 || now < lastCheck) ResetIdle();
+            lastCheck = now;
+            foreach (var station in new List<TileEntityWorkstation>(idleSince.Keys))
+                if (!stations.Contains(station)) idleSince.Remove(station);
+            foreach (var station in stations)
+            {
+                if (!Idle(station))
+                {
+                    idleSince.Remove(station);
+                    continue;
+                }
+                if (!idleSince.TryGetValue(station, out float start)) idleSince.Add(station, now);
+                else if (now - start >= 10)
+                {
+                    idleSince.Remove(station);
+                    extinguish(station);
+                }
+            }
         }
 
-        public bool FinishedFire(TileEntityWorkstation station, bool busy)
+        bool Idle(TileEntityWorkstation station)
         {
-            if (!fires.Contains(station)) return false;
-            if (!station.IsBurning) fires.Remove(station);
-            return !busy && fires.Remove(station);
+            if (!ShutDownIdle || this == Bases.Nearby || !station.IsPlayerPlaced || station.IsUserAccessing() ||
+                !station.IsBurning || !station.isModuleUsed[(int)TileEntityWorkstation.Module.Fuel]) return false;
+            foreach (var item in station.Queue ?? Array.Empty<RecipeQueueItem>())
+                if (item?.Multiplier > 0) return false;
+            if (station.isModuleUsed[(int)TileEntityWorkstation.Module.Material_Input])
+            {
+                var input = station.Input;
+                if (input == null) return false;
+                for (int i = 0; i < Math.Min(input.Length, station.InputSlotCount); i++)
+                    if (input[i] != null && !input[i].IsEmpty()) return false;
+            }
+            return Bases.IdleShutdownAt(station) == true;
         }
     }
 }

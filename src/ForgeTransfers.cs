@@ -64,13 +64,6 @@ namespace Workshop
             foreach (var tile in InOrder(world, player, site))
             {
                 if (tile.IsUserAccessing()) continue;
-                if (tile is TileEntityWorkstation stove && !IsForge(stove) &&
-                    site.FinishedFire(stove, stove.Queue?.Any(j => j?.Recipe != null && j.Multiplier > 0) == true))
-                {
-                    stove.IsBurning = false;
-                    stove.UpdateLightState(world, stove.blockValue);
-                    stove.UpdateVisible();
-                }
                 if (tile is TileEntityWorkstation station && IsForge(station))
                 {
                     var queue = (station.Queue ?? Array.Empty<RecipeQueueItem>())
@@ -102,8 +95,9 @@ namespace Workshop
                 if (station.IsUserAccessing()) continue;
                 if (order.Finish <= 0 && forge.Queue <= 0)
                 {
-                    bool finished = site.FinishedFire(station, false);
-                    if ((lit.Remove(station) || finished) && station.IsBurning)
+                    // Saved bases handle all fires on their own idle timer.
+                    if (lit.Remove(station) && site == Bases.Nearby && station.IsBurning &&
+                        !Bases.IdleShutdownAt(station).HasValue)
                     {
                         station.IsBurning = false;
                         station.UpdateLightState(world, station.blockValue);

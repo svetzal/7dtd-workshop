@@ -174,9 +174,23 @@ stays in the box. With partial fuel it can start and wait for more. It can relig
 manually extinguished forge while material remains. Stop automation before manual work.
 Avoid running Nearby Storage forge actions at the same time.
 
-Click **Auto ON** to stop transfers. Existing loads and fires stay in place.
-During a run, Workshop extinguishes fires it started when it finds the forge idle and
-in range. A fire outside the radius can continue burning.
+Click **Auto ON** to stop transfers. Existing loads stay in place.
+Outside saved bases, Nearby Auto turns off only the forges it lit during
+the current run, while they are idle and in range.
+
+## Idle stations
+
+Workshop turns off player-placed fuel-burning stations after 10 idle seconds
+at each saved base. This includes fires you light by hand, even with forge
+Auto off. To leave fires burning, open **Bases**, select the base, switch
+**Turn off idle stations after 10 seconds** to **OFF** and click **Save changes**.
+New and existing bases default to ON. If bases overlap, OFF wins.
+
+A campfire or chemistry station must have an empty crafting queue. A forge
+must also have empty smelting inputs. Using a station or starting work resets
+its timer. Workshop checks loaded stations once a second during solo play.
+It does not keep distant chunks loaded for this check. When you return to an
+unloaded base, idle stations get a fresh 10 seconds.
 
 ## Named bases
 
@@ -207,7 +221,7 @@ forges, running Auto or tracking work and pickup. It releases idle locations.
 A radius up to 15 m requires 9 active chunks. Larger radii require 25. Loading
 several bases at once can affect game performance.
 
-Workshop stores names, positions, radii and reserves in the world's
+Workshop stores names, positions, radii, reserves and idle shutdown settings in the world's
 `WorkshopBases.txt`. It imports the previous single pin as **Home Base**.
 To move a base, remove it and pin the new location. Finish orders and turn off
 Auto before resizing or removing a base. Reassign any proposals before removal.

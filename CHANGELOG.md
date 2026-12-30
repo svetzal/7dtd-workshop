@@ -7,6 +7,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Turn off idle fuel-burning stations after 10 seconds, even with forge Auto
+  off. This defaults to ON for each saved base. Change it in Bases.
 - Save multiple named bases with separate radii and forge reserves. Workshop
   imports your existing pin as Home Base.
 - Compare availability and estimated times by location in Craft. Assign a

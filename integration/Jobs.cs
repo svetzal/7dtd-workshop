@@ -540,11 +540,60 @@ class Jobs : ICraftSubmission
             firstBase.CountReady(new ArraySegment<long>(keys), (x, z) => x != -2) == 6,
             "Base needs both active and loaded chunks, including negative coordinates");
         var stove = (TileEntityWorkstation)FormatterServices.GetUninitializedObject(typeof(TileEntityWorkstation));
+        stove.isBurning = stove.isPlayerPlaced = true;
+        stove.isModuleUsed = new bool[(int)TileEntityWorkstation.Module.Count];
+        stove.isModuleUsed[(int)TileEntityWorkstation.Module.Fuel] = true;
+        stove.queue = new RecipeQueueItem[4];
+        stove.chunk = (Chunk)FormatterServices.GetUninitializedObject(typeof(Chunk));
+        stove.chunk.m_X = -2;
+        stove.chunk.m_Z = 1;
+        stove.chunkPos = new Vector3i(14, 64, 15);
+        var observed = new HashSet<TileEntityWorkstation> { stove };
+        void Watch(int from, int through)
+        {
+            for (int t = from; t <= through; t++)
+                firstBase.CheckIdle(t, observed, station => station.isBurning = false);
+        }
+        Check(firstBase.ShutDownIdle && mine.ShutDownIdle && !firstBase.Automatic, "Idle shutdown defaults");
+        Watch(0, 9);
+        Check(stove.isBurning, "Manual fire lost its grace period");
+        stove.queue = Survey.Append(stove.queue, Make(1), 1, 42);
+        Watch(10, 23);
+        stove.queue = new RecipeQueueItem[4];
+        Watch(24, 33);
+        Check(stove.isBurning, "Interrupted a queued recipe or failed to reset grace");
+        Watch(34, 34);
+        Check(!stove.isBurning, "Idle stove stayed lit without Auto");
         stove.isBurning = true;
-        Check(!firstBase.FinishedFire(stove, false), "Claimed manual fire");
-        firstBase.TrackFire(stove);
-        Check(!firstBase.FinishedFire(stove, true) && firstBase.FinishedFire(stove, false) &&
-            !firstBase.FinishedFire(stove, false), "Fire ownership or idle detection failed");
+        stove.isModuleUsed[(int)TileEntityWorkstation.Module.Material_Input] = true;
+        stove.input = new[] { ItemStack.Empty, new ItemStack(new ItemValue(0, false) { type = 1 }, 1) };
+        Watch(35, 49);
+        Check(stove.isBurning, "Interrupted smelting in second slot");
+        stove.input[1] = ItemStack.Empty;
+        Watch(50, 58);
+        stove.bUserAccessing = true;
+        Watch(59, 70);
+        stove.bUserAccessing = false;
+        Watch(71, 77);
+        Watch(100, 109);
+        Check(stove.isBurning, "Access or suspension counted toward idle time");
+        Watch(110, 110);
+        Check(!stove.isBurning, "Idle forge stayed lit");
+        stove.isBurning = true;
+        stove.isPlayerPlaced = false;
+        Watch(111, 122);
+        stove.isPlayerPlaced = true;
+        stove.isModuleUsed[(int)TileEntityWorkstation.Module.Fuel] = false;
+        Watch(123, 134);
+        Check(stove.isBurning, "Changed an unmanaged station");
+        stove.isModuleUsed[(int)TileEntityWorkstation.Module.Fuel] = true;
+        Bases.Add("Quiet override", home, 5, false);
+        Watch(135, 147);
+        Check(stove.isBurning, "Overlapping base ignored the disabled setting");
+        Bases.Remove(false);
+        Watch(148, 158);
+        Check(!stove.isBurning, "Removing the overlap did not restore shutdown");
+        stove.isBurning = true;
         mine.Run.Start(world, () => "Mine");
         Bases.Select(firstBase);
         firstBase.Run.Start(world, () => "Home");
@@ -556,9 +605,11 @@ class Jobs : ICraftSubmission
         Check(!firstBase.Active && mine.Active, "Idle base retained chunks");
         Manage(false, false, false);
         Check(chunks.m_ObservedEntities.Single() == other && !mine.Automatic, "Observer or Auto leaked into multiplayer");
-        try { Bases.Edit("Hilltop", 30, true); throw new Exception("Changed radius during an order"); }
+        try { Bases.Edit("Hilltop", 30, true, false); throw new Exception("Changed radius during an order"); }
         catch (ArgumentException) { }
-        Bases.Edit("Hilltop", 30, false);
+        Bases.Edit("Hilltop", 30, false, false);
+        Watch(159, 170);
+        Check(stove.isBurning, "Disabled base turned off a station");
         Manage(true, true, false);
         var expanded = (from x in Enumerable.Range(-4, 5) from z in Enumerable.Range(-1, 5)
                         select WorldChunkCache.MakeChunkKey(x, z)).ToArray();
@@ -576,9 +627,14 @@ class Jobs : ICraftSubmission
         Bases.Open(secondSave, world, 15);
         Check(Bases.Locations.Count == 1 && Bases.Selected.Origin(away).Equals(away), "Cross-save base leak");
         Bases.Close();
+        System.IO.File.WriteAllText(System.IO.Path.Combine(secondSave, "WorkshopBases.txt"), "Old pin\t1 2 3\t15\t75");
+        Bases.Open(secondSave, world, 15);
+        Check(Bases.Selected.ShutDownIdle && Bases.Selected.Reserve == 75 && Bases.Selected.Name == "Old pin",
+            "Existing saved bases should default to idle shutdown");
+        Bases.Close();
         Bases.Open(save, world, 5);
         Check(Bases.Selected.Name == "Hilltop" && Bases.Selected.Radius == 30 && Bases.Selected.Reserve == 50 &&
-            Bases.Locations[2].Name == "Mine" && Bases.Locations[2].Reserve == 75 &&
+            !Bases.Selected.ShutDownIdle && Bases.Locations[2].ShutDownIdle && Bases.Locations[2].Name == "Mine" && Bases.Locations[2].Reserve == 75 &&
             Bases.Locations.All(b => !b.Active && !b.Automatic), "Base settings did not persist independently");
         XUiC_WorkshopPlan.Edit(true, false, Make(1), 1, 0);
         XUiC_WorkshopPlan.Jobs[0].Location = Bases.Selected;

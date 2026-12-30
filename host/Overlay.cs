@@ -13,8 +13,15 @@ namespace Workshop
         {
             payload = Path.Combine(mod.Path, "WorkshopPlans.bytes");
             ModEvents.GameStartDone.RegisterHandler(Attach);
+            ModEvents.PlayerSpawnedInWorld.RegisterHandler(Spawn);
             ModEvents.WorldShuttingDown.RegisterHandler(XUiC_WorkshopPlan.ResetPlan);
             ModEvents.WorldShuttingDown.RegisterHandler(Shutdown);
+        }
+
+        void Spawn(ref ModEvents.SPlayerSpawnedInWorldData data)
+        {
+            if (data.IsLocalPlayer && ConnectionManager.Instance.IsSinglePlayer && Bases.Nearby == null)
+                GameManager.Instance.GetComponent<Overlay>()?.StartMonitoring();
         }
 
         void Shutdown(ref ModEvents.SWorldShuttingDownData data)
@@ -36,6 +43,19 @@ namespace Workshop
         internal string Payload;
         readonly ReloadableView view = new ReloadableView();
         ForgeRun run => Bases.Selected?.Run;
+        internal void StartMonitoring()
+        {
+            try
+            {
+                var save = GameIO.GetSaveGameDir();
+                if (!File.Exists(Path.Combine(save, "WorkshopBases.txt")) &&
+                    !File.Exists(Path.Combine(save, "WorkshopBase.txt"))) return;
+                view.Refresh(Payload, 25);
+                stale = false;
+            }
+            catch (Exception error) { stale = true; Debug.LogException(error); }
+        }
+
         internal void EndSession()
         {
             open = false;
@@ -88,8 +108,10 @@ namespace Workshop
                 }
                 catch (Exception failure) { Debug.LogException(failure); }
             }
-            if (background && !blocked && !refresh && !changeReserve &&
-                Application.isFocused && !player.IsDead() && !GameManager.Instance.IsPaused())
+            bool suspended = blocked || !Application.isFocused || player.IsDead() || GameManager.Instance.IsPaused();
+            if (background && suspended)
+                foreach (var site in Bases.Locations) site.ResetIdle();
+            if (background && !suspended && !refresh && !changeReserve)
             {
                 try { activity.Tick(world, player, Time.unscaledTime); }
                 catch (Exception failure)

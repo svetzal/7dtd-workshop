@@ -14,7 +14,8 @@ namespace Workshop
             for (int cx = (x - radius) >> 4; cx <= (x + radius) >> 4; cx++)
             for (int cz = (z - radius) >> 4; cz <= (z + radius) >> 4; cz++)
             {
-                if (!(world.GetChunkSync(cx, cz) is Chunk chunk)) continue;
+                if (!(world.GetChunkSync(cx, cz) is Chunk chunk) ||
+                    chunk.InProgressUnloading || chunk.InProgressRegeneration) continue;
                 foreach (var tile in chunk.GetTileEntities().list)
                 {
                     if (!(tile is TileEntityComposite || tile is TileEntityWorkstation)) continue;

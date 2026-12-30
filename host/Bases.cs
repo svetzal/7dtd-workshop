@@ -55,12 +55,13 @@ namespace Workshop
                     foreach (string line in File.ReadAllLines(path))
                     {
                         var fields = line.Split('\t');
-                        if (fields.Length != 4) throw new InvalidDataException("Invalid Workshop base");
+                        if (fields.Length != 4 && fields.Length != 5) throw new InvalidDataException("Invalid Workshop base");
                         var site = new WorkshopBase(fields[0], Position(fields[1]), int.Parse(fields[2]));
                         Validate(site.Name, site.Radius, null);
                         int index = Array.IndexOf(ForgeRun.Reserves, int.Parse(fields[3]));
                         if (index < 0) throw new InvalidDataException("Invalid reserve");
                         site.Run.Select(index);
+                        if (fields.Length == 5) site.ShutDownIdle = bool.Parse(fields[4]);
                         locations.Add(site);
                     }
                     if (locations.Count > 1) Selected = locations[1];
@@ -86,17 +87,17 @@ namespace Workshop
             File.WriteAllLines(temp, locations.Skip(1).Select(b =>
             {
                 var p = b.Origin(default);
-                return FormattableString.Invariant($"{b.Name}\t{p.x:R} {p.y:R} {p.z:R}\t{b.Radius}\t{b.Reserve}");
+                return FormattableString.Invariant($"{b.Name}\t{p.x:R} {p.y:R} {p.z:R}\t{b.Radius}\t{b.Reserve}\t{b.ShutDownIdle}");
             }));
             if (File.Exists(path)) File.Replace(temp, path, null);
             else File.Move(temp, path);
         }
 
-        public static void Add(string name, Vector3 center, int radius)
+        public static void Add(string name, Vector3 center, int radius, bool shutDownIdle = true)
         {
             name = name.Trim();
             Validate(name, radius, null);
-            var site = new WorkshopBase(name, center, radius);
+            var site = new WorkshopBase(name, center, radius) { ShutDownIdle = shutDownIdle };
             locations.Add(site);
             try { Save(); }
             catch { locations.Remove(site); throw; }
@@ -109,6 +110,21 @@ namespace Workshop
             Selected = site;
         }
 
+        // Nearby Auto owns only fires outside saved bases. In an overlap, OFF wins.
+        public static bool? IdleShutdownAt(TileEntityWorkstation station)
+        {
+            var p = station.ToWorldPos();
+            var center = new Vector3(p.x + .5f, p.y + .5f, p.z + .5f);
+            bool? setting = null;
+            foreach (var site in locations)
+            {
+                if (site == Nearby || (center - site.Origin(default)).sqrMagnitude > site.Radius * site.Radius) continue;
+                if (!site.ShutDownIdle) return false;
+                setting = true;
+            }
+            return setting;
+        }
+
         internal static void SetReserve(int index)
         {
             var previous = Selected.Run.ReserveIndex;
@@ -118,19 +134,21 @@ namespace Workshop
             catch { Selected.Run.Select(previous); throw; }
         }
 
-        public static void Edit(string name, int radius, bool busy)
+        public static void Edit(string name, int radius, bool busy, bool shutDownIdle)
         {
             var site = Selected;
             if (site == Nearby) throw new ArgumentException("Select a saved base.");
             name = name.Trim();
             Validate(name, radius, site);
-            var old = (site.Name, site.Radius);
+            var old = (site.Name, site.Radius, site.ShutDownIdle);
             if (site.Radius != radius && (busy || site.Automatic))
                 throw new ArgumentException("Finish orders and turn off Auto before changing radius.");
             site.Name = name;
             site.Radius = radius;
+            site.ShutDownIdle = shutDownIdle;
             try { Save(); }
-            catch { (site.Name, site.Radius) = old; throw; }
+            catch { (site.Name, site.Radius, site.ShutDownIdle) = old; throw; }
+            if (radius != old.Radius || !shutDownIdle) site.ResetIdle();
             if (radius != old.Radius) site.Release();
         }
 
@@ -152,7 +170,7 @@ namespace Workshop
             if (!ReferenceEquals(session, world)) { Close(); return; }
             foreach (var site in locations)
             {
-                if (!solo) site.Run.Stop();
+                if (!solo) { site.Run.Stop(); site.ResetIdle(); }
                 site.Observe(world, solo && (site.Automatic || planning || (forges && site == Selected) || busy(site)));
             }
         }

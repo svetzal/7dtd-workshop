@@ -6,7 +6,7 @@ namespace Workshop
     public sealed partial class Diagnostics
     {
         GUIStyle baseField;
-        bool comparing, adding, confirming;
+        bool comparing, adding, confirming, shutDownIdle;
         int choicePage, editRadius;
         WorkshopBase editing;
         string baseName, baseError;
@@ -55,6 +55,7 @@ namespace Workshop
             editing = Bases.Selected;
             adding = create;
             baseName = adding ? "" : editing.Name;
+            shutDownIdle = adding || editing.ShutDownIdle;
             editRadius = adding ? Radius : editing.Radius;
             baseError = null;
             confirming = false;
@@ -70,8 +71,8 @@ namespace Workshop
             {
                 bool busy = history.Uses(editing);
                 if (remove) Bases.Remove(busy);
-                else if (adding) Bases.Add(baseName, player.position, editRadius);
-                else Bases.Edit(baseName, editRadius, busy);
+                else if (adding) Bases.Add(baseName, player.position, editRadius, shutDownIdle);
+                else Bases.Edit(baseName, editRadius, busy, shutDownIdle);
                 BeginEdit(remove);
                 Changed = true;
                 results = null;
@@ -118,19 +119,22 @@ namespace Workshop
             for (int i = 1; i <= 6; i++)
                 if (Button(new Rect(374 + (i - 1) * 91, 286, 83, 42), $"{5 * i} m", editRadius == 5 * i))
                     editRadius = 5 * i;
-            if (Button(new Rect(374, 344, 259, 44), adding ? "Pin base" : "Save changes")) SaveBase(false);
-            if (!adding && Button(new Rect(646, 344, 266, 44), confirming ? "Confirm removal" : "Remove base"))
+            Text(new Rect(374, 339, 396, 44), "Turn off idle stations after 10 seconds", 17);
+            if (Button(new Rect(782, 339, 130, 44), shutDownIdle ? "ON" : "OFF", shutDownIdle))
+                shutDownIdle = !shutDownIdle;
+            if (Button(new Rect(374, 397, 259, 44), adding ? "Pin base" : "Save changes")) SaveBase(false);
+            if (!adding && Button(new Rect(646, 397, 266, 44), confirming ? "Confirm removal" : "Remove base"))
             {
                 if (confirming) SaveBase(true);
                 else confirming = true;
             }
             if (baseError != null)
             {
-                Fill(new Rect(366, 398, 559, 60), Blocked);
-                Text(new Rect(378, 398, 535, 60), baseError, 15, Color.white, wrap: true);
+                Fill(new Rect(366, 447, 559, 60), Blocked);
+                Text(new Rect(378, 447, 535, 60), baseError, 15, Color.white, wrap: true);
             }
-            else Text(new Rect(374, 398, 538, 60), "Select a location on the left to set its reserve and Auto in Forges. Assign each order separately in Craft.", 16, Gold, wrap: true);
-            if (Button(new Rect(374, 475, 538, 52), "Forges   /   " + editing.Name + "   >")) RequestedTab = 1;
+            else Text(new Rect(374, 447, 538, 60), "Select a location on the left to set its reserve and Auto in Forges. Assign each order separately in Craft.", 16, Gold, wrap: true);
+            if (Button(new Rect(374, 512, 538, 44), "Forges   /   " + editing.Name + "   >")) RequestedTab = 1;
         }
     }
 }

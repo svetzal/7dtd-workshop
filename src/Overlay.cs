@@ -18,7 +18,8 @@ namespace Workshop
         float nextPickup;
         public int Radius => Settings.Radius;
 
-        public bool HasWork => history.AwaitingPickup && Bases.Locations.Any(NeedsBase);
+        public bool HasWork => Bases.Locations.Any(site => site != Bases.Nearby && site.ShutDownIdle) ||
+            (history.AwaitingPickup && Bases.Locations.Any(NeedsBase));
         public bool NeedsBase(WorkshopBase site) => history.NeedsBase(site);
         List<string> results;
         XUi ui;
@@ -50,9 +51,19 @@ namespace Workshop
             nextPickup = now + 1;
             foreach (var site in Bases.Locations)
             {
-                if (!NeedsBase(site) || !site.Ready(world)) continue;
+                bool crafting = NeedsBase(site) && site.Ready(world);
+                bool watching = site != Bases.Nearby && site.ShutDownIdle;
+                if (!crafting && !watching) continue;
                 var origin = site.Origin(player.position);
                 var stations = Survey.AvailableStations(world, origin, site.Radius);
+                if (watching)
+                    site.CheckIdle(now, stations, station =>
+                    {
+                        station.IsBurning = false;
+                        station.UpdateLightState(world, station.blockValue);
+                        station.UpdateVisible();
+                    });
+                if (!crafting) continue;
                 if (!Settings.CanDeliver(player.position, origin, site) || player.bag?.ItemGrid == null)
                 {
                     history.Update(stations, site);

@@ -4,14 +4,19 @@ After a supply run, your backpack holds both loot and supplies you need for the 
 Stash sorts the loot into boxes. Restock brings supplies back from storage.
 
 With a [loadout](loadouts.md), both actions use the quantity you want to carry.
-For example, set **Keep** to 10 Repair Kits. If you return with 14, Stash puts four away.
+For example, set **Carry** to 10 Repair Kits. If you return with 14, Stash puts four away.
 If you return with six, Restock looks for four more.
 
 ## Preview a transfer
 
-In **Inventory**, choose **Stash** to put items away. Choose **Restock** to fill existing stacks or meet your loadout's Keep quantities.
+On **Home**, choose **Stash** to put items away. Choose **Restock** to fill existing stacks or meet your loadout's Carry quantities.
 
-**Apply stash** and **Apply restock** affect every page in the selected category.
+**Moving** shows the stacks Workshop can transfer or combine.
+**Needs attention** shows shortages, partial moves and items without a destination.
+Expand **Keeping** to check locked slots and supplies reserved for your loadout.
+
+**Apply stash** and **Apply restock** affect every page in the selected category, including collapsed groups.
+To limit a transfer, select **Change options** and choose a category. You can also change the base or vehicle here.
 
 1. Check the base and the source or destination.
 2. Review the quantities and boxes on each page. If the transfer changes, check the revised preview.
@@ -31,14 +36,14 @@ A pin takes priority even if Restock just emptied a different box.
 
 ## Choose a location
 
-Click a box, base, loadout or vehicle name in Inventory to open a searchable
+Click a base or vehicle name under **Change options** to open a searchable
 grid. The current choice is gold. Click an entry to select it or **Back** to
 leave it unchanged. Use the arrows beside a name or scroll over it to step
 in either direction. Scrolling over the grid changes pages.
 
 - **Nearby** always follows you. For remote access, stand near your crates
   and click **Nearby / Pin a base** to save the location in this world.
-  Use **Inventory > Storage** to pin individual items.
+  Use **Manage > Storage** to pin individual items.
 - Click **Base** to choose among saved bases and Nearby. The selection also
   controls Forges. Enter the base radius first, or turn on **Remote transfers**
   under **Settings > Inventory**. Remote inventory access defaults to off and
@@ -49,17 +54,17 @@ in either direction. Scrolling over the grid changes pages.
 - Stash and Restock leave toolbelt slots and quest items alone. Stash skips
   locked slots. Restock can add to a locked backpack stack. It leaves locked
   container and vehicle slots alone. You can pin loose mods from your backpack
-  or a box. Use Expand to stash each in its own slot.
-- Engines and car batteries each need a free, unlocked slot. Choose **Expand**.
+  or a box. Use Allow new stacks to stash each in its own slot.
+- Engines and car batteries each need a free, unlocked slot. Choose **Allow new stacks**.
   Workshop can use a matching box, a remembered box or a box with a pin or category rule.
   **Overflow** can also
   use the overflow box. Batteries keep their quality and condition.
   Other single-slot items outside the game's Resources group need a pin
   or category rule unless they are loose mods.
 - To stash spare weapons, tools or armour with quality, pin the item type or
-  assign its category in **Storage > Stash rules**. Expand and Overflow modes
+  assign its category in **Storage > Accepted categories**. Allow new stacks and Overflow modes
   use one free, unlocked slot per piece in a designated box. Equipment never
-  goes to a general overflow box or a remembered location. Top up skips it.
+  goes to a general overflow box or a remembered location. Existing stacks only skips it.
   Stash preserves durability, installed mods, dyes and loaded ammunition.
 - The preview shows equipment quality and source slot. Stash keeps equipment
   matching the active loadout's saved toolbelt by type, quality and seed, even
@@ -76,8 +81,8 @@ To unload only the vehicle, select its name without **Backpack +**.
 
 1. Park within the workshop radius.
 2. Get out of the vehicle. Close the cargo window.
-3. Open **Inventory > Stash**.
-4. Check the destination base.
+3. Open **Home > Stash**.
+4. Select **Change options** and check the destination base.
 5. Click **From Backpack**.
 6. Choose **Backpack +** followed by the vehicle name and number.
 7. Check the source below each held quantity. The category filter applies to both sources.
@@ -94,7 +99,7 @@ Suppose a box has room for ten more Iron. If your backpack supplies six, the box
 If the vehicle becomes unavailable, Workshop stops the whole transfer.
 Return to the vehicle. Close its inventory. Click **Refresh** to check the new preview.
 
-**Restock** fills one destination at a time. Click **To Backpack** to choose
+**Restock** fills one destination at a time. Select **Change options**. Click **To Backpack** to choose
 a vehicle instead.
 
 ## Transfer without opening Workshop
@@ -102,7 +107,7 @@ a vehicle instead.
 If you trust your storage rules, **Immediate** skips the preview and reports the result in the game.
 
 Shortcuts use your backpack and all categories at the selected base.
-For vehicle cargo or a single category, use Inventory.
+For vehicle cargo or a single category, select **Change options** in the preview.
 
 In **Settings > Shortcuts**, choose **Immediate** for Stash, Restock or both.
 On macOS, use **Option** for **Alt**.
@@ -116,10 +121,10 @@ during immediate Restock.
 
 ## Choose a stash mode
 
-When a stack fills up, the stash mode determines where the rest goes.
-Choose **Top up** to leave the excess with you, **Expand** to start new stacks or **Overflow** to use a fallback box.
+When a stack fills up, the stash mode determines where the rest goes. Set the mode in **Settings > Inventory**.
+Choose **Existing stacks only** to leave the excess with you, **Allow new stacks** to start new stacks or **Overflow** to use a fallback box.
 
-**Expand** is the default. Workshop tries boxes in this order.
+**Allow new stacks** is the default. Workshop tries boxes in this order.
 
 1. Boxes pinned for the item.
 2. Boxes with a rule for the item's category.
@@ -129,7 +134,7 @@ Choose **Top up** to leave the excess with you, **Expand** to start new stacks o
 At each step, Workshop fills matching stacks before it starts new ones.
 For example, you stash 2,000 Iron. If 200 fit in an existing stack, Workshop can start another stack with 1,800.
 
-**Top up** only fills partial stacks. **Overflow** uses Expand first, then
+**Existing stacks only** fills partial stacks. **Overflow** uses Allow new stacks first, then
 sends leftovers to containers labelled `[Overflow]`. To change that label, edit
 **Overflow box name** in **Settings > Inventory** and click **Save name**. Matching ignores case
 and surrounding spaces. An overflow box is reserved for Overflow deposits and

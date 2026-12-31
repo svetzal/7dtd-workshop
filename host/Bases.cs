@@ -145,7 +145,7 @@ namespace Workshop
             Validate(name, radius, site);
             var old = (site.Name, site.Radius, site.ShutDownIdle);
             if (site.Radius != radius && (busy || site.Automatic))
-                throw new ArgumentException("Finish orders and turn off Auto before changing radius.");
+                throw new ArgumentException("Finish orders and turn off Auto-load before changing radius.");
             site.Name = name;
             site.Radius = radius;
             site.ShutDownIdle = shutDownIdle;
@@ -159,7 +159,7 @@ namespace Workshop
         {
             var site = Selected;
             if (site == Nearby || site.Automatic || busy || XUiC_WorkshopPlan.Jobs.Any(j => j.Location == site))
-                throw new ArgumentException("Turn off Auto, finish orders and reassign proposals first.");
+                throw new ArgumentException("Turn off Auto-load, finish orders and reassign proposals first.");
             int index = locations.IndexOf(site);
             locations.RemoveAt(index);
             try { Save(); }

@@ -27,7 +27,7 @@ namespace Workshop
             ReserveIndex = index;
         }
 
-        public string ButtonLabel => Active ? "Auto ON" : "Auto OFF";
+        public string ButtonLabel => Active ? "Auto-load ON" : "Auto-load OFF";
 
         public void Toggle(object session, IForgeAutomation automation, bool stale)
         {

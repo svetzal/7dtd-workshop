@@ -57,6 +57,7 @@ namespace WorkshopGuide
             (WorkshopTabs.Inventory, "vehicle-stash"),
             (WorkshopTabs.Inventory, "prepare"),
             (WorkshopTabs.Inventory, "restock"),
+            (WorkshopTabs.Inventory, "boxes"),
             (WorkshopTabs.Inventory, "storage"),
             (WorkshopTabs.Inventory, "stash-rules"),
             (WorkshopTabs.Inventory, "loadouts"),

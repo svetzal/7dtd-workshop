@@ -79,7 +79,12 @@ namespace Workshop
     {
         public string Name;
         public int Held;
-        public bool FromVehicle;
+        public bool FromVehicle, Kept;
+        public void Keep(string reason)
+        {
+            Kept = true;
+            Note = reason;
+        }
         public int Moved, Combined, Missing;
         public string Note, SlotDetail;
         public readonly List<string> Routes = new List<string>();
@@ -129,7 +134,7 @@ namespace Workshop
                     var line = new InventoryLine { Name = target.Key, Held = held };
                     Lines.Add(line);
                     int need = target.Value - held;
-                    if (need <= 0) { line.Note = "Keep target met"; continue; }
+                    if (need <= 0) { line.Keep("Carry target met"); continue; }
                     for (int pass = 0; pass < 2 && line.Moved < need; pass++)
                     for (int i = 0; i < cargo.After.Length && line.Moved < need; i++)
                     {
@@ -155,14 +160,14 @@ namespace Workshop
                 Lines.Add(line);
                 bool single = StorageGrid.SingleSlot(stack);
                 if (single) line.SlotDetail = (stack.itemValue.HasQuality ? $"Q{stack.itemValue.Quality}   /   " : "") + $"Slot {slot + 1}";
-                if (cargo.Locked[slot] && !(restock && backpack)) line.Note = "Locked slot";
-                else if (stack.itemValue.ItemClass.IsQuestItem) line.Note = "Quest item";
+                if (cargo.Locked[slot] && !(restock && backpack)) line.Keep("Locked slot");
+                else if (stack.itemValue.ItemClass.IsQuestItem) line.Keep("Quest item");
                 else if (single)
                 {
-                    if (restock) line.Note = "Restock skips single-slot items";
+                    if (restock) line.Keep("Restock skips single-slot items");
                     else if (active != null && active.Belt.Any(item => item != null && LoadoutExchange.Exact(stack, item)))
-                        line.Note = "Keep for " + active.Name;
-                    else if (mode == StashMode.TopUp) line.Note = "Choose Expand to use a free slot";
+                        line.Keep("Carry for " + active.Name);
+                    else if (mode == StashMode.TopUp) line.Note = "Select Allow new stacks to use a free slot";
                     else Stash(cargo, slot, boxes, mode, line, 1, single: true);
                 }
                 else if (!StorageGrid.Storable(stack))
@@ -192,7 +197,7 @@ namespace Workshop
                             line.Routes.Add($"Backpack slot {i + 1} +{amount:N0}   /   Stack {cargo.After[i].count:N0}");
                         }
                     }
-                    if (limit <= 0 && line.Combined == 0) line.Note = "Keep for " + loadout.Name;
+                    if (limit <= 0 && line.Combined == 0) line.Keep("Carry for " + loadout.Name);
                 }
             }
         }
@@ -226,7 +231,7 @@ namespace Workshop
         static void Restock(StorageGrid cargo, int slot, List<StorageGrid> boxes, InventoryLine line, int? target)
         {
             int need = target ?? (line.Held == 0 ? int.MaxValue : cargo.Before[slot].itemValue.ItemClass.MaxCount - line.Held);
-            if (need <= 0) { line.Note = "Full"; return; }
+            if (need <= 0) { line.Keep("Full"); return; }
             foreach (var box in boxes.OrderByDescending(b => b.Homes.TryGetValue(line.Name, out var home) && home.Pinned))
             {
                 int moved = 0;
@@ -298,11 +303,11 @@ namespace Workshop
             }
             if (designatedOnly)
             {
-                line.Note = matched ? "No free compatible slot in designated boxes" : "Pin this item or set a Stash rule";
+                line.Note = matched ? "No free compatible slot in designated boxes" : "Choose Store here or add an accepted category";
                 return;
             }
             line.Note = matched ? (single ? "No free compatible slot in matching boxes" : $"No space for {limit - line.Moved:N0}") :
-                single ? "Pin this item or set a Stash rule" : "No matching storage";
+                single ? "Choose Store here or add an accepted category" : "No matching storage";
         }
 
         public bool Matches(InventoryPlan other)

@@ -10,7 +10,7 @@ On macOS, use **Option** for every **Alt** shortcut.
 
 | Keys | Action |
 | --- | --- |
-| Left / Right | Switch between Home, Crafting, Inventory, Bases and Settings |
+| Left / Right | Switch between Home, Crafting, Manage and Settings |
 | Up / Down | Move one page within the current view |
 | Alt+Up | On the forge plan, rescan and cycle through reserve percentages |
 | Alt+Backslash | On the forge plan, start or stop automatic loading, fuelling and ignition |
@@ -28,7 +28,7 @@ For toolbelt changes and expedition updates, see [Prepare with one shortcut](loa
 In **Settings > Shortcuts**, click the key beside each action to cycle
 through the choices or turn it off. Choose a mode for each action separately.
 
-- **Preview** opens Inventory. Review the moves and click **Apply stash** or
+- **Preview** opens the transfer preview. Review the moves and click **Apply stash** or
   **Apply restock**. This is the default for both shortcuts.
 - **Immediate** moves items and shows a short message. Hold **Shift** with
   the shortcut to open a preview instead, even after changing the key.
@@ -39,12 +39,12 @@ through the choices or turn it off. Choose a mode for each action separately.
 
 Stash and Restock start with your backpack, all categories and the selected
 base. They follow the same slot locks, storage rules and loadout targets
-as the Inventory panel. If the base is out of range, move closer, choose
+as the preview. If the base is out of range, move closer, choose
 Nearby or enable remote transfers in **Settings > Inventory**.
 
 Immediate Restock uses available stock first. To let it spend ingredients,
 turn on **Craft missing supplies on immediate Restock** and **Craft missing**
-in your active loadout. This applies only to backpack Keep quantities.
+in your active loadout. This applies only to backpack Carry quantities.
 Check **Crafting > Progress** for queued orders. To check ingredient costs
 before you commit, use the preview.
 
@@ -55,17 +55,15 @@ away from the game cancels a pending transfer.
 
 By default the scan uses a 15 m sphere around the player and checks block centres in loaded chunks.
 It reads player-placed storage owned by the local player. It skips busy boxes, world loot
-and drones. Only Inventory can use explicitly selected vehicle cargo.
+and drones. Select vehicle cargo in the transfer preview.
 
-Click a section to return to its last panel in this world session. The second
-row selects a panel within the section.
+Home opens Overview. Manage opens Storage. Crafting and Settings remember the last panel you used in this session. Use the second row to select another panel.
 
 | Section | Panels |
 | --- | --- |
-| Home | Loadout readiness, submitted orders and workstation activity |
+| Home | Overview, Stash, Restock, Find |
 | Crafting | Plan, Progress, Forges |
-| Inventory | Stash, Restock, Storage, Loadouts, Find, Organize |
-| Bases | Locations, Workstations |
+| Manage | Storage, Organize, Loadouts, Bases, Workstations |
 | Settings | Crafting, Inventory, Shortcuts |
 
 ## Crafting settings
@@ -83,7 +81,7 @@ Workshop saves these choices on this computer across worlds and restarts.
   The default is 15 m. This setting applies to Nearby and new bases.
 - **Job ingredients** defaults to Storage first. Workshop uses unlocked backpack
   slots for any shortfall. Backpack first reverses that order. Storage only protects
-  the whole backpack. The toolbelt is always excluded. Fuel and forge Auto use boxes.
+  the whole backpack. The toolbelt is always excluded. Fuel and forge Auto-load use boxes.
 - **Recipe preference** defaults to As selected. Fewer inputs minimizes the total
   number of direct ingredient units, including smelted units. It counts each unit
   equally. Fastest minimizes the estimated finish time across the assigned stations,
@@ -101,7 +99,7 @@ deliveries with the order, including the loadout name and toolbelt slot targets.
 
 ## Inventory settings
 
-If loot stays in your backpack when a stack fills up, **Expand** lets Stash open another stack.
+If loot stays in your backpack when a stack fills up, **Allow new stacks** lets Stash open another stack.
 To reach boxes at a saved base while you travel, enable **Remote transfers**.
 This setting does not change where you receive finished crafting orders.
 

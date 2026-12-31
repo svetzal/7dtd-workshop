@@ -26,7 +26,7 @@ Click **×** to remove a planned job. Workshop recalculates the remaining jobs. 
 
 ## Submit the plan
 
-Submitted jobs can use unlocked ingredients and fuel below the forge Auto reserve. Lock slots to protect those items.
+Submitted jobs can use unlocked ingredients and fuel below the forge Auto-load reserve. Lock slots to protect those items.
 For automatic ingredient crafting, allow backpack ingredients and choose **At base** or **Remote** pickup.
 Leave space in unlocked backpack slots.
 

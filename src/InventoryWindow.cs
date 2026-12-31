@@ -8,7 +8,7 @@ namespace Workshop
     public sealed partial class Diagnostics
     {
         static readonly string[] inventoryPages = { "Stash", "Restock", "Storage", "Loadouts", "Find", "Organize" };
-        static readonly string[] stashModes = { "Top up", "Expand", "Overflow" };
+        static readonly string[] stashModes = { "Existing stacks only", "Allow new stacks", "Overflow" };
         InventoryOptions inventoryOptions;
         InventorySurvey inventory;
         InventoryPlan transfer;
@@ -19,19 +19,24 @@ namespace Workshop
         string inventoryMessage, editOverflow;
         BoxChoice[] boxChoices;
         int boxIndex;
+        bool boxDetail, transferOptions;
+        readonly TransferPreview preview = new TransferPreview();
         string BoxPreference => BoxChoice.Preference(loadoutDirectory, inventorySite.Name);
         bool inventoryNeedsScan = true, inventoryWarning, loadingStorage, showingReceipt;
         readonly List<StorageRow> homeItems = new List<StorageRow>();
         int InventoryCount => navigation.Inventory == InventoryPage.Organize ? organization?.Moves.Count ?? 0 :
             navigation.Inventory == InventoryPage.Find ? matches.Count :
             navigation.Inventory == InventoryPage.Loadouts ? LoadoutCount :
-            navigation.Inventory == InventoryPage.Homes ? (storageView == StorageView.Rules ? ruleNames.Length : homeItems.Count) : transfer?.Lines.Count ?? 0;
+            navigation.Inventory == InventoryPage.Homes ? (!boxDetail ? boxChoices?.Length ?? 0 :
+                storageView == StorageView.Rules ? ruleNames.Length : homeItems.Count) : transfer == null ? 0 : preview.Rows.Count;
 
         public bool CanLoadStorage(EntityPlayerLocal player) =>
             navigation.Inventory != InventoryPage.Find && InventorySurvey.InReach(player.position, Bases.Selected, inventoryOptions.Remote);
 
         public void PreviewInventory(bool restock, bool prepare)
         {
+            transferOptions = false;
+            preview.Reset();
             picker = null;
             cargoVehicle = null;
             withBackpack = false;
@@ -120,19 +125,28 @@ namespace Workshop
 
         void OpenInventory(InventoryPage page)
         {
+            SelectInventory(page);
+            ResetInventory();
+        }
+
+        void SelectInventory(InventoryPage page)
+        {
+            transferOptions = boxDetail = false;
+            storageView = StorageView.Contents;
+            preview.Reset();
+            RefreshInventory();
             navigation.Inventory = page;
             filters.Remove(page);
             cargoVehicle = null;
             withBackpack = false;
             loadoutView = page == InventoryPage.Loadouts ? LoadoutView.Preview : LoadoutView.Supplies;
-            ResetInventory();
         }
 
         void ScanInventory(bool apply, bool spend = true)
         {
             inventoryNeedsScan = false;
             loadingStorage = showingReceipt = false;
-            var preview = organization;
+            var earlierOrganization = organization;
             organization = null;
             var previous = transfer;
             var earlierOrders = supplyCrafts.Select(o => (o.Name, o.Recipe, o.Crafts, o.Summary)).ToList();
@@ -140,6 +154,7 @@ namespace Workshop
             exchange = null;
             inventory = null;
             transfer = null;
+            boxChoices = null;
             homeItems.Clear();
             ruleNames = Array.Empty<string>();
             filter = null;
@@ -169,7 +184,7 @@ namespace Workshop
                 var plan = new StorageOrganization(inventory.Boxes, filter);
                 if (apply)
                 {
-                    plan.Apply(preview);
+                    plan.Apply(earlierOrganization);
                     showingReceipt = true;
                     RequestedTab = WorkshopTabs.Inventory;
                 }
@@ -187,7 +202,7 @@ namespace Workshop
                 boxChoices = BoxChoice.Sorted(inventory.Containers);
                 boxIndex = BoxChoice.Restore(boxChoices, PlayerPrefs.GetString(BoxPreference, ""));
                 var box = inventory.Boxes[boxChoices[boxIndex].Index];
-                if (box.Overflow) return;
+                if (!boxDetail || box.Overflow) return;
                 if (storageView == StorageView.Rules)
                 {
                     ruleNames = categories.Names.ToArray();
@@ -217,6 +232,7 @@ namespace Workshop
             transfer.Apply();
             showingReceipt = true;
             transfer.Lines.RemoveAll(line => line.Moved == 0 && line.Combined == 0 && line.Missing == 0);
+            preview.Refresh(transfer.Lines);
             inventoryMessage = transfer.Combined > 0 ?
                 $"Stashed {count:N0} items. Combined {transfer.Combined:N0} in your backpack." :
                 $"Moved {count:N0} items. Review the containers above or refresh for a new preview.";
@@ -230,6 +246,7 @@ namespace Workshop
             var sorted = transfer.Lines.OrderBy(l => categories.For(l.Name)).ThenBy(l => ItemLabel(l.Name)).ToList();
             transfer.Lines.Clear();
             transfer.Lines.AddRange(sorted);
+            preview.Refresh(sorted);
         }
 
         static string ItemLabel(string name) => ItemClass.GetItemClass(name, false) is ItemClass item ? SupplyNames.Display(item) : name;
@@ -245,7 +262,14 @@ namespace Workshop
                 if (finding && GUI.enabled && Time.unscaledTime >= nextStockScan) inventoryNeedsScan = true;
                 if (inventoryNeedsScan && GUI.enabled) ScanInventory(false);
                 if (Button(new Rect(775, 49, 155, 38), "Refresh")) ResetInventory();
-                if (DrawCategoryFilter()) return;
+                bool task = navigation.Inventory == InventoryPage.Stash || navigation.Inventory == InventoryPage.Restock;
+                bool compact = task && !transferOptions;
+                if (task && Button(new Rect(567, 49, 201, 38), compact ? "Change options" : "Hide options"))
+                {
+                    transferOptions = compact;
+                    return;
+                }
+                if (!compact && DrawCategoryFilter()) return;
                 if (finding)
                 {
                     if (inventoryWarning) Text(new Rect(15, 150, 900, 60), inventoryMessage, 16, Warn);
@@ -253,10 +277,10 @@ namespace Workshop
                     return;
                 }
                 bool noBase = Bases.Locations.Count == 1;
-                if (inventoryOptions.Remote && Bases.Selected == Bases.Nearby)
+                if (!task && navigation.Inventory != InventoryPage.Homes && inventoryOptions.Remote && Bases.Selected == Bases.Nearby)
                     Text(new Rect(568, 49, 203, 38), noBase ? "Remote needs a saved base" : "Nearby is local only", 14, Warn, TextAnchor.MiddleCenter, true, true);
                 var baseArea = new Rect(8, 100, 305, 41);
-                if (noBase)
+                if (!compact && noBase)
                 {
                     if (Button(baseArea, "Nearby   /   Pin a base   >"))
                     {
@@ -265,7 +289,7 @@ namespace Workshop
                         return;
                     }
                 }
-                else if (Selector(baseArea, "Base   /   " + Bases.Selected.Name, () =>
+                else if (!compact && Selector(baseArea, "Base   /   " + Bases.Selected.Name, () =>
                 {
                     var sites = Bases.Locations.ToList();
                     return new InventoryPicker("Select base", sites.Select(site => site.Name), sites.IndexOf(Bases.Selected), i =>
@@ -311,40 +335,61 @@ namespace Workshop
             string cargo = withBackpack && transfer?.CombinedVehicle != null ? "Backpack + " + transfer.CombinedVehicle :
                 ReferenceEquals(cargoVehicle, null) ? "Backpack" :
                 cargoVehicle == null ? "Unavailable" : VehicleLabel(cargoVehicle);
-            if (Selector(new Rect(320, 100, 323, 41), (restock ? "To   " : "From   ") + cargo, () =>
+            if (!transferOptions)
             {
-                var vehicles = InventorySurvey.Vehicles(world, player, Radius).ToList();
-                int selectedVehicle = vehicles.FindIndex(v => ReferenceEquals(v, cargoVehicle));
-                return InventoryPicker.Cargo(restock, vehicles.Select(VehicleLabel), selectedVehicle,
-                    withBackpack, (index, both) =>
-                    {
-                        cargoVehicle = index < 0 ? null : vehicles[index];
-                        withBackpack = both;
-                        ResetInventory();
-                        if (vehicles.Count == 0) inventoryMessage = "No available owned vehicles nearby.";
-                    });
-            })) return;
-            if (loadouts?.Active != null && !withBackpack && ReferenceEquals(cargoVehicle, null))
-            {
-                if (Button(new Rect(650, 100, 280, 41), "Prepare   /   " + loadouts.Active.Name))
-                { OpenInventory(InventoryPage.Loadouts); return; }
+                string route = restock ? inventorySite.Name + "  >  " + cargo : cargo + "  >  " + inventorySite.Name;
+                string carry = loadouts?.Active != null && (withBackpack || ReferenceEquals(cargoVehicle, null)) ?
+                    "    /    Carry " + loadouts.Active.Name : "";
+                string category = filter?.Selected == null || filter.Selected == ItemCategories.All ? "" : "    /    " + filter.Selected;
+                Text(new Rect(15, 98, 910, 45), route + carry + category, 16, Secondary, wrap: true);
             }
-            else if (restock) Text(new Rect(655, 100, 275, 41), "Fill existing stacks", 16, Secondary);
-            else if (Button(new Rect(650, 100, 280, 41), "Mode   /   " + stashModes[(int)inventoryOptions.Mode] + "   >"))
+            else
             {
-                inventoryOptions.Mode = (StashMode)(((int)inventoryOptions.Mode + 1) % 3);
-                inventoryOptions.Save();
-                ResetInventory();
-                return;
+                if (Selector(new Rect(320, 100, 323, 41), (restock ? "To   " : "From   ") + cargo, () =>
+                {
+                    var vehicles = InventorySurvey.Vehicles(world, player, Radius).ToList();
+                    int selectedVehicle = vehicles.FindIndex(v => ReferenceEquals(v, cargoVehicle));
+                    return InventoryPicker.Cargo(restock, vehicles.Select(VehicleLabel), selectedVehicle,
+                        withBackpack, (index, both) =>
+                        {
+                            cargoVehicle = index < 0 ? null : vehicles[index];
+                            withBackpack = both;
+                            ResetInventory();
+                            if (vehicles.Count == 0) inventoryMessage = "No available owned vehicles nearby.";
+                        });
+                })) return;
+                if (loadouts?.Active != null && !withBackpack && ReferenceEquals(cargoVehicle, null))
+                {
+                    if (Button(new Rect(650, 100, 280, 41), "Prepare loadout"))
+                    { OpenInventory(InventoryPage.Loadouts); return; }
+                }
+                else if (restock) Text(new Rect(655, 100, 275, 41), "Fill existing stacks", 16, Secondary);
+                else if (Button(new Rect(650, 100, 280, 41), stashModes[(int)inventoryOptions.Mode] + "   >"))
+                {
+                    inventoryOptions.Mode = (StashMode)(((int)inventoryOptions.Mode + 1) % 3);
+                    inventoryOptions.Save();
+                    ResetInventory();
+                    return;
+                }
             }
             Text(new Rect(16, 145, 282, 32), "ITEM", 15, Color.white, bold: true);
             Text(new Rect(300, 145, 180, 32), showingReceipt ? "BEFORE    MOVED" : "HELD       MOVING", 15, Color.white, bold: true);
             Text(new Rect(492, 145, 425, 32), restock ? "FROM STORAGE" : "DESTINATION", 15, Color.white, bold: true);
             if (transfer == null) return;
-            for (int i = offset; i < Math.Min(transfer.Lines.Count, offset + rows); i++)
+            for (int i = offset; i < Math.Min(preview.Rows.Count, offset + rows); i++)
             {
-                var line = transfer.Lines[i];
+                var row = preview.Rows[i];
+                var line = row.Line;
                 int y = 179 + (i - offset) * 55;
+                if (line == null)
+                {
+                    if (Button(new Rect(5, y + 4, 929, 44), row.Title(showingReceipt)))
+                    {
+                        preview.Toggle(row.Group, transfer.Lines);
+                        return;
+                    }
+                    continue;
+                }
                 Fill(new Rect(5, y, 929, 52), i % 2 == 0 ? Slate : Ink);
                 var item = ItemClass.GetItemClass(line.Name, false);
                 Icon(new Rect(10, y + 2, 48, 48), item?.GetIconName());
@@ -365,8 +410,8 @@ namespace Workshop
             if (transfer.Lines.Count == 0) Text(new Rect(18, 198, 888, 45),
                 filter.Selected != ItemCategories.All ? "No matches. Select All categories to see other items." :
                 restock && loadouts.Active != null && ReferenceEquals(cargoVehicle, null) ?
-                    "Set Keep quantities in Loadouts to restock supplies." :
-                restock && ReferenceEquals(cargoVehicle, null) ? "Backpack empty. Set Keep in Loadouts to restock from zero." :
+                    "Set Carry quantities in Loadouts to restock supplies." :
+                restock && ReferenceEquals(cargoVehicle, null) ? "Backpack empty. Set Carry in Loadouts to restock from zero." :
                 withBackpack ? "Backpack and vehicle are empty." : cargo + " is empty.", 18, Secondary);
             if (inventoryMessage == null && CanCraft)
                 Text(new Rect(14, 515, 685, 49), $"Move {transfer.Total:N0} items and queue {supplyCrafts.Count(o => o.Recipe != null)} craft jobs", 17);
@@ -382,7 +427,7 @@ namespace Workshop
             else if (inventoryMessage == null && inventoryOptions.Remote && Bases.Selected == Bases.Nearby && inventory.Boxes.Count == 0)
                 Text(new Rect(14, 515, 685, 49), Bases.Locations.Count == 1 ?
                     "No nearby storage. Pin a base at your crates before you travel." :
-                    "No nearby storage. Click Base and choose a saved location for remote access.", 16, Warn, wrap: true);
+                    "No nearby storage. Use Change options to choose a saved base.", 16, Warn, wrap: true);
             else if (inventoryMessage == null)
                 Text(new Rect(14, 515, 685, 49), $"{inventory.Boxes.Count} containers    /    {transfer.Total:N0} items to move", 17, Secondary);
             if (showingReceipt)
@@ -406,7 +451,7 @@ namespace Workshop
             if (moves.Count == 0)
                 Text(new Rect(14, 187, 910, 55), inventory.Boxes.Count == 0 ? "No accessible boxes here." :
                     organization.Waiting > 0 ? "Free an unlocked slot in a destination box, then refresh." :
-                    "No moves available. Set pins or Stash rules in Storage to move items between boxes.", 16);
+                    "No moves available. Set pins or accepted categories in Storage to move items between boxes.", 16);
             for (int i = offset; i < Math.Min(moves.Count, offset + rows); i++)
             {
                 var move = moves[i];
@@ -435,6 +480,17 @@ namespace Workshop
         {
             if (inventory == null) return;
             if (inventory.Boxes.Count == 0) { Text(new Rect(330, 100, 575, 41), "No accessible storage here."); return; }
+            if (!boxDetail)
+            {
+                DrawBoxList(offset, rows);
+                return;
+            }
+            if (Button(new Rect(567, 49, 201, 38), "< All boxes"))
+            {
+                boxDetail = false;
+                ResetInventory();
+                return;
+            }
             var selectedBox = boxChoices[boxIndex];
             var box = inventory.Boxes[selectedBox.Index];
             string storageKey = selectedBox.Key;
@@ -461,7 +517,7 @@ namespace Workshop
                     row.Pins.Length > 0 ? Color.white : Secondary, wrap: true);
                 if (multiple && Button(new Rect(578, y + 5, 78, 42), $"{row.Index + 1}/{row.Pins.Length} >"))
                     row.Index = (row.Index + 1) % row.Pins.Length;
-                bool pin = home?.Pinned != true && Button(new Rect(661, y + 5, 123, 42), "Pin here");
+                bool pin = home?.Pinned != true && Button(new Rect(661, y + 5, 123, 42), "Store here");
                 if (pin || ((home?.Pinned == true || home?.EmptySince != null) && Button(new Rect(791, y + 5, 135, 42), "Forget here")))
                 {
                     CheckInventoryAccess(GameManager.Instance.World.GetPrimaryPlayer());
@@ -480,7 +536,7 @@ namespace Workshop
             Text(new Rect(22, 112, 292, 44), "Stash mode", 19, Color.white, bold: true);
             var mode = (StashMode)Choice(112, stashModes, (int)inventoryOptions.Mode);
             if (mode != inventoryOptions.Mode) { inventoryOptions.Mode = mode; inventoryOptions.Save(); }
-            Text(new Rect(22, 160, 886, 40), "Expand opens extra stacks in matching boxes. Overflow also uses the named box as a last resort.", 16);
+            Text(new Rect(22, 160, 886, 40), "Allow new stacks uses free slots in matching boxes. Overflow also uses the named box as a last resort.", 16);
             Text(new Rect(22, 210, 271, 44), "Overflow box name", 18, Color.white);
             GUI.SetNextControlName("OverflowName");
             baseField ??= new GUIStyle(GUI.skin.textField) { fontSize = 20, alignment = TextAnchor.MiddleLeft };
@@ -517,7 +573,7 @@ namespace Workshop
             }
             Shortcut(108, false);
             Shortcut(157, true);
-            Text(new Rect(22, 206, 162, 42), "Prepare", 18, Color.white, bold: true);
+            Text(new Rect(22, 206, 162, 42), "Prepare loadout", 18, Color.white, bold: true);
             if (Button(new Rect(190, 206, 214, 42), InventoryKeys.PrepareLabel)) InventoryKeys.Cycle(null);
             bool immediate = InventoryKeys.ImmediatePrepare;
             bool preview = Button(new Rect(416, 206, 244, 42), "Preview", !immediate);
@@ -535,7 +591,7 @@ namespace Workshop
             Option(409, "Immediate Prepare: unload one nearby vehicle", InventoryKeys.Vehicle, InventoryKeys.ToggleVehicle);
             Option(456, "Prepare progress and ready messages", InventoryKeys.Notify, InventoryKeys.ToggleNotify);
             Text(new Rect(22, 498, 895, 30), "Crafting and repairs also require permission in your loadout.", 16);
-            Text(new Rect(22, 529, 895, 30), @"Alt+J   Workshop      Esc   Close      Alt+Down   Refresh      Alt+Up   Reserve      Alt+\   Auto", 15);
+            Text(new Rect(22, 529, 895, 30), @"Alt+J   Workshop      Esc   Close      Alt+Down   Refresh      Alt+Up   Reserve      Alt+\   Auto-load", 15);
         }
     }
 }

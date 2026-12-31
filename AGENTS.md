@@ -58,7 +58,7 @@ Use both skills in the technical-writing plugin on the changed chapters and thei
 3. Build with Python 3.9 or later and mdBook 0.5.4. Run `python3 book/build.py`.
    Serve the result with `python3 -m http.server 8000 --directory book/book`. Follow the changed tasks at <http://localhost:8000/>.
 
-For each release candidate, follow the [capture procedure](CONTRIBUTING.md#capture-21-guide-examples-for-a-release).
+For each release candidate, follow the [capture procedure](CONTRIBUTING.md#capture-guide-examples-for-a-release).
 Quit the game before installing the separate developer add-on from `./capture/build.sh`.
 In a solo world, close all menus and Workshop. Press **F8** once. Run `python3 capture/review.py` after capture.
 

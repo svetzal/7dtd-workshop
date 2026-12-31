@@ -7,15 +7,15 @@ Check the reason beside the item in the Stash preview. It tells you whether to c
 | What you see | What to check |
 | --- | --- |
 | Locked slot | Unlock the slot in the game if you want to move the item. |
-| Keep for Combat | Check Supplies and the saved toolbelt in the active loadout. Locked stacks count toward Keep. |
+| Carry for Combat | Check Supplies and the saved toolbelt in the active loadout. Locked stacks count toward Carry. |
 | No matching storage | Select the correct base. Put one stack in a box, pin the item, or add a [stash rule](storage.md). |
-| Choose Expand to use a free slot | Select Expand in Settings > Inventory. Each engine, battery or piece of equipment needs its own unlocked slot. |
-| Pin this item or set a Stash rule | Choose a destination in Storage. A matching weapon in a box is insufficient. |
+| Select Allow new stacks to use a free slot | Select Allow new stacks in Settings > Inventory. Each engine, battery or piece of equipment needs its own unlocked slot. |
+| Choose Store here or add an accepted category | Choose a destination in Storage. A matching weapon in a box is insufficient. |
 | No free compatible slot | Free a slot in the pinned or category box. Equipment skips general overflow. |
 
 ## Why won't Restock replace my last lock pick?
 
-A pin sets the preferred source. Open **Inventory > Loadouts > Supplies**. Set Keep for lock picks. If the item is absent from your backpack, make sure an accessible box contains it.
+A pin sets the preferred source. Open **Manage > Loadouts > Supplies**. Set Carry for lock picks. If the item is absent from your backpack, make sure an accessible box contains it.
 
 ## Why is my base missing from Find?
 

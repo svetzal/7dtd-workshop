@@ -12,7 +12,7 @@ PANELS = (
     "plan", "plan-ready",
     "progress",
     "forges",
-    "stash", "vehicle-stash", "prepare", "restock", "storage", "stash-rules", "loadouts", "toolbelt", "find", "organize",
+    "stash", "vehicle-stash", "prepare", "restock", "boxes", "storage", "stash-rules", "loadouts", "toolbelt", "find", "organize",
     "locations", "workstations",
     "settings-crafting", "settings-inventory", "settings-shortcuts",
 )

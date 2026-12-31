@@ -168,7 +168,18 @@ class ForgeInventory
         InventoryPlan Plan(bool restock = false, StashMode mode = StashMode.Expand, bool backpack = true) =>
             new InventoryPlan(new StorageGrid(pack, "Bag"), new List<StorageGrid> { new StorageGrid(metal, "Metal") },
                 restock, mode, backpack);
-        Check(Plan(false, StashMode.TopUp).Total == 200, "Top up opened a slot");
+        var partial = Plan(false, StashMode.TopUp);
+        var groups = new TransferPreview();
+        groups.Refresh(partial.Lines);
+        Check(partial.Total == 200 && groups.Rows.First().Group == TransferGroup.Attention &&
+            groups.Rows[1].Line.Moved == 200 && groups.Rows.Last().Title(false) == "+   Keeping   (1)",
+            "A partial transfer needs attention and a locked stack starts collapsed");
+        groups.Toggle(TransferGroup.Keeping, partial.Lines);
+        Check(groups.Rows.Last().Line.Note == "Locked slot", "Cannot inspect a locked stack");
+        groups.Reset();
+        var full = new StorageGrid(Slots(1, 1), "Full");
+        Check(Diagnostics.Occupancy(full) == "2/2   Full" &&
+            Diagnostics.Occupancy(new StorageGrid(metal, "Metal")) == "1/2   1 free", "Box capacity counts slots, not items");
         try
         {
             new InventoryPlan(new StorageGrid(pack, "Bag"), new List<StorageGrid> { new StorageGrid(pack, "Duplicate") },
@@ -177,6 +188,10 @@ class ForgeInventory
         }
         catch (InvalidOperationException) {}
         var preview = Plan();
+        groups.Refresh(preview.Lines);
+        Check(groups.Rows.First().Title(false) == "-   Moving   (1)" && groups.Rows.Count == 3, "Default preview groups");
+        groups.Toggle(TransferGroup.Moving, preview.Lines);
+        Check(groups.Rows.Count == 2, "Collapsed transfers still visible");
         Check(preview.Total == 2000 && preview.Matches(Plan()) && pack[0].count == 2000 && metal[1].IsEmpty(),
             "Preview changed the inventory or ignored extra slots");
         metal.SetLocked(1, true);
@@ -846,14 +861,14 @@ class ForgeInventory
                 }, false, mode, true, book.Active);
             Check(StorageRow.StoredNames(bag).Distinct().Single() == names[4] && !StorageRow.StoredNames(bag, false).Any(),
                 "Equipment must be pinnable without learning a destination");
-            Check(DepositEquipment(false).Total == 0 && DepositEquipment(false).Lines[1].Note.Contains("Pin") &&
+            Check(DepositEquipment(false).Total == 0 && DepositEquipment(false).Lines[1].Note.Contains("Store here") &&
                 DepositEquipment(true, StashMode.TopUp).Total == 0, "Equipment escaped explicit routing");
             tool.IsQuestItem = true;
             Check(DepositEquipment(true).Total == 0 && !StorageRow.StoredNames(bag).Any(), "Quest item became eligible");
             tool.IsQuestItem = false;
             var limited = DepositEquipment(true);
             Check(limited.Total == 1 && limited.Lines[2].Note.Contains("No free") &&
-                limited.Lines[0].Note == "Keep for Tools" && limited.Lines[3].Note == "Locked slot",
+                limited.Lines[0].Note == "Carry for Tools" && limited.Lines[3].Note == "Locked slot",
                 "Did not respect loadout, locked slots or available equipment space");
             pins[names[4]] = new Home { Pinned = true };
             var preview = DepositEquipment(true);
@@ -910,7 +925,7 @@ class ForgeInventory
                 StorageRow.StoredNames(parts, false).SequenceEqual(new[] { "smallEngine", "carBattery" }),
                 "Single-slot resources missing from Storage");
             var top = StashPartsPlan(StashMode.TopUp);
-            Check(top.Total == 0 && top.Lines.All(r => r.Note.Contains("Expand")), "Top up offered a single-slot move");
+            Check(top.Total == 0 && top.Lines.All(r => r.Note.Contains("Allow new stacks")), "Top up offered a single-slot move");
             var ordinary = StashPartsPlan(StashMode.Expand);
             Check(ordinary.Total == 2 && ordinary.Lines[2].Note.Contains("No free") &&
                 ordinary.Lines[0].Routes.Single().Contains("Matching item"), "Wrong parts capacity");

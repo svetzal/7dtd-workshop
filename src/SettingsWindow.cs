@@ -32,7 +32,7 @@ namespace Workshop
 
             Text(new Rect(20, 226, 270, 44), "Job ingredients", 20, Color.white, TextAnchor.MiddleLeft, true);
             var sources = (Ingredients)Choice(226, sourceChoices, (int)Settings.Sources);
-            Text(new Rect(20, 279, 900, 36), "Locked slots and the toolbelt stay protected. Fuel and forge Auto use storage only.", 16);
+            Text(new Rect(20, 279, 900, 36), "Locked slots and the toolbelt stay protected. Fuel and forge Auto-load use storage only.", 16);
 
             Text(new Rect(20, 344, 270, 44), "Recipe preference", 20, Color.white, TextAnchor.MiddleLeft, true);
             var preference = (RecipePreference)Choice(344, recipeChoices, (int)Settings.Preference);

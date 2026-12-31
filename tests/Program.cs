@@ -123,16 +123,23 @@ Check(!Report.InRange(6, 0, 0, 5) && Report.InRange(18, 24, 0, 30), "Configured 
 Check(WorkshopTabs.Opening(false, false) == WorkshopTabs.Home && WorkshopTabs.Opening(false, true) == WorkshopTabs.Craft &&
     WorkshopTabs.Opening(true, true) == WorkshopTabs.Inventory, "Preserve draft and shortcut entry points");
 var nav = new Navigation();
-Check(Navigation.Titles.SequenceEqual(new[] { "HOME", "CRAFTING", "INVENTORY", "BASES", "SETTINGS" }) &&
+Check(Navigation.Titles.SequenceEqual(new[] { "HOME", "CRAFTING", "MANAGE", "SETTINGS" }) &&
     Navigation.CraftPanels.SequenceEqual(new[] { WorkshopTabs.Craft, WorkshopTabs.Progress, WorkshopTabs.Forges }),
     "Plan, Progress and Forges belong together under Crafting");
 nav.Visit(WorkshopTabs.Progress);
 Check(nav.Arrow(false, false, true) == WorkshopTabs.Inventory && nav.Arrow(false, true, false) == WorkshopTabs.Home,
     "Arrows must leave the entire crafting section");
 nav.Visit(WorkshopTabs.Inventory);
-Check(nav.Arrow(false, true, false) == WorkshopTabs.Progress && nav.Arrow(false, false, true) == WorkshopTabs.Bases &&
+foreach (var task in new[] { InventoryPage.Stash, InventoryPage.Restock, InventoryPage.Find })
+{
+    nav.Inventory = task;
+    Check(nav.Active == Section.Home && nav.Arrow(false, false, true) == WorkshopTabs.Progress, "Home tasks share Home navigation");
+}
+nav.Inventory = InventoryPage.Homes;
+Check(nav.Arrow(false, true, false) == WorkshopTabs.Progress && nav.Arrow(false, false, true) == WorkshopTabs.Settings &&
     nav.Arrow(true, true, false) == null, "Remember the last crafting panel and leave search keys alone");
 nav.Visit(WorkshopTabs.Bases);
+Check(nav.Active == Section.Manage, "Bases belong to Manage");
 nav.Stations = true;
 nav.Visit(WorkshopTabs.Settings);
 nav.Settings = SettingsPage.Shortcuts;
@@ -164,6 +171,9 @@ Check(live.Due(2, true, 2.1f) && !live.Due(2, true, 2.5f) && live.Due(1, true, 2
     "Switching between live panels should show current data immediately");
 Check(!live.Due(1, false, 4) && live.Due(1, true, 5) && !live.Due(0, true, 7) &&
     live.Due(1, true, 7), "Suspend live reads outside the active panel and resume on return");
+Check(WorkshopLayout.TurnPage(0, 3, 24) == 18 && WorkshopLayout.TurnPage(18, 1, 24) == 18 &&
+    WorkshopLayout.TurnPage(18, -1, 24) == 12 && WorkshopLayout.TurnPage(0, -1, 24) == 0,
+    "Jump to a later order and page within a 24-box list");
 Check(WorkshopLayout.ClampPage(12, 6, 13) == 12 && WorkshopLayout.ClampPage(12, 6, 12) == 6 &&
     WorkshopLayout.ClampPage(6, 6, 0) == 0, "Keep the current forge page until its last station leaves range");
 float scale = WorkshopLayout.Scale(3456, 2234);
@@ -323,7 +333,7 @@ Check(mixed.Any(b => b.Forge == lowLead && b.Material == MaterialKind.Lead) &&
 
 var button = new ForgeRun();
 var factory = new SelectedStrategy();
-Check(button.ButtonLabel == "Auto OFF", "Start with a visible off state");
+Check(button.ButtonLabel == "Auto-load OFF", "Start with a visible off state");
 Check(button.Reserve == 25, "Protect a quarter stack by default");
 button.Select(3);
 button.Toggle(session, factory, true);
@@ -332,10 +342,10 @@ button.Toggle(session, null, false);
 Check(!button.Active, "A view without automation cannot start a run");
 button.Toggle(session, factory, false);
 button.Tick(session, true, false, 20);
-Check(button.ButtonLabel == "Auto ON" && button.Status == "On   75%", "Click starts selected reserve");
+Check(button.ButtonLabel == "Auto-load ON" && button.Status == "On   75%", "Click starts selected reserve");
 button.Toggle(session, factory, false);
 button.Tick(session, true, false, 25);
-Check(button.ButtonLabel == "Auto OFF" && button.Status == "Off", "Second click stops replenishment");
+Check(button.ButtonLabel == "Auto-load OFF" && button.Status == "Off", "Second click stops replenishment");
 button.Select(0);
 button.Toggle(session, factory, false);
 button.Tick(session, true, false, 30);

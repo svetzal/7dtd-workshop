@@ -5,32 +5,32 @@ The raw Iron has to melt in a forge before you can craft the bars.
 With several forges running, you can spend a lot of time checking inputs and carrying fuel.
 
 **Forges** shows what each forge can take and how much your base can supply.
-Turn on **Auto** to let Workshop load small batches, add fuel and light the forges.
+Turn on **Auto-load** to let Workshop load small batches, add fuel and light the forges.
 You choose how much material to keep in each storage box.
 
-Auto builds up smelted stock. To turn that stock into Forged Iron, [submit a crafting job](crafting.md).
+Auto-load builds up smelted stock. To turn that stock into Forged Iron, [submit a crafting job](crafting.md).
 
 ## Check the next load
 
-Auto starts off. Press **Alt+J**. Open **Crafting > Forges** to see the next proposed load.
+Auto-load starts off. Press **Alt+J**. Open **Crafting > Forges** to see the next proposed load.
 The preview leaves the station queues and storage unchanged.
 
 Each material box shows the unlocked total in accessible storage at the selected base.
-The smaller Auto count shows what remains after the reserve for each box.
+The smaller **Usable** count shows what remains after the reserve for each box.
 Both counts exclude your backpack and materials already in forges.
 
-While Forges is open, Workshop updates the counts, melt times, fuel and proposed loads every second, even with Auto off.
+While Forges is open, Workshop updates the counts, melt times, fuel and proposed loads every second, even with Auto-load off.
 Workshop keeps your page selected while it still has forges.
 
-## Start or stop Auto
+## Start or stop Auto-load
 
-Auto can relight a forge you put out by hand if material remains. Stop Auto before you work on a forge yourself.
+Auto-load can relight a forge you put out by hand if material remains. Stop Auto-load before you work on a forge yourself.
 
 1. Under **Keep / box**, choose **0%**, **25%** (default), **50%**, **75%** or **100%**.
-   Changing the reserve refreshes the preview and stops Auto. Clicking the highlighted reserve leaves Auto unchanged.
+   Changing the reserve refreshes the preview and stops Auto-load. Clicking the highlighted reserve leaves Auto-load unchanged.
 2. Check the proposed loads.
-3. Click **Auto OFF** at the top right to start. The switch moves right and reads **Auto ON**.
-4. Press **Esc** to close Workshop and resume character control. Auto keeps running.
+3. Click **Auto-load OFF** at the top right to start. The switch moves right and reads **Auto-load ON**.
+4. Press **Esc** to close Workshop and resume character control. Auto-load keeps running.
 
 ![Four forges with Auto on and a 25% reserve per box](images/forges.png)
 
@@ -46,14 +46,14 @@ coal first, then wood, crediting the burn time already in each forge. It skips b
 forges by water and forges holding other inputs. With no usable fuel the proposed load
 stays in the box. With some fuel, the forge can start and wait for more.
 
-On the Forges panel, click **Auto ON** to stop transfers. **Alt+Backslash** also toggles Auto.
+On the Forges panel, click **Auto-load ON** to stop transfers. **Alt+Backslash** also toggles Auto-load.
 Existing loads stay in place.
-Outside saved bases, Nearby Auto turns off only the forges it lit during
+Outside saved bases, Nearby Auto-load turns off only the forges it lit during
 the current run, while they are idle and in range.
 
 ## Reserve per box
 
-If you also need wood for building, set a reserve so Auto leaves you some.
+If you also need wood for building, set a reserve so Auto-load leaves you some.
 
 Workshop keeps the selected fraction of one full stack of each material in each box.
 The same rule applies separately to coal and wood. At 25%, a stack size of 6,000 gives a reserve of 1,500 Iron per box.

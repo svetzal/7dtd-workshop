@@ -623,9 +623,9 @@ class Jobs : ICraftSubmission
             Diagnostics.IconTile(slot, .5f).Bounds.Equals(new UnityEngine.Rect(24, 181, 24, 48)),
             "Wide and tall tools should stay centred and undistorted");
         string release = "v" + typeof(Diagnostics).Assembly.GetName().Version.ToString(3);
-        Check(Diagnostics.Header("Revision 3     Auto Off") == ("", "Auto Off    " + release + "+r3") &&
+        Check(Diagnostics.Header("Revision 3     Auto Off") == ("", "Auto-load Off    " + release + "+r3") &&
             Diagnostics.Header("Revision 1") == ("", release + "+r1") &&
-            Diagnostics.Header("Base 9/9 chunks     Auto On   5/5 working") == ("Base 9/9 chunks", "Auto On   5/5 working    " + release) &&
+            Diagnostics.Header("Base 9/9 chunks     Auto On   5/5 working") == ("Base 9/9 chunks", "Auto-load On   5/5 working    " + release) &&
             Diagnostics.Header("Update failed - stale data") == ("Update failed - stale data", release),
             "Keep warnings and base coverage visible with the loaded version after Auto");
         var world = (World)FormatterServices.GetUninitializedObject(typeof(World));

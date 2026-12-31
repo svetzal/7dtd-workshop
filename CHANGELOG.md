@@ -5,6 +5,18 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Choose a loadout on Home and check the next order or its blocker. Open
+  Stash, Restock and Find from Home. Manage groups Storage, Organize,
+  Loadouts, Bases and Workstations.
+- Stash and Restock group the preview by outcome. Expand Keeping to check
+  protected items. Use Change options to select a base, vehicle or category.
+- Storage lists boxes with occupied slots and accepted categories. Select a
+  box to see its contents or choose Store here to pin an item.
+- Carry sets loadout quantities. Allow new stacks and Existing stacks only
+  describe stash behaviour. Auto-load controls forge loading.
+
 ## [0.29.0] - 2026-12-30
 
 ### Added

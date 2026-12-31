@@ -25,7 +25,7 @@ For a release tag, the guide must pass before the ZIP publishes. Only after
 the release succeeds does GitHub Pages deploy the matching guide.
 The published site is <https://vetzal.ca/7dtd-workshop/>.
 
-### Capture 21 guide examples for a release
+### Capture guide examples for a release
 
 Run this check on the Mac with the local Steam game, .NET 8 SDK, Xcode
 command line tools, Python 3.9+ and ImageMagick 7. Quit the game before
@@ -47,14 +47,13 @@ does not include it.
    resolution, language and Workshop shortcuts as the reference captures.
    Stand somewhere safe. The game continues to run.
 2. Close all menus and Workshop. Press **F8** once and stay in the game.
-   The add-on draws these examples in order.
+   The add-on draws these examples.
 
    | Section | Examples |
    | --- | --- |
-   | Home | Ready loadout and expedition countdown |
-   | Crafting | Blocked and ready repair kit plans, progress, forge reserves and Auto |
-   | Inventory | Stash, combined vehicle Stash, Prepare, Restock, Storage, Stash rules, Supplies, Toolbelt, Find and Organize |
-   | Bases | Locations and Workstations |
+   | Home | Ready loadout, expedition countdown, Stash, combined vehicle Stash, Restock and Find |
+   | Crafting | Blocked and ready repair kit plans, progress, forge reserves and Auto-load |
+   | Manage | Box list, contents, accepted categories, Organize, loadout preview, Supplies, Toolbelt, Bases and Workstations |
    | Settings | Crafting, Inventory and Shortcuts |
 
    It hides the crosshair during capture and restores its previous state

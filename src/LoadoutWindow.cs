@@ -24,11 +24,11 @@ namespace Workshop
         {
             var active = loadouts.Active;
             if (active == null || (active.Keep.Count == 0 && active.Belt.Length == 0))
-                return "Choose a loadout with supplies or a toolbelt in Inventory > Loadouts.";
+                return "Choose a loadout with supplies or a toolbelt in Manage > Loadouts.";
             if (player.inventory.IsHoldingItemActionRunning()) return "Finish using your held item first.";
             var vehicles = InventoryKeys.Vehicle ? InventorySurvey.Vehicles(world, player, Radius).Take(2).ToArray() :
                 Array.Empty<EntityVehicle>();
-            if (vehicles.Length > 1) return "Multiple vehicles nearby. Choose one in Home > Prepare.";
+            if (vehicles.Length > 1) return "Multiple vehicles nearby. Choose one in Home > Prepare loadout.";
             cargoVehicle = vehicles.FirstOrDefault();
             try
             {
@@ -148,17 +148,23 @@ namespace Workshop
             Button(new Rect(791, y + 4, 59, 43), "+10") ? 10 :
             Button(new Rect(853, y + 4, 77, 43), "+100") ? 100 : 0;
 
+        InventoryPicker LoadoutPicker(bool home)
+        {
+            return new InventoryPicker("Select loadout", new[] { "No loadout" }.Concat(loadouts.All.Select(l => l.Name)),
+                loadouts.All.IndexOf(loadouts.Active) + 1, index =>
+                {
+                    loadouts.Active = index == 0 ? null : loadouts.All[index - 1];
+                    SaveLoadout(loadouts.Active == null ? LoadoutView.Manage : LoadoutView.Preview, !home);
+                    if (home)
+                        readiness = loadouts.Active == null ? null : Readiness(GameManager.Instance.World.GetPrimaryPlayer(), loadouts.Active);
+                });
+        }
+
         void DrawLoadouts(int offset, int rows)
         {
             if (inventory == null || loadouts == null) return;
             var active = loadouts.Active;
-            if (Selector(new Rect(320, 100, 307, 41), active?.Name ?? "No loadout", () =>
-                new InventoryPicker("Select loadout", new[] { "No loadout" }.Concat(loadouts.All.Select(l => l.Name)),
-                    loadouts.All.IndexOf(active) + 1, index =>
-                    {
-                        loadouts.Active = index == 0 ? null : loadouts.All[index - 1];
-                        SaveLoadout(loadouts.Active == null ? LoadoutView.Manage : LoadoutView.Preview);
-                    }))) return;
+            if (Selector(new Rect(320, 100, 307, 41), active?.Name ?? "No loadout", () => LoadoutPicker(false))) return;
             if (active != null && loadoutView == LoadoutView.Preview)
             {
                 string source = ReferenceEquals(cargoVehicle, null) ? "Backpack only" : "With " + VehicleLabel(cargoVehicle);
@@ -217,7 +223,7 @@ namespace Workshop
                         if (item.Quality > 0) Text(new Rect(695, y, 226, 51), $"Quality {item.Quality}", 16, Secondary);
                         continue;
                     }
-                    Text(new Rect(399, y, 154, 51), $"Keep {item.Count:N0}", 16, Color.white, bold: true);
+                    Text(new Rect(399, y, 154, 51), $"Carry {item.Count:N0}", 16, Color.white, bold: true);
                     int delta = QuantityDelta(y);
                     if (delta != 0)
                     {
@@ -234,7 +240,7 @@ namespace Workshop
                     if (ItemWithCategory(new Rect(63, y, 253, 51), name)) return;
                     int held = inventory.Bag.Before.Where(s => StorageGrid.Storable(s) && s.itemValue.ItemClass.GetItemName() == name).Sum(s => s.count);
                     Text(new Rect(316, y, 112, 51), $"Bag {held:N0}", 15, Secondary);
-                    Text(new Rect(428, y, 127, 51), $"Keep {keep:N0}", 16, Color.white, bold: true);
+                    Text(new Rect(428, y, 127, 51), $"Carry {keep:N0}", 16, Color.white, bold: true);
                     int delta = QuantityDelta(y);
                     if (delta != 0)
                     {
@@ -272,8 +278,8 @@ namespace Workshop
             else if (inventoryMessage == null && loadoutView != LoadoutView.Preview)
                 Text(new Rect(16, 515, 911, 49), loadoutView == LoadoutView.Belt ?
                     (active.Belt.Length == 0 ? "Capture your current toolbelt in Manage. Empty loadouts leave it alone." :
-                    "Keep sets the saved quantity for each slot, up to one stack. Apply loadout to refill.") :
-                    "Keep sets backpack quantities. Stash moves excess. Restock fills shortages.", 16);
+                    "Carry sets the saved quantity for each slot, up to one stack. Apply loadout to refill.") :
+                    "Carry sets backpack quantities. Stash moves excess. Restock fills shortages.", 16);
         }
 
         void ManageLoadouts(Loadout active)
@@ -297,7 +303,7 @@ namespace Workshop
                 SaveLoadout(LoadoutView.Supplies);
                 return;
             }
-            Text(new Rect(20, 347, 895, 52), "Selecting a loadout sets Keep targets immediately. Preview before moving items. Choose No loadout to use normal Stash and Restock.", 16, wrap: true);
+            Text(new Rect(20, 347, 895, 52), "Selecting a loadout sets Carry targets immediately. Preview before moving items. Choose No loadout to use normal Stash and Restock.", 16, wrap: true);
             if (active == null) return;
             if (Button(new Rect(20, 423, 405, 45), "Replace saved toolbelt with current"))
             { active.Belt = toolbelt.Before.Select(BeltItem.Capture).ToArray(); SaveLoadout(LoadoutView.Belt); }

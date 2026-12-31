@@ -7,7 +7,7 @@ namespace Workshop
 {
     public sealed partial class Diagnostics
     {
-        static readonly string[] storageViews = { "In box", "Backpack", "Pinned", "Remembered", "Stash rules" };
+        static readonly string[] storageViews = { "In box", "Backpack", "Pinned", "Previously stored here", "Accepted categories" };
         string[] ruleNames = Array.Empty<string>();
         StorageView storageView;
         ItemCategories categories;
@@ -23,7 +23,7 @@ namespace Workshop
         bool DrawCategoryFilter()
         {
             if (filter == null || showingReceipt ||
-                (navigation.Inventory == InventoryPage.Homes && storageView == StorageView.Rules) ||
+                (navigation.Inventory == InventoryPage.Homes && (!boxDetail || storageView == StorageView.Rules)) ||
                 (navigation.Inventory == InventoryPage.Loadouts && loadoutView != LoadoutView.Supplies)) return false;
             return Selector(new Rect(166, 49, 394, 38), filter.Selected, () => filter.Picker(SelectCategory));
         }
@@ -96,7 +96,7 @@ namespace Workshop
         {
             for (int i = 0; i < storageViews.Length; i++)
             {
-                if (!Button(new Rect(6 + i * 186, 145, 183, 31), storageViews[i], i == (int)storageView)) continue;
+                if (!Button(new Rect(6 + i * 155 + (i > 3 ? 78 : 0), 145, i < 3 ? 152 : 230, 31), storageViews[i], i == (int)storageView)) continue;
                 storageView = (StorageView)i;
                 ResetInventory();
                 return true;
@@ -120,8 +120,8 @@ namespace Workshop
             {
                 Text(new Rect(14, 515, 690, 24), "Pins guide Stash and supply Restock. Equipment pins apply to Stash only.", 15);
                 Text(new Rect(14, 539, 690, 24), loadouts.Active == null ?
-                    "Restock tops up existing stacks. Set Keep in Loadouts to refill from zero." :
-                    "Restock follows Keep quantities from " + loadouts.Active.Name + ".", 15, Secondary);
+                    "Restock tops up existing stacks. Set Carry in Loadouts to refill from zero." :
+                    "Restock follows Carry quantities from " + loadouts.Active.Name + ".", 15, Secondary);
             }
             return false;
         }

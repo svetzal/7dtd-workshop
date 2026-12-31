@@ -11,14 +11,14 @@ For example, you can leave your forges running at Home and assign a crafting job
 ## Save a location
 
 1. Stand at the centre of your base.
-2. Open **Bases > Locations**.
+2. Open **Manage > Bases**.
 3. If you are editing a saved base, click **New base**.
 4. Enter a unique name.
 5. Choose a radius that includes the boxes and stations you want to use.
 6. Click **Pin base here**.
 
 Select a location on the left to rename it, change its radius or manage its forges.
-Each saved base keeps its own reserve. Auto starts off each session. You can run it at several bases at once.
+Each saved base keeps its own reserve. Auto-load starts off each session. You can run it at several bases at once.
 
 ![Home, Outpost and Quarry with different radii and forge reserves](images/locations.png)
 
@@ -46,21 +46,21 @@ in plan order and checks again at submission. A manual assignment never switches
 to another location to fill a shortage.
 
 Workshop keeps the relevant chunks active while comparing a plan, viewing
-forges, running Auto or tracking work and pickup. It releases idle locations.
+forges, running Auto-load or tracking work and pickup. It releases idle locations.
 A radius up to 15 m requires 9 active chunks. Larger radii require 25. Loading
 several bases at once can affect game performance.
 
 Workshop stores names, positions, radii, reserves and idle shutdown settings in the world's
 `WorkshopBases.txt`. It imports the previous single pin as **Home Base**.
 
-Before you resize or remove a base, finish its orders and turn off Auto.
+Before you resize or remove a base, finish its orders and turn off Auto-load.
 Reassign any planned jobs before removal. To move a base, remove it and pin the new location.
 
 ## Add a second base
 
 A second base lets you manage a separate workshop without moving the first one.
 Repeat the [setup steps](#save-a-location) at your outpost with a different name.
-Use **Bases > Workstations** to check which stations the new radius covers.
+Use **Manage > Workstations** to check which stations the new radius covers.
 
 ![Six stations at Home, with a forge smelting and a workbench crafting](images/workstations.png)
 
@@ -72,11 +72,11 @@ A fire can keep burning fuel after the last batch finishes. Idle shutdown saves 
 
 Workshop turns off player-placed fuel-burning stations after 10 idle seconds
 at each saved base. This includes fires you light by hand, even with forge
-Auto off. New and existing bases default to ON. If bases overlap, OFF wins.
+Auto-load off. New and existing bases default to ON. If bases overlap, OFF wins.
 
 ## Leave fires burning
 
-1. Select the base in **Bases > Locations**.
+1. Select the base in **Manage > Bases**.
 2. Set **Turn off idle stations after 10 seconds** to **OFF**.
 3. Click **Save changes**.
 

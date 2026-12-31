@@ -104,7 +104,7 @@ namespace Workshop
                 Fill(rect, site == editing ? Selected : rect.Contains(Event.current.mousePosition) ? Cell : Ink);
                 Text(new Rect(16, y, 228, 36), site.Name, 18, Color.white, bold: true);
                 Text(new Rect(246, y, 90, 36), $"{site.Radius} m", 16, Secondary, TextAnchor.MiddleRight);
-                string status = site.Automatic ? "Auto on" : site.Active ? "Active" : "Idle";
+                string status = site.Automatic ? "Auto-load on" : site.Active ? "Active" : "Idle";
                 Text(new Rect(16, y + 34, 319, 32), (site == Bases.Nearby ? "Around you" : site.Coordinates) +
                     $"   /   {status}   /   {site.Reserve}%", 14, Secondary);
                 if (GUI.Button(rect, GUIContent.none, GUIStyle.none))
@@ -139,7 +139,7 @@ namespace Workshop
                 Fill(new Rect(366, 447, 559, 60), Blocked);
                 Text(new Rect(378, 447, 535, 60), baseError, 15, Color.white, wrap: true);
             }
-            else Text(new Rect(374, 447, 538, 60), "Select a location on the left to set its reserve and Auto in Forges. Assign each order separately in Plan.", 16, Color.white, wrap: true);
+            else Text(new Rect(374, 447, 538, 60), "Select a location on the left to set its reserve and Auto-load in Forges. Assign each order separately in Plan.", 16, Color.white, wrap: true);
             if (Button(new Rect(374, 512, 538, 44), "Forges   /   " + editing.Name + "   >")) RequestedTab = WorkshopTabs.Forges;
         }
     }

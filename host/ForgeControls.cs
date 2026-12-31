@@ -108,6 +108,7 @@ namespace Workshop
                 Fill(new Rect(rect.x + (run.Active ? 36 : 15) * scale, rect.y + 14 * scale, 15 * scale, 15 * scale), Color.black);
                 buttonText.normal.textColor = Color.white;
                 GUI.color = Color.white;
+                buttonText.fontSize = Mathf.RoundToInt(14 * scale);
                 GUI.Label(new Rect(rect.x + 56 * scale, rect.y, 103 * scale, rect.height), run.ButtonLabel, buttonText);
             }
             finally

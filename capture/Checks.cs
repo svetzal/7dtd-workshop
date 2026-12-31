@@ -59,7 +59,7 @@ namespace WorkshopGuide
                 throw new Exception("Missing nested water shortage");
             var stash = home.inventory.Plan(null, false, StashMode.Expand, home.loadouts.Active, null);
             if (stash.Lines.Count != 6 || stash.Total != 355 || stash.Lines[0].Note != "Locked slot" ||
-                stash.Lines[1].Note != "Keep for Hunting" || !stash.Lines[2].Routes.Single().Contains("Pinned") ||
+                stash.Lines[1].Note != "Carry for Hunting" || !stash.Lines[2].Routes.Single().Contains("Pinned") ||
                 !stash.Lines[3].Routes.Single().Contains("Category"))
                 throw new Exception("Missing stash examples");
             if (Bases.Locations.Count != 4) throw new Exception("Missing named bases");
@@ -81,6 +81,7 @@ namespace WorkshopGuide
                     "vehicle-stash" => view.transfer.CombinedVehicle == "Minibike #42" && view.transfer.Total == 100 &&
                         view.transfer.Lines.Single(line => line.FromVehicle).Moved == 70,
                     "restock" => view.transfer.Total == 22,
+                    "boxes" => !view.boxDetail && view.InventoryCount == 3 && view.boxChoices[0].Label == "Armoury",
                     "storage" => view.homeItems.Count(r => r.Status == "In storage") == 3 &&
                         view.homeItems.Single(r => r.Name == "resourceGlue").Status == "Pinned to Materials",
                     "stash-rules" => view.categories.RoutesTo(view.boxChoices[view.boxIndex].Key, "Ammunition"),

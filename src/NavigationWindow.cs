@@ -13,7 +13,16 @@ namespace Workshop
         int? requested;
         public int? RequestedTab
         {
-            get => requested ?? navigation.Arrow(Typing, Input.GetKeyDown(KeyCode.LeftArrow), Input.GetKeyDown(KeyCode.RightArrow));
+            get
+            {
+                if (requested == null)
+                {
+                    requested = navigation.Arrow(Typing, Input.GetKeyDown(KeyCode.LeftArrow), Input.GetKeyDown(KeyCode.RightArrow));
+                    if (requested == WorkshopTabs.Inventory)
+                        SelectInventory(InventoryPage.Homes);
+                }
+                return requested;
+            }
             set => requested = value;
         }
 
@@ -34,6 +43,16 @@ namespace Workshop
             _ => settingsPages[(int)navigation.Settings] + " settings"
         };
 
+        void TaskButton(int x, InventoryPage page, int width = 131)
+        {
+            if (Button(new Rect(x, 9, width, 31), inventoryPages[(int)page],
+                navigation.Current == WorkshopTabs.Inventory && navigation.Inventory == page))
+            {
+                OpenInventory(page);
+                loadoutView = LoadoutView.Supplies;
+            }
+        }
+
         void DrawNavigation(int tab, string status)
         {
             navigation.Visit(tab);
@@ -42,21 +61,25 @@ namespace Workshop
             for (int i = 0; i < Navigation.Titles.Length; i++)
             {
                 var section = (Section)i;
-                if (Button(new Rect(126 + i * 114, -27, 111, 32), Navigation.Titles[i], navigation.Active == section))
-                    RequestedTab = navigation.Destination(section);
+                if (Button(new Rect(126 + i * 139, -27, 135, 32), Navigation.Titles[i], navigation.Active == section))
+                {
+                    if (section == Section.Manage) OpenInventory(InventoryPage.Homes);
+                    else RequestedTab = navigation.Destination(section);
+                    return;
+                }
             }
             var header = Header(status);
             Text(new Rect(700, -28, 229, 33), header.Indicator, header.Indicator.Length > 27 ? 12 : 14, Secondary, TextAnchor.MiddleRight);
-            Text(new Rect(557, 8, 372, 32), header.Context.Length > 0 ? header.Context :
+            Text(new Rect(570, 8, 359, 32), header.Context.Length > 0 ? header.Context :
                 tab == WorkshopTabs.Inventory && navigation.Inventory == InventoryPage.Find ? "All accessible storage" : "Base   /   " + Bases.Selected.Name,
                 15, Color.white, TextAnchor.MiddleRight);
             switch (navigation.Active)
             {
                 case Section.Home:
-                    if (Button(new Rect(8, 9, 131, 31), "Stash")) OpenInventory(InventoryPage.Stash);
-                    if (Button(new Rect(143, 9, 131, 31), "Restock")) OpenInventory(InventoryPage.Restock);
-                    if (Button(new Rect(278, 9, 131, 31), "Plan")) RequestedTab = WorkshopTabs.Craft;
-                    if (Button(new Rect(413, 9, 131, 31), "Locations")) OpenLocations();
+                    if (Button(new Rect(8, 9, 131, 31), "Overview", tab == WorkshopTabs.Home)) RequestedTab = WorkshopTabs.Home;
+                    TaskButton(143, InventoryPage.Stash);
+                    TaskButton(278, InventoryPage.Restock);
+                    TaskButton(413, InventoryPage.Find);
                     break;
                 case Section.Crafting:
                     int active = history.ActiveOrders;
@@ -68,23 +91,12 @@ namespace Workshop
                         if (Button(new Rect(8 + i * 156, 9, 152, 31), title, tab == panel)) RequestedTab = panel;
                     }
                     break;
-                case Section.Inventory:
-                    for (int i = 0; i < inventoryPages.Length; i++)
-                        if (Button(new Rect(8 + i * 91, 9, 88, 31), inventoryPages[i], (int)navigation.Inventory == i))
-                        {
-                            navigation.Inventory = (InventoryPage)i;
-                            if (navigation.Inventory != InventoryPage.Stash && withBackpack)
-                            {
-                                cargoVehicle = null;
-                                withBackpack = false;
-                            }
-                            loadoutView = LoadoutView.Supplies;
-                            ResetInventory();
-                        }
-                    break;
-                case Section.Bases:
-                    if (Button(new Rect(8, 9, 152, 31), "Locations", !navigation.Stations)) OpenLocations();
-                    if (Button(new Rect(164, 9, 152, 31), "Workstations", navigation.Stations))
+                case Section.Manage:
+                    TaskButton(8, InventoryPage.Homes, 108);
+                    TaskButton(120, InventoryPage.Organize, 108);
+                    TaskButton(232, InventoryPage.Loadouts, 108);
+                    if (Button(new Rect(344, 9, 86, 31), "Bases", tab == WorkshopTabs.Bases && !navigation.Stations)) OpenLocations();
+                    if (Button(new Rect(434, 9, 130, 31), "Workstations", tab == WorkshopTabs.Bases && navigation.Stations))
                     {
                         navigation.Stations = true;
                         RequestedTab = WorkshopTabs.Bases;

@@ -63,10 +63,10 @@ namespace WorkshopGuide
             categories = new ItemCategories(directory);
             filter = new CategoryFilter(categories, ItemCategories.All);
             var target = loadouts.Active;
-            loadouts.All.Add(target);
             switch (scene)
             {
                 case "vehicle-stash":
+                    transferOptions = true;
                     withBackpack = true;
                     inventory = new InventorySurvey(new StorageGrid(Slots(Stack("foodVegetableStew", 5),
                         Stack("resourceWood", 30)), "Backpack"),
@@ -120,6 +120,7 @@ namespace WorkshopGuide
                     target.Belt[4] = new BeltItem { Name = "drinkJarBoiledWater", Count = 4 };
                     break;
                 case "stash-rules":
+                case "boxes":
                 case "storage":
                 case "organize":
                     ExampleStorage(scene);
@@ -158,8 +159,10 @@ namespace WorkshopGuide
                 return;
             }
             navigation.Inventory = InventoryPage.Homes;
+            boxDetail = scene != "boxes";
             boxChoices = BoxChoice.Sorted(new[] { new BoxChoice(0, "materials", "Materials", "105, 63, 52"),
                 new BoxChoice(1, "armoury", "Armoury", "104, 63, 52"), new BoxChoice(2, "supplies", "Supplies", "106, 63, 52") });
+            if (!boxDetail) return;
             if (scene == "stash-rules")
             {
                 storageView = StorageView.Rules;
@@ -235,7 +238,8 @@ namespace WorkshopGuide
                 Fill(new Rect(292, -252, 42, 21), Gold);
                 Fill(new Rect(316, -249, 15, 15), Color.black);
                 style.normal.textColor = Color.white;
-                GUI.Label(new Rect(336, -263, 103, 43), "Auto ON", style);
+                style.fontSize = 14;
+                GUI.Label(new Rect(336, -263, 103, 43), "Auto-load ON", style);
             }
             finally { GUI.matrix = previous; }
         }

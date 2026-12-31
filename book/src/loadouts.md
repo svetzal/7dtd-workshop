@@ -2,11 +2,11 @@
 
 A mining trip calls for different tools and supplies than horde night.
 A loadout saves the quantities you want in your backpack and the position of each item on your toolbelt.
-Select the loadout for your next trip. Use **Prepare** to put that gear in place.
+Select the loadout for your next trip. Use **Prepare loadout** to put that gear in place.
 
 ## Save a loadout
 
-Open **Inventory > Loadouts**. Enter a name. Choose **From backpack**, **From locked slots** or **Empty**.
+Open **Manage > Loadouts**. If you already have a loadout, select **Manage** below its name. Enter a name. Choose **From backpack**, **From locked slots** or **Empty**.
 Both capture options record your toolbelt positions, including empty slots.
 An empty loadout leaves your toolbelt alone until you capture it in **Manage**.
 
@@ -15,19 +15,19 @@ Workshop saves loadouts in the world's `WorkshopLoadouts.bin` and uses the same 
 
 ## Choose what to carry
 
-- **Supplies** shows stackable items and loose mods you carry or can access. Set **Keep** to
+- **Supplies** shows stackable items and loose mods you carry or can access. Set **Carry** to
   the quantity you want in your backpack, separate from toolbelt assignments.
-  For example, with Keep at 300 rounds, Stash deposits 50 of 350 and Restock
-  retrieves 150 if you have 150. Stash combines partial stacks of Keep items
+  For example, with Carry at 300 rounds, Stash deposits 50 of 350 and Restock
+  retrieves 150 if you have 150. Stash combines partial stacks of Carry items
   in unlocked backpack slots, even when nothing goes to storage.
-  Locked backpack stacks count toward Keep.
-- **Toolbelt** lets you set Keep for each stackable slot, from one item
+  Locked backpack stacks count toward Carry.
+- **Toolbelt** lets you set Carry for each stackable slot, from one item
   to one full stack. Changes save immediately. Choose **Preview loadout**
-  and **Apply loadout** to change what you carry. Backpack Keep stays separate.
-- Click the loadout name to choose a loadout. Keep targets take effect
+  and **Apply loadout** to change what you carry. Backpack Carry stays separate.
+- Click the loadout name to choose a loadout. Carry targets take effect
   immediately. Stash can deposit unlisted items. Restock only fills
   listed supplies. Pins still give a box priority. Select **No loadout** to
-  restore ordinary Stash and Restock. Vehicle transfers ignore backpack Keep quantities. Active loadout equipment stays protected.
+  restore ordinary Stash and Restock. Vehicle transfers ignore backpack Carry quantities. Active loadout equipment stays protected.
 - **Preview loadout** shows the proposed toolbelt, backpack and storage
   changes. **Apply loadout** makes those changes together. If your saved
   equipment is missing or displaced items cannot fit, Workshop blocks the
@@ -39,9 +39,9 @@ Workshop saves loadouts in the world's `WorkshopLoadouts.bin` and uses the same 
 
 ## Prepare with one shortcut
 
-Use **Prepare** after a loot run to unload and pack for the next trip in one action.
+Use **Prepare loadout** after a loot run to unload and pack for the next trip in one action.
 
-**Prepare** uses your active loadout and selected base. It can rearrange your toolbelt, stash excess items and refill your backpack.
+**Prepare loadout** uses your active loadout and selected base. It can rearrange your toolbelt, stash excess items and refill your backpack.
 If you lack a saved weapon or space for displaced gear, the exchange stops. A supply shortage still allows a partial refill.
 
 1. Close Workshop.
@@ -54,7 +54,7 @@ If you lack a saved weapon or space for displaced gear, the exchange stops. A su
 
 *Workshop v0.29.0. Prepare will take three Vegetable Stew from Kitchen. The backpack will have five and Kitchen will have five left.*
 
-To skip the preview, open **Settings > Shortcuts**. Select **Immediate** beside **Prepare**.
+To skip the preview, open **Settings > Shortcuts**. Select **Immediate** beside **Prepare loadout**.
 Press **Alt+Shift+P** for a preview at any time while Workshop is closed.
 
 By default, Immediate Prepare skips vehicles and does not spend materials on crafting or repairs.
@@ -90,10 +90,10 @@ Check both options before you apply the loadout.
 1. Put your preferred weapons in their toolbelt slots.
 2. Put ammunition, food and first aid supplies in the backpack.
 3. In **Manage**, save a loadout named **Horde night** with **From backpack**.
-4. In **Supplies**, set Keep to zero for unwanted items.
+4. In **Supplies**, set Carry to zero for unwanted items.
 5. After a supply run, select Horde night before you stash.
-   With Keep at 300 rounds and 375 in your backpack, only 75 should move.
-6. Open **Home > Prepare**.
+   With Carry at 300 rounds and 375 in your backpack, only 75 should move.
+6. Open **Home > Prepare loadout**.
 7. Review the proposed moves, repairs and crafting costs.
 8. Apply the loadout.
 9. Follow any new jobs in [Progress](progress.md).
@@ -107,7 +107,7 @@ If you run out of bandages, Workshop can make the missing bandages from availabl
 Workshop checks available stacks first. Preview shows the proposed craft
 quantity and direct ingredient costs. Apply loadout can queue missing
 stackable toolbelt items and backpack supplies. Apply restock does this for
-backpack Keep quantities only. Turn the option off to use existing stock only.
+backpack Carry quantities only. Turn the option off to use existing stock only.
 
 The [Immediate Restock shortcut](reference.md#backpack-shortcuts) also requires
 separate permission to craft. It uses existing stock by default.

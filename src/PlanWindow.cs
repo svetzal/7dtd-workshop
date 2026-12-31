@@ -99,7 +99,7 @@ namespace Workshop
             const string separator = "     Auto ";
             int split = status.IndexOf(separator, StringComparison.Ordinal);
             string context = split < 0 ? status : status.Substring(0, split);
-            string auto = split < 0 ? "" : "Auto " + status.Substring(split + separator.Length) + "    ";
+            string auto = split < 0 ? "" : "Auto-load " + status.Substring(split + separator.Length) + "    ";
             const string prefix = "Revision ";
             if (context.StartsWith(prefix, StringComparison.Ordinal))
                 return ("", auto + Release + "+r" + context.Substring(prefix.Length));
@@ -127,9 +127,11 @@ namespace Workshop
             try
             {
                 GUI.color = Color.white;
+                if (tab != navigation.Current && picker != null) RefreshInventory();
                 DrawNavigation(tab, status);
                 Fill(new Rect(2, 44, 936, 48), Slate);
-                if (tab != WorkshopTabs.Inventory && (!inventoryNeedsScan || picker != null)) RefreshInventory();
+                if (tab != WorkshopTabs.Inventory && !inventoryNeedsScan) RefreshInventory();
+                if (tab == WorkshopTabs.Home && picker != null) { DrawPicker(); return; }
                 if (picker == null) Text(new Rect(17, 44, 350, 48), PanelTitle(tab), 22, Color.white, bold: true);
                 if (tab == WorkshopTabs.Settings)
                 {
@@ -165,7 +167,7 @@ namespace Workshop
                     tab == WorkshopTabs.Inventory ? "Stash   " + InventoryKeys.Label(false) + "      Restock   " + InventoryKeys.Label(true) :
                     tab == WorkshopTabs.Bases ? (navigation.Stations ? "Live workstations at the selected base" : "Select a location to manage its forges") :
                     tab == WorkshopTabs.Progress ? "Live station queues    /    " + deliveryChoices[(int)Settings.Pickup] :
-                    "Alt+Up reserve     Alt+\\ Auto";
+                    "Alt+Up reserve     Alt+\\ Auto-load";
                 if (skipped > 0) hint = $"Skipped {skipped} unreadable stations or boxes";
                 if (failed) hint = "Live update failed. Retrying...";
                 Text(new Rect(180, 574, 410, 32), hint, 15, failed || skipped > 0 ? Warn : Secondary);
@@ -392,7 +394,7 @@ namespace Workshop
                 Icon(new Rect(x + 3, 103, 47, 47), MaterialIcon(material));
                 Text(new Rect(x + 53, 97, 98, 18), material.ToString(), 15);
                 Text(new Rect(x + 53, 115, 98, 23), $"{board.Stock.Unlocked[material]:N0}", 18, Color.white, TextAnchor.MiddleLeft, true);
-                Text(new Rect(x + 53, 138, 98, 17), $"Auto {board.Stock.Auto[material]:N0}", 13);
+                Text(new Rect(x + 53, 138, 98, 17), $"Usable {board.Stock.Auto[material]:N0}", 13);
             }
             Text(new Rect(12, 156, 920, 31), board.Summary, 16, Secondary);
             Text(new Rect(12, 184, 920, 30), board.Fuel, 16);

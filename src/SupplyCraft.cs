@@ -48,7 +48,7 @@ namespace Workshop
                 int batch = yield(recipe);
                 if (batch <= 0) continue;
                 int count = 1 + (shortage - 1) / batch;
-                if (count > short.MaxValue) { result.Summary = "Reduce the Keep quantity"; continue; }
+                if (count > short.MaxValue) { result.Summary = "Reduce the Carry quantity"; continue; }
                 RecipeOption chosen = null;
                 string error = check(recipe, count, option => chosen = option);
                 if (error != null || chosen == null) { result.Summary = error ?? "Cannot craft here"; continue; }

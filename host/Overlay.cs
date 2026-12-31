@@ -95,7 +95,7 @@ namespace Workshop
         bool open;
         bool stale, submit;
         int tab, offset;
-        const int Rows = 6;
+        const int Rows = WorkshopLayout.Rows;
 
         void Update()
         {
@@ -240,11 +240,11 @@ namespace Workshop
                 tab = (tab + step + view.Count) % view.Count;
                 offset = 0;
             }
-            offset = WorkshopLayout.ClampPage(offset, Rows, view.Current.LineCount(tab));
             int page = editor?.PageStep ?? 0;
             if (editor != null) editor.PageStep = 0;
-            if ((page > 0 || (!alt && Input.GetKeyDown(KeyCode.DownArrow))) && offset + Rows < view.Current.LineCount(tab)) offset += Rows;
-            if (page < 0 || Input.GetKeyDown(KeyCode.UpArrow)) offset = Math.Max(0, offset - Rows);
+            if (page == 0 && !alt && Input.GetKeyDown(KeyCode.DownArrow)) page = 1;
+            if (Input.GetKeyDown(KeyCode.UpArrow)) page = -1;
+            offset = WorkshopLayout.TurnPage(offset, page, view.Current.LineCount(tab));
         }
 
         void DrawSubmit()

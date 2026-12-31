@@ -36,6 +36,12 @@ Move the old `Workshop` folder out of `Mods`. To uninstall, stop here.
 
 On macOS, use **Option** wherever this guide says **Alt**. For example, press **Option+J** to open Workshop.
 
+## Find your way around
+
+Use **Home** for daily tasks. Open **Manage** to change your boxes, loadouts or bases.
+The screenshots show earlier builds. In v0.30, the tasks under Inventory moved to Home and Manage.
+**Carry** replaces **Keep** in loadouts. **Store here** replaces **Pin here**.
+
 ## Try your first stash
 
 Stand beside a storage box you own. Leave a partial stack of Wood in the box.
@@ -43,8 +49,8 @@ Carry some Wood in an unlocked backpack slot.
 
 **Apply stash** moves eligible items on every page of the selected category. Other items can move with the Wood.
 
-1. Open **Inventory > Stash**.
-2. Check the base and **From Backpack**.
+1. Open **Home > Stash**.
+2. Check that the route starts at Backpack and ends at your base.
 3. Find Wood. Compare **Held** with **Moving**.
 4. Check the destination and the other moves on every page.
 5. Choose **Apply stash**. The receipt shows where each stack went.
@@ -54,7 +60,8 @@ Carry some Wood in an unlocked backpack slot.
 ## Read the Home panel
 
 Before you leave base, check **Home** for missing gear, stopped orders and stations that need attention.
-Select **Prepare** to fill gaps in your loadout or **Progress** to investigate a delay.
+Select the loadout name to search or use the arrows to switch loadouts. This changes your Stash and Restock targets immediately.
+Select **Prepare loadout** to fill gaps in your loadout or **Progress** to investigate a delay.
 
 ![Home showing the Hunting loadout ready, one planned job and one active order](images/home.png)
 
@@ -65,12 +72,12 @@ Workshop opens on **Home** unless you have a draft, in which case it opens
 orders across all bases once each, including orders waiting for ingredients.
 The workstation counts cover the selected base only.
 
-**Prepare** opens the active loadout preview. Check what you carry now,
+**Prepare loadout** opens the active loadout preview. Check what you carry now,
 then review the proposed moves and crafting before you apply them. A queued
 item counts toward readiness only when it reaches your backpack or its saved
-toolbelt slot. You can also open Prepare from backpack Stash and Restock.
+toolbelt slot. To open the same preview from backpack Stash or Restock, choose **Change options**. Select **Prepare loadout**.
 
-Use **Bases > Locations** to select a base. **Workstations** shows its
+Use **Manage > Bases** to select a base. **Workstations** shows its
 player-placed stations and refreshes once per second. Check queue time, fuel
 and the idle shutoff policy. A red row means work is waiting with the fire
 off. Stations in use hide their queue details.

@@ -76,6 +76,7 @@ namespace WorkshopGuide
             demo.quantity = "20";
             var target = new Loadout { Name = "Hunting", Keep = { ["foodVegetableStew"] = 5, ["medicalFirstAidBandage"] = 5 } };
             demo.loadouts = new Loadouts { Active = target };
+            demo.loadouts.All.Add(target);
             demo.inventory = ExampleBoxes();
             demo.readiness = new LoadoutReadiness(target, demo.inventory.Bag.Before, Array.Empty<ItemStack>(), ItemLabel);
             demo.history.Jobs.Add(new SubmittedJob(1, new Recipe { itemValueType = Stack("resourceForgedIron", 1).itemValue.type,

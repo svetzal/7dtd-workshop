@@ -22,6 +22,11 @@ namespace Workshop
 
     public static class WorkshopLayout
     {
+        public const int Rows = 6;
+
+        internal static int TurnPage(int offset, int step, int count) =>
+            ClampPage(Math.Max(0, offset + step * Rows), Rows, count);
+
         // Leave room around the frame on large screens. Keep the original fit on small ones.
         public static float Scale(int width, int height)
         {

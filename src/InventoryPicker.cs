@@ -62,6 +62,22 @@ namespace Workshop
             Filter("");
         }
 
+        public static InventoryPicker Cargo(bool restock, IEnumerable<string> vehicles, int selectedVehicle,
+            bool withBackpack, Action<int, bool> select)
+        {
+            var choices = new List<(string Label, int Vehicle, bool Both)> { ("Backpack", -1, false) };
+            int index = 0;
+            foreach (string name in vehicles)
+            {
+                choices.Add((name, index, false));
+                if (!restock) choices.Add(("Backpack + " + name, index, true));
+                index++;
+            }
+            int current = choices.FindIndex(c => c.Vehicle == selectedVehicle && c.Both == withBackpack);
+            return new InventoryPicker(restock ? "Restock into" : "Stash from", choices.Select(c => c.Label),
+                current, i => select(choices[i].Vehicle, choices[i].Both));
+        }
+
         public void Filter(string search)
         {
             Search = search;

@@ -79,6 +79,7 @@ namespace Workshop
     {
         public string Name;
         public int Held;
+        public bool FromVehicle;
         public int Moved, Combined, Missing;
         public string Note, SlotDetail;
         public readonly List<string> Routes = new List<string>();
@@ -91,11 +92,30 @@ namespace Workshop
         public int Total => Lines.Sum(l => l.Moved);
         public int Combined => Lines.Sum(l => l.Combined);
 
-        public InventoryPlan(StorageGrid cargo, List<StorageGrid> boxes, bool restock, StashMode mode, bool backpack, Loadout loadout = null, CategoryFilter filter = null)
+        InventoryPlan(List<StorageGrid> boxes, params StorageGrid[] sources)
         {
-            grids = new[] { cargo }.Concat(boxes).ToArray();
+            grids = sources.Concat(boxes).ToArray();
             if (grids.Select(g => g.Grid).Distinct().Count() != grids.Length)
                 throw new InvalidOperationException("Cannot transfer between the same storage slots.");
+        }
+
+        public InventoryPlan(StorageGrid cargo, List<StorageGrid> boxes, bool restock, StashMode mode,
+            bool backpack, Loadout loadout = null, CategoryFilter filter = null) : this(boxes, cargo)
+        {
+            PlanSource(cargo, boxes, restock, mode, backpack, loadout, filter);
+        }
+
+        public InventoryPlan(StorageGrid bag, StorageGrid vehicle, List<StorageGrid> boxes, StashMode mode,
+            Loadout loadout, CategoryFilter filter) : this(boxes, bag, vehicle)
+        {
+            // Both sources reserve space in the same projected boxes before any grid is written.
+            PlanSource(bag, boxes, false, mode, true, loadout, filter);
+            PlanSource(vehicle, boxes, false, mode, false, loadout, filter);
+        }
+
+        void PlanSource(StorageGrid cargo, List<StorageGrid> boxes, bool restock, StashMode mode,
+            bool backpack, Loadout loadout, CategoryFilter filter)
+        {
             var active = loadout;
             if (!backpack) loadout = null;
             if (restock && loadout != null)
@@ -128,7 +148,7 @@ namespace Workshop
             {
                 var stack = cargo.After[slot];
                 if (stack.IsEmpty()) continue;
-                var line = new InventoryLine { Name = stack.itemValue.ItemClass.GetItemName(), Held = stack.count };
+                var line = new InventoryLine { Name = stack.itemValue.ItemClass.GetItemName(), Held = stack.count, FromVehicle = !backpack };
                 if (filter?.Include(line.Name) == false) continue;
                 Lines.Add(line);
                 bool single = StorageGrid.SingleSlot(stack);

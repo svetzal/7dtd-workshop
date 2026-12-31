@@ -73,6 +73,11 @@ namespace Workshop
                         if (Button(new Rect(8 + i * 91, 9, 88, 31), inventoryPages[i], (int)navigation.Inventory == i))
                         {
                             navigation.Inventory = (InventoryPage)i;
+                            if (navigation.Inventory != InventoryPage.Stash && withBackpack)
+                            {
+                                cargoVehicle = null;
+                                withBackpack = false;
+                            }
                             loadoutView = LoadoutView.Supplies;
                             ResetInventory();
                         }

@@ -5,6 +5,12 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Choose **Backpack + vehicle** in the Stash source picker to unload both
+  in one transfer. The preview identifies each source and shares box space
+  between them. Backpack items get first use of available space.
+
 ## [0.27.0] - 2026-12-30
 
 ### Added

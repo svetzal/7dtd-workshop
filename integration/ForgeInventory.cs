@@ -292,6 +292,60 @@ class ForgeInventory
             catalog = new ItemCategories(dir);
             Check(catalog.RouteFor("Warehouse", grip.pName) == "Mods" &&
                 new ItemCategories(".").RouteFor("Warehouse", grip.pName) == null, "Rule lost or leaked between worlds");
+            void UnloadVehicle()
+            {
+                var bag = Slots(14, 2, 0);
+                bag.SetLocked(1, true);
+                bag[2] = Stack(2, 5);
+                var truck = Slots(15, 3, 0);
+                truck.SetLocked(1, true);
+                truck[2] = Stack(2, 7);
+                var bin = Slots(5990);
+                var keep = new Loadout { Name = "Travel", Keep = { [names[1]] = 10 } };
+                var changes = 0;
+                InventoryPlan Unload(Action notify = null) => new InventoryPlan(
+                    new StorageGrid(bag, "Backpack"),
+                    new StorageGrid(truck, "Truck", () => changes++),
+                    new List<StorageGrid> { new StorageGrid(bin, "Warehouse", notify,
+                        stashCategory: name => catalog.RouteFor("Warehouse", name)) },
+                    StashMode.Expand, keep, new CategoryFilter(catalog, "Metals"));
+                var proposed = Unload();
+                Check(proposed.Total == 10 && proposed.Lines.Count == 4 &&
+                    proposed.Lines.Single(l => !l.FromVehicle && l.Moved > 0).Moved == 6 &&
+                    proposed.Lines.Single(l => l.FromVehicle && l.Moved > 0).Moved == 4 &&
+                    bin[0].count == 5990 && truck[0].count == 15 && bag[0].count == 14 && changes == 0,
+                    "Preview must share capacity and reserve backpack Keep first");
+                truck.SetLocked(0, true);
+                Check(!proposed.Matches(Unload()), "A truck lock change must invalidate the combined preview");
+                try { proposed.Apply(); throw new Exception("Stale vehicle write"); }
+                catch (InvalidOperationException) {}
+                Check(bag[0].count == 14 && bin[0].count == 5990 && changes == 0, "Stale truck caused partial stash");
+                truck.SetLocked(0, false);
+                bool fail = true;
+                try
+                {
+                    Unload(() => { if (fail) { fail = false; throw new Exception("Box update failed"); } }).Apply();
+                    throw new Exception("Accepted failed storage update");
+                }
+                catch (AggregateException) {}
+                Check(bag[0].count == 14 && truck[0].count == 15 && bin[0].count == 5990,
+                    "Failed box update must restore backpack, truck and box");
+                changes = 0;
+                Check(proposed.Matches(Unload()), "Original combined preview changed after rollback");
+                proposed.Apply();
+                Check(bin[0].count == 6000 && bag[0].count == 8 && truck[0].count == 11 &&
+                    bag[1].count == 2 && truck[1].count == 3 && bag[2].count == 5 && truck[2].count == 7 &&
+                    changes == 1, "Combined stash lost items, touched locked or hidden slots, or missed vehicle update");
+                bin[0] = ItemStack.Empty;
+                bag[0] = Stack(1, 12);
+                var fresh = Unload();
+                Check(fresh.Total == 15 && fresh.Lines.Where(l => l.Moved > 0).All(l => l.Routes.Single().Contains("Category")),
+                    "Vehicle should share a new category stack without reserving Keep twice");
+                fresh.Apply();
+                Check(truck[0].IsEmpty() && bin[0].count == 15 && bag[0].count == 8, "New stack lost cargo");
+                Console.WriteLine("Vehicle unloading passed shared capacity, Keep, filtering, locks, rollback and receipts.");
+            }
+            UnloadVehicle();
             var haul = Slots(30);
             var warehouse = Slots(0);
             var reserve = Slots(5990);

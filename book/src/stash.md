@@ -28,9 +28,6 @@ in either direction. Scrolling over the grid changes pages.
   controls Forges. Enter the base radius first, or turn on **Remote transfers**
   under **Settings > Inventory**. Remote inventory access defaults to off and
   is separate from crafted item delivery.
-- Click **From Backpack** or **To Backpack** to choose among nearby vehicles
-  you own. A vehicle must be unoccupied and available. The vehicle replaces
-  the backpack for that transfer. Remote access never extends the vehicle radius.
 - Stash and Restock leave toolbelt slots and quest items alone. Stash skips
   locked slots. Restock can add to a locked backpack stack. It leaves locked
   container and vehicle slots alone. You can pin loose mods from your backpack
@@ -50,6 +47,29 @@ in either direction. Scrolling over the grid changes pages.
   matching the active loadout's saved toolbelt by type, quality and seed, even
   in vehicle cargo. Lock a slot to keep other gear. Use Loadouts to equip gear.
   Restock handles supplies only.
+
+## Unload your backpack and a vehicle together
+
+1. Park your vehicle within the workshop radius. Get out and close the cargo window.
+2. Open **Inventory > Stash** and check the destination base.
+3. Click **From Backpack**. Choose **Backpack +** followed by the vehicle name
+   and number. Choose the vehicle alone to leave your backpack untouched.
+4. Check the source below each held quantity. A category filter applies to
+   both sources. Review the totals, then click **Apply stash** once.
+
+Workshop puts backpack items away first. It keeps your loadout quantities
+in the backpack and skips locked slots in both inventories. If a box fills
+up, the remaining items stay where they were. For example, if a box has
+room for ten more Iron and you stash six from your backpack, it can take
+four more from the vehicle.
+
+Only nearby vehicles you own can appear. Remote transfers can reach a distant
+base, but you must stay near the vehicle. If the vehicle becomes unavailable,
+Workshop stops the whole transfer. Return to the vehicle, close its inventory
+and click **Refresh** to review the plan again.
+
+**Restock** fills one destination at a time. Click **To Backpack** to choose
+a vehicle instead.
 
 ## Transfer without opening Workshop
 

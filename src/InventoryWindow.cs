@@ -15,6 +15,7 @@ namespace Workshop
         StorageOrganization organization;
         WorkshopBase inventorySite;
         EntityVehicle cargoVehicle;
+        bool withBackpack;
         string inventoryMessage, editOverflow;
         BoxChoice[] boxChoices;
         int boxIndex;
@@ -33,6 +34,7 @@ namespace Workshop
         {
             picker = null;
             cargoVehicle = null;
+            withBackpack = false;
             navigation.Inventory = restock ? InventoryPage.Restock : InventoryPage.Stash;
             filters.Remove(navigation.Inventory);
             inventoryNeedsScan = true;
@@ -117,6 +119,7 @@ namespace Workshop
             navigation.Inventory = page;
             filters.Remove(page);
             cargoVehicle = null;
+            withBackpack = false;
             loadoutView = page == InventoryPage.Loadouts ? LoadoutView.Preview : LoadoutView.Supplies;
             ResetInventory();
         }
@@ -193,7 +196,7 @@ namespace Workshop
             if (!ReferenceEquals(cargoVehicle, null) &&
                 !InventorySurvey.Vehicles(world, player, Radius).Any(v => ReferenceEquals(v, cargoVehicle)))
                 throw new InvalidOperationException("Vehicle unavailable. Choose another source or destination.");
-            transfer = inventory.Plan(cargoVehicle, navigation.Inventory == InventoryPage.Restock, inventoryOptions.Mode, loadouts.Active, filter);
+            transfer = inventory.Plan(cargoVehicle, navigation.Inventory == InventoryPage.Restock, inventoryOptions.Mode, loadouts.Active, filter, withBackpack);
             if (loadouts.Active?.CraftMissing == true)
                 foreach (var line in transfer.Lines.Where(l => l.Missing > 0))
                     line.Note = PreviewSupply(player, line.Name, line.Missing).Summary;
@@ -300,19 +303,20 @@ namespace Workshop
             bool restock = navigation.Inventory == InventoryPage.Restock;
             var world = GameManager.Instance.World;
             var player = world.GetPrimaryPlayer();
+            string VehicleName(EntityVehicle v) => $"{v.LocalizedEntityName} #{v.entityId}";
             string cargo = ReferenceEquals(cargoVehicle, null) ? "Backpack" :
-                cargoVehicle == null ? "Unavailable" : $"{cargoVehicle.LocalizedEntityName} #{cargoVehicle.entityId}";
+                cargoVehicle == null ? "Unavailable" : (withBackpack ? "Backpack + " : "") + VehicleName(cargoVehicle);
             if (Selector(new Rect(320, 100, 323, 41), (restock ? "To   " : "From   ") + cargo, () =>
             {
                 var vehicles = InventorySurvey.Vehicles(world, player, Radius).ToList();
-                vehicles.Insert(0, null);
-                var labels = vehicles.Select(v => ReferenceEquals(v, null) ? "Backpack" : $"{v.LocalizedEntityName} #{v.entityId}");
-                return new InventoryPicker(restock ? "Restock into" : "Stash from", labels,
-                    vehicles.FindIndex(v => ReferenceEquals(v, cargoVehicle)), i =>
+                int selectedVehicle = vehicles.FindIndex(v => ReferenceEquals(v, cargoVehicle));
+                return InventoryPicker.Cargo(restock, vehicles.Select(VehicleName), selectedVehicle,
+                    withBackpack, (index, both) =>
                     {
-                        cargoVehicle = vehicles[i];
+                        cargoVehicle = index < 0 ? null : vehicles[index];
+                        withBackpack = both;
                         ResetInventory();
-                        if (vehicles.Count == 1) inventoryMessage = "No available owned vehicles nearby.";
+                        if (vehicles.Count == 0) inventoryMessage = "No available owned vehicles nearby.";
                     });
             })) return;
             if (loadouts?.Active != null && ReferenceEquals(cargoVehicle, null))
@@ -340,7 +344,9 @@ namespace Workshop
                 var item = ItemClass.GetItemClass(line.Name, false);
                 Icon(new Rect(10, y + 2, 48, 48), item?.GetIconName());
                 if (ItemWithCategory(new Rect(65, y, 222, 52), line.Name, line.SlotDetail)) return;
-                Text(new Rect(285, y, 74, 52), $"{line.Held:N0}", 16, Secondary, TextAnchor.MiddleRight);
+                Text(new Rect(285, y, 74, withBackpack ? 30 : 52), $"{line.Held:N0}", 16, Secondary, TextAnchor.MiddleRight);
+                if (withBackpack)
+                    Text(new Rect(280, y + 28, 79, 22), line.FromVehicle ? "Vehicle" : "Backpack", 13, Secondary, TextAnchor.MiddleRight);
                 int moving = line.Moved + line.Combined;
                 Text(new Rect(368, y, 88, 52), $"{moving:N0}", 17, moving > 0 ? Complete : Color.white, TextAnchor.MiddleRight, true);
                 Text(new Rect(490, y, 380, 52), line.Routes.Count == 0 ? line.Note :
@@ -355,9 +361,17 @@ namespace Workshop
                 filter.Selected != ItemCategories.All ? "No matches. Select All categories to see other items." :
                 restock && loadouts.Active != null && ReferenceEquals(cargoVehicle, null) ?
                     "Set Keep quantities in Loadouts to restock supplies." :
-                restock && ReferenceEquals(cargoVehicle, null) ? "Backpack empty. Set Keep in Loadouts to restock from zero." : cargo + " is empty.", 18, Secondary);
+                restock && ReferenceEquals(cargoVehicle, null) ? "Backpack empty. Set Keep in Loadouts to restock from zero." :
+                withBackpack ? "Backpack and vehicle are empty." : cargo + " is empty.", 18, Secondary);
             if (inventoryMessage == null && CanCraft)
                 Text(new Rect(14, 515, 685, 49), $"Move {transfer.Total:N0} items and queue {supplyCrafts.Count(o => o.Recipe != null)} craft jobs", 17);
+            else if (inventoryMessage == null && withBackpack && (inventory.Boxes.Count > 0 || transfer.Combined > 0))
+            {
+                int vehicleCount = transfer.Lines.Where(l => l.FromVehicle).Sum(l => l.Moved);
+                string combine = transfer.Combined > 0 ? $"    /    Combine {transfer.Combined:N0}" : "";
+                Text(new Rect(14, 515, 685, 49),
+                    $"Stash {transfer.Total:N0}    /    Backpack {transfer.Total - vehicleCount:N0}    /    Vehicle {vehicleCount:N0}" + combine, 17, Secondary);
+            }
             else if (inventoryMessage == null && transfer.Combined > 0)
                 Text(new Rect(14, 515, 685, 49), $"Stash {transfer.Total:N0}   /   Combine {transfer.Combined:N0} in backpack", 17, Secondary);
             else if (inventoryMessage == null && inventoryOptions.Remote && Bases.Selected == Bases.Nearby && inventory.Boxes.Count == 0)

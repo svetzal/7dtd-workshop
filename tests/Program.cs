@@ -39,6 +39,29 @@ foreach (var (now, interrupted, inReach, expected) in new[] {
 delayed.Advance(23, false, true, () => true, ApplyShortcut, "Home");
 Check(transfers == 1, "Cancelled or completed shortcuts must not fire again");
 
+var rides = new[] { "Truck #3", "Truck #7" };
+(int Vehicle, bool Both) cargoChoice = (-1, false);
+void SelectCargo(int vehicle, bool both) => cargoChoice = (vehicle, both);
+var sources = InventoryPicker.Cargo(false, rides, -1, false, SelectCargo);
+sources.Filter("Truck #7");
+sources.Choose(1);
+Check(cargoChoice == (1, true), "Search must preserve the chosen vehicle for a combined stash");
+var combinedSources = InventoryPicker.Cargo(false, rides, 1, true, SelectCargo);
+Check(combinedSources.Labels[combinedSources.Selected] == "Backpack + Truck #7", "Wrong selected source");
+combinedSources.Step(-1);
+Check(cargoChoice == (1, false), "Back from combined must select just that vehicle");
+combinedSources.Step(1);
+Check(cargoChoice == (-1, false), "Wrap from combined to backpack only");
+var destinations = InventoryPicker.Cargo(true, rides, 0, false, SelectCargo);
+Check(destinations.Labels.SequenceEqual(new[] { "Backpack", "Truck #3", "Truck #7" }),
+    "Restock must use one destination");
+destinations.Step(1);
+Check(cargoChoice == (1, false), "Vehicle-only restock changed targets");
+var noVehicles = InventoryPicker.Cargo(false, Array.Empty<string>(), -1, false, SelectCargo);
+noVehicles.Step(1);
+Check(noVehicles.Labels.Single() == "Backpack" && cargoChoice == (-1, false),
+    "Without eligible vehicles only backpack transfers are available");
+
 var surveyed = new[]
 {
     new BoxChoice(0, "west", "Tools", "1, 2, 3"),

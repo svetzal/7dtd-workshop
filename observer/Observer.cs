@@ -11,22 +11,24 @@ namespace WorkshopObserver
 
         public void InitMod(Mod mod)
         {
-            ModEvents.GameStartDone.RegisterHandler(Attach);
+            ModEvents.PlayerSpawnedInWorld.RegisterHandler(Spawn);
             ModEvents.WorldShuttingDown.RegisterHandler(Shutdown);
         }
 
-        void Attach(ref ModEvents.SGameStartDoneData data)
+        void Spawn(ref ModEvents.SPlayerSpawnedInWorldData data)
         {
-            if (GameManager.IsDedicatedServer) return;
+            if (GameManager.IsDedicatedServer || !data.IsLocalPlayer) return;
             var game = GameManager.Instance;
             recorder = game.GetComponent<Recorder>() ?? game.gameObject.AddComponent<Recorder>();
+            recorder.Control.Spawn(data.IsLocalPlayer, ConnectionManager.Instance?.IsSinglePlayer == true);
         }
 
-        void Shutdown(ref ModEvents.SWorldShuttingDownData data) => recorder?.Stop();
+        void Shutdown(ref ModEvents.SWorldShuttingDownData data) => recorder?.Leave();
     }
 
     public sealed class Recorder : MonoBehaviour
     {
+        internal readonly SoloRecording Control = new SoloRecording();
         Session session;
         Type overlay;
         float next, marked, failed;
@@ -38,17 +40,16 @@ namespace WorkshopObserver
                 bool alt = Application.isFocused &&
                     (Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt));
                 bool toggle = alt && Input.GetKeyDown(KeyCode.F9);
-                if (session == null && !toggle) return;
                 var game = GameManager.Instance;
                 bool solo = ConnectionManager.Instance?.IsSinglePlayer == true;
                 var player = solo ? game?.World?.GetPrimaryPlayer() : null;
-                if (!Session.Allowed(solo, player != null, session != null, toggle))
+                if (!Control.Update(solo, player?.bag?.ItemGrid != null, toggle))
                 {
                     Stop();
                     return;
                 }
                 float now = Time.realtimeSinceStartup;
-                if (toggle)
+                if (session == null)
                 {
                     overlay = AppDomain.CurrentDomain.GetAssemblies()
                         .Select(a => a.GetType("Workshop.Overlay")).FirstOrDefault(t => t != null);
@@ -61,13 +62,12 @@ namespace WorkshopObserver
                         FileMode.CreateNew, FileAccess.Write, FileShare.Read)), now);
                     next = marked = 0;
                 }
-                if (session == null) return;
                 if (alt && Input.GetKeyDown(KeyCode.F10))
                 {
                     session.Bookmark(now);
                     marked = now + 2;
                 }
-                if (now < next || player.bag?.ItemGrid == null) return;
+                if (now < next) return;
                 next = now + .1f;
                 var box = LocalPlayerUI.GetUIForPlayer(player)?.xui?.LootContainer;
                 session.Sample(now, player.bag.ItemGrid, box?.ItemGrid,
@@ -86,13 +86,20 @@ namespace WorkshopObserver
 
         void Failure()
         {
+            Control.Pause();
             failed = Time.realtimeSinceStartup + 6;
             Debug.LogWarning("[WorkshopObserver] Recording stopped. Check disk access and Workshop compatibility.");
         }
 
         void OnDisable() => Stop();
 
-        internal void Stop()
+        internal void Leave()
+        {
+            Control.Leave();
+            Stop();
+        }
+
+        void Stop()
         {
             var previous = session;
             session = null;

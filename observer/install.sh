@@ -10,4 +10,4 @@ fi
 destination="$game/Mods/WorkshopObserver"
 mkdir -p "$destination"
 cp observer/ModInfo.xml observer/bin/Release/netstandard2.1/WorkshopObserver.dll "$destination/"
-echo "Installed Workshop Observer. In a solo world, press Option+F9 to start recording."
+echo "Installed Workshop Observer. Solo recording starts automatically. Option+F9 stops or restarts it."

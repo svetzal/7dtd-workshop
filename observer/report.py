@@ -82,7 +82,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     path = args.session or max(ROOT.glob("*.jsonl"), key=lambda p: p.stat().st_mtime, default=None)
     if not path:
-        parser.error("No sessions found. Start Observer in a solo world with Alt+F9.")
+        parser.error("No sessions found. Enter a solo world with Observer installed.")
     try:
         html = render(read_session(path.read_text(encoding="utf-8-sig")))
     except (ValueError, OSError) as error:

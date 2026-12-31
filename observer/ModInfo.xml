@@ -1,7 +1,7 @@
 <xml>
   <Name value="WorkshopObserver"/>
   <DisplayName value="Workshop Observer"/>
-  <Description value="Local solo playtesting. Alt+F9 toggles recording. Alt+F10 bookmarks."/>
+  <Description value="Automatically records solo sessions locally. Alt+F9 toggles recording. Alt+F10 bookmarks."/>
   <Author value="svetzal"/>
-  <Version value="0.1.0"/>
+  <Version value="0.2.0"/>
 </xml>

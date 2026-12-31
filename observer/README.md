@@ -8,12 +8,13 @@ Observer nor its recordings.
 
 1. Quit 7 Days to Die. From the repository root on the Mac, run `./observer/install.sh`.
    The script checks the build and installs only WorkshopObserver. It respects `GameDir`.
-2. Start a solo world with Easy Anti-Cheat off. Before opening storage, press
-   **Option+F9**. Look for **Observer recording** at the top left. Use **Fn** too
+2. Start a solo world with Easy Anti-Cheat off. Recording starts automatically.
+   Look for **Observer recording** at the top left. Use **Fn** too
    if your keyboard uses the function keys for media controls.
 3. Unload a haul. Press **Option+F10** when you have to guess or do extra work.
    Look for **bookmarked**. Keep recording while you finish any manual steps.
-4. Press **Option+F9** again. The indicator disappears. Leaving the world also stops recording.
+4. Press **Option+F9** to stop. Press it again to start a new file.
+   If you stop, recording stays off through respawns until you restart it or enter another solo world.
 5. Run `python3 observer/report.py` and open the printed HTML path. Pass an earlier
    JSONL path as an argument to review that session instead. Each run replaces the
    corresponding HTML report. Select a flagged moment to jump to its timeline row.
@@ -41,7 +42,7 @@ guide's exact items or recognize every detour. It does not contact Epilogue Trac
 
 ## Privacy and recovery
 
-Recording starts off. Observer writes only to `~/.workshop-observer/` and has no network
+Leaving the world stops recording. Observer writes only to `~/.workshop-observer/` and has no network
 client. It omits names, positions, item identifiers, text input, images and audio.
 Delete the JSONL and HTML files there to discard a session. To uninstall, quit the game
 and remove `Mods/WorkshopObserver`. Recordings remain until you delete them.
@@ -49,12 +50,12 @@ and remove `Mods/WorkshopObserver`. Recordings remain until you delete them.
 If the error indicator appears, check disk access and run `./observer/check.sh` against
 the matching Workshop checkout. Changes to private Workshop fields can break observation.
 The report can read complete events from an interrupted recording. After fixing the issue,
-start a fresh recording.
+press **Option+F9** to start a fresh recording.
 
 ## Verify in play
 
 Run `./observer/check.sh` for the Mono transfer and offline report checks. In the game,
 check the controls above, a blocked preview, a refresh, one successful receipt and a manual
 box visit. Reload the planner and check the revision. Leave the world while recording and
-confirm the next solo session starts with the indicator off. Confirm the shortcut creates
+confirm the next solo session starts with the indicator on. Confirm the shortcut creates
 no recording in multiplayer.

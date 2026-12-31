@@ -13,10 +13,33 @@ class Checks
 
     static void Main()
     {
-        if (Session.Allowed(true, true, false, false) || Session.Allowed(false, true, false, true) ||
-            Session.Allowed(false, true, true, false) || Session.Allowed(true, false, true, false) ||
-            Session.Allowed(true, true, true, true) || !Session.Allowed(true, true, false, true) ||
-            !Session.Allowed(true, true, true, false)) throw new Exception("Solo recording gate failed");
+        var control = new SoloRecording();
+        void Expect(bool expected, bool toggle = false, bool ready = true, bool solo = true)
+        {
+            if (control.Update(solo, ready, toggle) != expected)
+                throw new Exception("Unexpected solo recording state");
+        }
+        Expect(false);
+        control.Spawn(false, true);
+        Expect(false);
+        control.Spawn(true, false);
+        Expect(false, toggle: true, solo: false);
+        control.Spawn(true, true);
+        Expect(false, ready: false);
+        Expect(true);
+        Expect(true);
+        Expect(false, toggle: true);
+        control.Spawn(true, true);
+        Expect(false);
+        Expect(true, toggle: true);
+        control.Pause();
+        Expect(false);
+        control.Leave();
+        Expect(false, toggle: true);
+        control.Spawn(true, true);
+        Expect(true);
+        Expect(false, solo: false);
+        Expect(false);
         var item = (ItemClass)FormatterServices.GetUninitializedObject(typeof(ItemClass));
         item.pName = "private-item";
         item.Stacknumber = new DataItem<int>(6000);

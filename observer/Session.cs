@@ -5,6 +5,28 @@ using System.Reflection;
 
 namespace WorkshopObserver
 {
+    internal sealed class SoloRecording
+    {
+        bool entered, requested;
+
+        internal void Spawn(bool local, bool solo)
+        {
+            if (!local || !solo || entered) return;
+            entered = requested = true;
+        }
+
+        internal bool Update(bool solo, bool ready, bool toggle)
+        {
+            if (!solo) Leave();
+            if (!entered || !ready) return false;
+            if (toggle) requested = !requested;
+            return requested;
+        }
+
+        internal void Pause() => requested = false;
+        internal void Leave() => entered = requested = false;
+    }
+
     // Only fixed event names, numeric measurements and assembly versions reach disk.
     internal sealed class Session
     {
@@ -18,9 +40,6 @@ namespace WorkshopObserver
         (int slots, long units)? pack, contents;
         static readonly string[] Tabs = { "craft", "forges", "progress", "bases", "inventory", "settings", "home" };
         static readonly string[] Pages = { "stash", "restock", "storage", "loadouts", "find", "organize" };
-
-        internal static bool Allowed(bool solo, bool localPlayer, bool recording, bool toggle) =>
-            solo && localPlayer && (recording != toggle);
 
         internal Session(TextWriter writer, float now)
         {

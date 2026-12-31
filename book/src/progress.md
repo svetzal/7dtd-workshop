@@ -29,9 +29,9 @@ Click a crafting step to see its
 station queues. **Tree** returns to the same page. **Final stations** shows
 the assembly queues. Orders without intermediate steps open on their stations.
 
-![One order for 20 Repair Kits with Duct Tape waiting and 8 of 12 Glue crafts complete](images/progress.png)
+![The Repair Kit order is 16% complete. Workshop has made 8 of 12 Glue](images/progress.png)
 
-*Workshop v0.30.0. Six Glue were already in stock. Workshop needs to craft 12 more. The progress bar counts that work before the first kit is ready.*
+*Workshop v0.32.0+r1. Six Glue were already in stock. Workshop needs to craft 12 more. The progress bar counts that work before the first kit is ready.*
 
 Percentages weight completed crafts by recipe time. A shared ingredient job
 counts once. Estimates use the longest active station queue, including work
@@ -61,7 +61,7 @@ You have two orders running. Workshop cannot confirm that it picked up the Glue 
 
 <!-- journey recover_order resume -->
 
-1. Read the [warning beside Resume](images/order-review.png). Open the workstation that made the Glue and check **Output**.
+1. Read the [warning to check Output before you resume](images/order-review.png). Open the workstation that made the Glue and check **Output**.
 2. Take any Glue you find. Check your backpack and replace any missing ingredients.
 3. Select **Resume** to check the order again.
 
@@ -70,9 +70,9 @@ You have two orders running. Workshop cannot confirm that it picked up the Glue 
 Expand **Duct Tape** in the Repair Kit order. Check that the count increases.
 You can finish the original order without submitting another one.
 
-![Progress shows three of 18 Duct Tape crafts complete under the Repair Kit order](images/order-resumed.png)
+![The resumed Repair Kit order shows 3 of 18 Duct Tape crafts complete](images/order-resumed.png)
 
-*Workshop v0.30.0+r1. Glue is complete. The kit count stays at zero while Workshop makes Duct Tape.*
+*Workshop v0.32.0+r1. Glue is complete. The kit count stays at zero while Workshop makes Duct Tape.*
 
 Progress reads queues once a second while the tab is open. **Unavailable** keeps
 the last count when a station is busy, outside the scan area or unloaded. Pin the

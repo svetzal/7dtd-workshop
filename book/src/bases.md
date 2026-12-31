@@ -64,9 +64,9 @@ Use **Manage > Workstations** to check which stations the new radius covers.
 The **Player** row shows your [personal crafting queue](progress.md#check-your-hand-crafts) at every location.
 It shows **Idle** when your queue is empty.
 
-![Six stations at Home, with a forge smelting and a workbench crafting](images/workstations.png)
+![Home has six stations. The forge is smelting and the workbench has two jobs](images/workstations.png)
 
-*Workshop v0.30.0. An empty queue can still mean a busy forge. Check Activity before you turn it off.*
+*Workshop v0.32.0+r1. An empty queue can still mean a busy forge. Check Activity before you turn it off.*
 
 ## Idle stations
 

@@ -103,9 +103,9 @@ Follow its branches until you find the red warning. That row tells you what to s
 
 Select **Submit plan** once. Open **Crafting > Progress** and select the Repair Kit order.
 
-![One order for 20 Repair Kits with Duct Tape waiting and Glue at 0 of 12 crafts](images/kits-started.png)
+![The order for 20 Repair Kits shows 0 of 12 Glue crafts complete. Duct Tape is waiting](images/kits-started.png)
 
-*Workshop v0.30.0. Duct Tape waits for Glue. You can follow both under the same order.*
+*Workshop v0.32.0+r1. Duct Tape waits for Glue. You can follow both under the same order.*
 
 <!-- journey repair_kits check_order -->
 

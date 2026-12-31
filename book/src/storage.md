@@ -91,9 +91,9 @@ and pin shotgun shells to a separate box. Stash tries the shotgun shell
 pin first. Other ammunition goes straight to Ammo, even on the first
 deposit in Allow new stacks mode.
 
-![Accepted categories for Armoury include Ammunition and Armour. Building goes to Materials](images/stash-rules.png)
+![Armoury accepts Ammunition and Armour. Use as general storage appears below the category list](images/stash-rules.png)
 
-*Workshop v0.30.0. The selected box is Armoury. To send Books here too, click Route here beside Books.*
+*Workshop v0.32.0+r1. The selected box is Armoury. To send Books here too, click Route here beside Books.*
 
 One box can take several categories. Several boxes can share a category.
 The preview and receipt show which category directed each deposit.

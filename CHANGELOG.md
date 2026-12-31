@@ -17,6 +17,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- With **Upgrade + repair** on, saved tools at 50% wear or more count toward loadout gaps.
+  If a repair is all that remains, the preview explains what blocks it.
 - Stash now puts spare weapons, tools and armour away without a pin or category rule.
   Lock a slot to keep gear outside your active loadout.
 - Workshop can queue a smaller batch when supplies run short. Your Carry target stays the same for the next trip.

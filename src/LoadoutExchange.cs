@@ -28,6 +28,7 @@ namespace Workshop
 
         public readonly List<string> Preview = new List<string>();
         public string Blocker;
+        public string RepairIssue { get; private set; }
         public int Changes { get; private set; }
         public string TransferSummary { get; }
 
@@ -36,7 +37,7 @@ namespace Workshop
             Func<ItemValue, int> durability = null)
         {
             this.spend = spend;
-            this.durability = durability ?? (item => item.MaxUseTimes);
+            this.durability = durability;
             this.belt = belt;
             this.bag = bag;
             this.boxes = boxes;
@@ -191,8 +192,20 @@ namespace Workshop
             }
             if (!spend || !target.Upgrades) return;
             for (int i = 0; i < assignments.Length; i++)
-                if (assignments[i] != null && !belt.Locked[i] && Exact(belt.After[i], assignments[i]) && belt.After[i].itemValue.HasQuality &&
-                    !belt.After[i].itemValue.ItemClass.IsQuestItem) Upgrade(i);
+            {
+                var stack = belt.After[i];
+                if (assignments[i] == null || !Exact(stack, assignments[i]) || !stack.itemValue.HasQuality ||
+                    stack.itemValue.ItemClass.IsQuestItem) continue;
+                if (!belt.Locked[i]) Upgrade(i);
+                else if (NeedsRepair(stack.itemValue, durability))
+                    SkipRepair($"Toolbelt #{i + 1} is locked. Unlock it to repair {Describe(stack)}.");
+            }
+        }
+
+        void SkipRepair(string reason)
+        {
+            RepairIssue ??= reason;
+            Preview.Add(reason);
         }
 
         void Upgrade(int slot)
@@ -241,16 +254,21 @@ namespace Workshop
                 return;
             }
             var repair = Repair(original);
-            if (repair != null) Preview.Add($"Keep {Describe(original)}   /   {repair}");
+            if (repair != null) SkipRepair($"Keep {Describe(original)}   /   {repair}");
             else if (reason != null) Preview.Add($"Keep {Describe(original)}   /   {reason}");
+        }
+
+        internal static bool NeedsRepair(ItemValue item, Func<ItemValue, int> durability)
+        {
+            if (!item.HasQuality || item.ItemClass.IsQuestItem || item.UseTimes <= 0) return false;
+            int maximum = durability?.Invoke(item) ?? item.MaxUseTimes;
+            return maximum > 0 && item.UseTimes * 2 >= maximum;
         }
 
         string Repair(ItemStack equipment)
         {
             var next = equipment.itemValue;
-            if (next.UseTimes <= 0) return null;
-            int maximum = durability(next);
-            if (maximum <= 0 || next.UseTimes * 2 < maximum) return null;
+            if (!NeedsRepair(next, durability)) return null;
             var tools = next.ItemClass.RepairTools;
             string material = tools?.Length > 0 ? tools[0].Value : null;
             int amount = material == null ? 0 : ItemClass.GetItemClass(material, false)?.RepairAmount?.Value ?? 0;

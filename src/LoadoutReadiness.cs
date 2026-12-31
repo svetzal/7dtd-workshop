@@ -12,7 +12,8 @@ namespace Workshop
         public readonly string Summary;
         public bool Ready => Gaps.Count == 0;
 
-        public LoadoutReadiness(Loadout target, ItemStack[] bag, ItemStack[] belt, Func<string, string> label)
+        public LoadoutReadiness(Loadout target, ItemStack[] bag, ItemStack[] belt, Func<string, string> label,
+            Func<ItemValue, int> durability = null)
         {
             if (target.Belt.Length == 0 && target.Keep.Count == 0)
             {
@@ -39,7 +40,9 @@ namespace Workshop
                     continue;
                 }
                 int held = LoadoutExchange.Exact(stack, wanted) ? stack.count : 0;
-                if (held == wanted.Count) slots++;
+                if (held == wanted.Count && target.Upgrades && LoadoutExchange.NeedsRepair(stack.itemValue, durability))
+                    Gaps.Insert(0, $"Toolbelt #{i + 1}   /   Repair {label(wanted.Name)}");
+                else if (held == wanted.Count) slots++;
                 else
                 {
                     string item = label(wanted.Name) + (wanted.Quality > 0 ? $" Q{wanted.Quality} (saved item)" : "");

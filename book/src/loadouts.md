@@ -98,6 +98,7 @@ Short jobs can finish before the first estimate. The time excludes pickup delays
 
 If a station stops, check **Crafting > Progress**. For a pickup warning, check your delivery setting and free backpack space.
 Workshop announces **Ready** when you have the supplies and the toolbelt matches the loadout.
+With **Upgrade + repair** on, each saved toolbelt item must also have more than 50% durability left if it can wear out.
 
 Workshop tracks the latest preparation with queued orders. It restores tracking with unfinished orders when you reopen the world.
 Switching loadouts or selecting **Stop tracking** on Home ends the updates. Queued orders keep running.
@@ -170,7 +171,12 @@ remembers the replacement.
 
 Workshop repairs a saved tool or its replacement at **50% wear or more**.
 For example, an axe with 51% durability left needs no repair. At 50% durability, check the repair cost in the preview.
-Turn off **Upgrade + repair** to save your materials.
+The preview lists worn items first under **Carrying now**. Each one counts as a toolbelt slot to fix.
+You can select **Apply loadout** for a repair alone.
+
+If the repair is the only task and you cannot apply it, check the message below the preview.
+Unlock the tool or put the required material in an unlocked box at the base. Select **Refresh**.
+Turn off **Upgrade + repair** to save your materials and ignore wear.
 
 Workshop skips an upgrade if it cannot transfer the mods or pay the full repair cost. It checks unlocked storage before
 unlocked backpack slots. Repairs happen immediately on Apply using the

@@ -1206,17 +1206,27 @@ class ForgeInventory
             belt[0].itemValue.GetCosmeticMod(0).type == 2 && locker[0].itemValue.Quality == 4 &&
             !locker[0].itemValue.HasMods() && !locker[0].itemValue.HasCosmetics() && locker[1].count == 1 &&
             Exchange().Changes == 0 && Exchange().Blocker == null, "Upgrade, mod transfer, repair or repeat apply failed");
+        LoadoutReadiness Condition() => new LoadoutReadiness(book.Active, gear.items, belt.items, n => n, _ => 100);
         belt[0].itemValue.UseTimes = 49.9f;
-        Check(Exchange().Changes == 0, "Minor wear spent repair materials");
+        Check(Condition().Ready && Exchange().Changes == 0, "Minor wear spent repair materials");
         belt[0].itemValue.UseTimes = 50;
+        book.Active.Upgrades = false;
+        Check(Condition().Ready && Exchange().Changes == 0, "Disabled repairs prevented readiness");
+        book.Active.Upgrades = true;
+        Check(!Condition().Ready && Condition().Summary.Contains("Belt 0/1") &&
+            Condition().Gaps.Single().Contains("Repair"), "Worn saved tool counted as ready");
+        belt.SetLocked(0, true);
+        Check(Exchange().Changes == 0 && Exchange().RepairIssue.Contains("locked"), "Locked tool repair not explained");
+        belt.SetLocked(0, false);
         locker.SetLocked(1, true);
-        Check(Exchange().Changes == 0, "Repair consumed locked materials");
+        Check(Exchange().Changes == 0 && Exchange().RepairIssue.Contains("Repair needs 1 " + names[3] + ", have 0"),
+            "Unavailable repair materials not explained");
         locker.SetLocked(1, false);
         var repair = Exchange();
-        Check(repair.Preview.Any(line => line.Contains("Spend 1")) && locker[1].count == 1 &&
+        Check(repair.Changes > 0 && repair.RepairIssue == null && repair.Preview.Any(line => line.Contains("Spend 1")) && locker[1].count == 1 &&
             belt[0].itemValue.UseTimes == 50, "Repair at half wear must wait for confirmation");
         repair.Apply(Exchange(), () => book.Save("."));
-        Check(belt[0].itemValue.UseTimes == 0 && locker[1].IsEmpty() && Exchange().Changes == 0,
+        Check(Condition().Ready && belt[0].itemValue.UseTimes == 0 && locker[1].IsEmpty() && Exchange().Changes == 0,
             "Current tool should repair exactly once at half wear");
         Console.WriteLine("Loadout capture, quantities, toolbelt, upgrades, repair and rollback passed.");
     }

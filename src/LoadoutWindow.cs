@@ -259,8 +259,8 @@ namespace Workshop
                 else
                 {
                     Text(new Rect(16, 515, 675, 49), CanCraft ? "Apply to move items and queue the crafts shown above." :
-                        exchange.Changes == 0 ? "No items to move." :
-                        $"{exchange.Changes} slot changes   /   Apply to move items and pay repair costs.", 16);
+                        exchange.Changes == 0 ? exchange.RepairIssue ?? "No items to move." :
+                        $"{exchange.Changes} slot changes   /   Apply to move items and pay repair costs.", 16, wrap: true);
                     if ((CanCraft || exchange.Changes > 0) && Button(new Rect(707, 515, 223, 49), "Apply loadout"))
                     {
                         string result = ApplyPreparation(GameManager.Instance.World.GetPrimaryPlayer(), true);

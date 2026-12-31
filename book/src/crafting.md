@@ -24,6 +24,16 @@ Workshop can use smelted units in nearby forges.
 
 Click **×** to remove a planned job. Workshop recalculates the remaining jobs. Orders already in Progress keep running.
 
+## Craft without a workbench
+
+For a recipe you can make by hand, check the station assignment in **Plan**.
+If no workstation at that location can take the order, Workshop tries **Player**.
+All locations share your personal queue.
+
+**Submit plan** requires enough ingredients for the full quantity.
+If you can make only eight of 20 arrows, change the quantity to eight before you submit.
+To keep a target of 20 across trips, use [a loadout](loadouts.md#craft-a-shortfall).
+
 ## Submit the plan
 
 Submitted jobs can use unlocked ingredients and fuel below the forge Auto-load reserve. Lock slots to protect those items.
@@ -121,7 +131,7 @@ and Workshop tries the next job.
 
 Scrap, wildcard, quest and challenge recipes
 and recipes consuming quality items require manual crafting.
-Submitted work stays in the game's normal station queues.
+Submitted work stays in the game's workstation or player queue.
 
 If you cannot find the hammer, select a [recipe](images/crafting-bandage.png).
 Look at the right end of its title. The [Inspect panel](images/crafting-inspect.png)

@@ -60,7 +60,8 @@ namespace Workshop
                 var current = ReadSite(world, player, requested, names, snapshot, ref skipped);
                 if (site == Bases.Selected) board = current;
             }
-            return (includeCraftPlan ? CraftPlan.Preview(snapshots, requests, tree) : null, board, skipped);
+            return (includeCraftPlan ? CraftPlan.Preview(snapshots, requests, tree,
+                requests.Count == 0 ? null : HandCraft.Queue(LocalPlayerUI.GetUIForPlayer(player).xui)) : null, board, skipped);
         }
 
         static ForgeBoard ReadSite(World world, EntityPlayerLocal player, List<Recipe> requested,

@@ -27,7 +27,7 @@ namespace Workshop
         void ReviewOrder(SubmittedJob order)
         {
             Watch(history.Jobs.IndexOf(order));
-            PageStep = watched / WorkshopLayout.Rows;
+            PageStep = (watched + PlayerRows) / WorkshopLayout.Rows;
             RequestedTab = WorkshopTabs.Progress;
         }
 
@@ -88,7 +88,7 @@ namespace Workshop
             else if (readiness != null && InventoryKeys.PrepareLabel != "Off")
                 Text(new Rect(690, 266, 229, 32), InventoryKeys.PrepareLabel, 15, Gold, TextAnchor.MiddleCenter);
 
-            bool showCrafting = history.Jobs.Count > 0 || jobs.Count > 0 || !saved;
+            bool showCrafting = PlayerRows > 0 || history.Jobs.Count > 0 || jobs.Count > 0 || !saved;
             if (showCrafting) DrawHomeCrafting();
             int paused = stationRows.Count(s => s.Paused);
             if (loadingStations || stationRows.Count > 0)
@@ -120,7 +120,18 @@ namespace Workshop
             bool manual = Settings.Pickup == Delivery.Manual && history.Jobs.Count > 0;
             Fill(new Rect(6, 347, 928, 137), Slate);
             Text(new Rect(21, 352, 185, 33), "CRAFTING", 17, Gold, bold: true);
-            if (order != null)
+            if (PlayerRows > 0 && (order == null || (!order.Stopped && !order.InTray)))
+            {
+                Text(new Rect(180, 352, 495, 33), "Player   /   " + personal.Activity, 17, Color.white, bold: true);
+                Text(new Rect(21, 390, 650, 45), personal.Current, 19, Color.white, wrap: true);
+                Text(new Rect(21, 437, 650, 35), $"Player queue   /   {personal.BatchCount}   /   ~{personal.Time} left", 16, Secondary);
+                if (Button(new Rect(690, 363, 229, 46), "Progress"))
+                {
+                    Watch(-1);
+                    RequestedTab = WorkshopTabs.Progress;
+                }
+            }
+            else if (order != null)
             {
                 Text(new Rect(180, 352, 495, 33), $"{order.Name} x{order.Total:N0}    /    {order.Site.Name}", 17, Color.white, bold: true);
                 Fill(new Rect(16, 390, 660, 55), order.Stopped ? Blocked : Ink);

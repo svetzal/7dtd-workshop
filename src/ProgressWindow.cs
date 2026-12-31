@@ -19,7 +19,7 @@ namespace Workshop
             stationPage = treePage = 0;
             collapsed.Clear();
             detail = null;
-            showStations = history.Jobs[index].Branches.Count == 0 || history.Jobs[index].Components.Count == 0;
+            showStations = index < 0 || history.Jobs[index].Branches.Count == 0 || history.Jobs[index].Components.Count == 0;
         }
 
         static string TimeLeft(SubmittedJob job)
@@ -41,7 +41,9 @@ namespace Workshop
         void DrawProgress(int offset, int rows)
         {
             var submitted = history.Jobs;
-            if (submitted.Count == 0)
+            int first = PlayerRows;
+            int count = submitted.Count + first;
+            if (count == 0)
             {
                 Fill(new Rect(2, 96, 936, 470), Slate);
                 Text(new Rect(10, 250, 920, 50), "No jobs submitted yet", 24, Color.white, TextAnchor.MiddleCenter, true);
@@ -50,12 +52,22 @@ namespace Workshop
             }
             Fill(new Rect(2, 96, 330, 470), Slate);
             Fill(new Rect(337, 96, 601, 470), Slate);
-            Text(new Rect(16, 98, 300, 36), "SUBMITTED JOBS", 16, Color.white, TextAnchor.MiddleLeft, true);
-            if (watched < offset || watched >= offset + rows) Watch(offset);
-            for (int i = offset; i < Math.Min(offset + rows, submitted.Count); i++)
+            Text(new Rect(16, 98, 300, 36), "CRAFTING JOBS", 16, Color.white, TextAnchor.MiddleLeft, true);
+            offset = Math.Min(offset, (count - 1) / rows * rows);
+            if (watched + first < offset || watched + first >= offset + rows || watched >= submitted.Count)
+                Watch(offset - first);
+            if (first > 0 && offset == 0)
+            {
+                var playerRow = new Rect(3, 138, 328, 68);
+                Fill(playerRow, watched < 0 ? Selected : playerRow.Contains(Event.current.mousePosition) ? Cell : Ink);
+                Text(new Rect(16, 138, 301, 32), $"Player   /   {personal.Activity}   {personal.Time}", 16, Color.white, bold: true);
+                Text(new Rect(16, 169, 301, 34), personal.Current, 14, Secondary, wrap: true);
+                if (GUI.Button(playerRow, GUIContent.none, GUIStyle.none)) Watch(-1);
+            }
+            for (int i = Math.Max(0, offset - first); i < Math.Min(offset + rows - first, submitted.Count); i++)
             {
                 var job = submitted[i];
-                int y = 138 + (i - offset) * 70;
+                int y = 138 + (i + first - offset) * 70;
                 var rect = new Rect(3, y, 328, 68);
                 Fill(rect, watched == i ? Selected : rect.Contains(Event.current.mousePosition) ? Cell : Ink);
                 Icon(new Rect(10, y + 6, 50, 50), job.Icon);
@@ -67,6 +79,7 @@ namespace Workshop
                 Meter(66, y + 58, 253, fraction, 1);
                 if (GUI.Button(rect, GUIContent.none, GUIStyle.none)) Watch(i);
             }
+            if (watched < 0) { DrawPlayerQueue(rows); return; }
             var selectedJob = submitted[watched];
             var group = submitted.Where(j => j.Plan == selectedJob.Plan).ToList();
             double done = group.Sum(j => j.FinishedWork), total = group.Sum(j => j.PlannedWork);

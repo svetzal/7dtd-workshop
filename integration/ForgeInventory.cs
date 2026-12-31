@@ -172,12 +172,21 @@ class ForgeInventory
             Check(error == null && slot.GetRecipe() == recipe && slot.GetRecipeCount() == 8 &&
                 chest[0].count == 12 && chest[1].IsEmpty() && chest[2].count == 4 && chest[3].count == 30 &&
                 bag[0].count == 3, "Player batch failed: " + error);
+            var activity = new PlayerCrafting();
+            ItemClass.list[4].localizedName = "Arrows";
+            activity.Read(queue);
+            Check(activity.Station.Working && activity.Station.Name == "Player   /   Arrows" &&
+                activity.Station.Queue == "1   /   0:12" && activity.Current == "Arrows   /   8 left",
+                "A live hand craft must appear even without a placed station");
             Check(Quote().Summary.Contains("Already in player queue"), "Duplicate hand craft");
             var another = Empty<Recipe>();
             another.itemValueType = 3;
             Check(HandCraft.Plan(queue, another, 1, Inputs(), null).Contains("full"), "Full queue accepted");
             slot.IsCrafting = false;
             slot.ClearRecipe();
+            activity.Read(queue);
+            Check(!activity.Station.Working && activity.Station.Queue == "Empty" && activity.Jobs.Count == 0,
+                "Cleared player job remained active");
             var target = new Loadout { Keep = { [names[4]] = 20 }, Belt = new[] {
                 new BeltItem { Name = "missingTool", Quality = 2, Count = 1 } } };
             var current = Slots(1);
@@ -191,6 +200,38 @@ class ForgeInventory
             Check(HandCraft.Plan(queue, recipe, next.Missing[names[4]], Inputs(Ingredients.StorageOnly), null) == null &&
                 slot.GetRecipeCount() == 12 && target.Keep[names[4]] == 20 && current[0].count == 1 &&
                 chest[0].IsEmpty() && chest[1].count == 3, "Second trip overspent or changed the goal");
+            var waiting = Empty<XUiC_RecipeStack>();
+            Set<XUiController>(waiting, "xui", ui);
+            Set(queue, "queueItems", new XUiController[] { waiting, slot });
+            another.count = 5;
+            another.craftingTime = 3;
+            ItemClass.list[3].localizedName = "Blocks";
+            Check(queue.AddRecipeToCraft(another, 2, -1, true, -1), "Manual craft rejected");
+            activity.Read(queue);
+            Check(activity.Jobs.Count == 2 && activity.Jobs[0].Remaining == 12 && activity.Jobs[0].Active &&
+                activity.Jobs[1].Name == "Blocks" && activity.Jobs[1].Remaining == 10 && !activity.Jobs[1].Active &&
+                activity.Station.Queue == "2   /   0:23", "Mixed queue order, output yield or duration lost");
+            Set(slot, "recipeCount", 5);
+            Set(slot, "totalCraftTimeLeft", 6.5f);
+            activity.Read(queue);
+            Check(activity.Current == "Arrows   /   5 left" && activity.Time == "0:13" &&
+                slot.GetRecipeCount() == 5, "Player progress did not follow live counts");
+            waiting.ClearRecipe();
+            slot.IsCrafting = false;
+            slot.ClearRecipe();
+            var stock = Slots(12, 0, 0);
+            stock[1] = Stack(2, 8);
+            stock[2] = Stack(3, 10);
+            var inputs = new Dictionary<string, List<Survey.Source>>();
+            Survey.AddSupplies(inputs, Survey.CraftSupplies(null, stock, new HashSet<string>(names)));
+            CraftPlanner Planner() => new CraftPlanner(new List<CraftStation>(), inputs);
+            Check(Planner().SubmitPlayer(queue, new RecipeOption(recipe, recipe, 9)) != null &&
+                stock[0].count == 12 && !slot.HasRecipe(), "Explicit plan accepted a partial hand craft");
+            Check(Planner().SubmitPlayer(queue, new RecipeOption(recipe, recipe, 8)) == null &&
+                stock[0].count == 4 && stock[1].IsEmpty() && stock[2].count == 2 && slot.GetRecipeCount() == 8,
+                "Player station did not submit the exact batch");
+            activity.Read(null);
+            Check(activity.Jobs.Count == 0 && activity.Activity == "Idle", "Missing queue retained stale jobs");
             Console.WriteLine("Player queue passed 8 then 12 of 20, locked inputs, stale preview, duplicate and full queue.");
         }
         HandSupplies();

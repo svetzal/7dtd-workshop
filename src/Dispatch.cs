@@ -98,7 +98,7 @@ namespace Workshop
             return capacity;
         }
 
-        internal static string Submit(World world, EntityPlayerLocal player, Recipe original, int count, int tier, int plan, WorkshopBase site, CraftContinuation continuation = null, Action<RecipeOption> preview = null)
+        internal static string Submit(World world, EntityPlayerLocal player, Recipe original, int count, int tier, int plan, WorkshopBase site, CraftContinuation continuation = null, Action<RecipeOption> preview = null, bool byHand = false)
         {
             if (!ConnectionManager.Instance.IsSinglePlayer || player == null || player.IsDead() ||
                 GameManager.Instance.IsPaused() || LocalPlayerUI.AnyCursorWindowOpen()) return "Unavailable";
@@ -136,6 +136,9 @@ namespace Workshop
             }
             if (names.Count > 0 && player.bag?.ItemGrid is ItemStackGrid backpack)
                 IncludeBackpack(bins, backpack, names);
+            if (byHand)
+                return new CraftPlanner(stations, bins).SubmitPlayer(
+                    HandCraft.Queue(LocalPlayerUI.GetUIForPlayer(player).xui), request.Options[0]);
             return Dispatch(world, player.entityId, request, stations, bins, plan, tree, tier, continuation, site, preview);
         }
 

@@ -4,14 +4,25 @@ Your Repair Kit order can be halfway through its work before the first kit appea
 **Progress** groups the Glue, Duct Tape and final assembly under the order you submitted.
 You can see which step is running, what it needs next and which station to check if it stops.
 
+## Check your hand crafts
+
+If you start 20 Stone Arrows, **Home** shows how many arrows you still need to craft.
+Open **Crafting > Progress** and select **Player** to see the queue in crafting order.
+Each row shows the remaining quantity and estimated time for that batch.
+The time at the top covers the whole queue.
+
+The queue includes jobs you start in the game and jobs Workshop starts for you.
+Switching bases does not change it. Use the game's crafting window to cancel a hand craft.
+Finished and cancelled batches leave the list. Check your inventory for the items you made.
+
 ## Follow an order
 
 Workshop opens **Crafting > Progress** when every order queues. If any
 order fails, Plan stays open with the results. Click **Progress** to check
-the orders that started. Its count excludes ingredient jobs and stopped or
-completed orders.
+the orders that started. The count includes active workstation orders and each batch in the player queue.
+It excludes ingredient jobs and stopped or completed orders.
 
-The list on the left shows one row per submitted order. Select an order to see its ingredient tree. Use **+**
+Below the player queue, the list shows one row per workstation order. Select an order to see its ingredient tree. Use **+**
 or **-** to expand or collapse a branch.
 
 Click a crafting step to see its

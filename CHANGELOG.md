@@ -12,6 +12,8 @@ and [Semantic Versioning](https://semver.org/).
   or **Choose a box...** and check the new preview before you apply the transfer.
 - Loadouts and Restock can use your personal crafting queue for supplies you can make by hand.
   Check the preview for the quantity and ingredient costs.
+- **Home**, **Crafting > Progress** and **Manage > Workstations** show the player's crafting queue.
+  Craft plans can use **Player** for hand recipes when a workstation cannot take the order.
 
 ### Changed
 

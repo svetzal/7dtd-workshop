@@ -126,7 +126,7 @@ You want 20 Stone Arrows but have only eight Feathers. Keep **Carry** at 20.
 With enough Wood and Small Stones, Workshop can offer eight arrows now.
 
 1. Select **Preview loadout**. Check the quantity, the remaining shortage and the ingredient costs.
-2. Select **Apply loadout**. If the preview shows **Hand craft**, check the game's personal crafting queue.
+2. Select **Apply loadout**. For **Hand craft**, open **Crafting > Progress** and select [**Player**](progress.md#check-your-hand-crafts).
 3. After you receive the arrows and gather more supplies, preview the loadout again.
    If you still carry eight arrows, Workshop needs only 12 more.
 

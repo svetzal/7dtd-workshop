@@ -193,6 +193,33 @@ namespace Workshop
             return null;
         }
 
+        int personalSlots;
+        double personalSeconds;
+
+        // All bases share the same player queue. At() carries its reservations across orders.
+        public string ReservePlayer(XUiC_CraftingQueue queue, RecipeOption option, out double finish)
+        {
+            finish = 0;
+            if (queue == null || !HandCraft.Eligible(option.Original)) return "Player crafting unavailable";
+            if (personalSlots >= HandCraft.FreeSlots(queue)) return "Player crafting queue full";
+            var trial = reserved.Copy();
+            foreach (var ingredient in option.Prepared.ingredients)
+                if (!trial.Take(ingredient, option.Crafts))
+                    return $"Short of {SupplyNames.Display(ingredient.itemValue.ItemClass)} for hand crafting";
+            reserved = trial;
+            personalSlots++;
+            personalSeconds += option.Prepared.craftingTime * option.Crafts;
+            finish = personalSeconds + queue.GetRecipesToCraft().Where(s => s != null && s.HasRecipe())
+                .Sum(s => Math.Max(0, s.GetTotalRecipeCraftingTimeLeft()));
+            return null;
+        }
+
+        public string SubmitPlayer(XUiC_CraftingQueue queue, RecipeOption option)
+        {
+            string error = ReservePlayer(queue, option, out _);
+            return error ?? HandCraft.Commit(queue, option.Prepared, option.Crafts, reserved.StorageChanges());
+        }
+
         // Supply targets can use a smaller direct batch. Explicit craft orders stay exact.
         public RecipeOption PartialSupply(RecipeOption target)
         {

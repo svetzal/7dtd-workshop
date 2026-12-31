@@ -92,8 +92,11 @@ namespace Workshop
                 var world = GameManager.Instance.World;
                 var player = world?.GetPrimaryPlayer();
                 if (player == null || CraftHistory.For(world) != history) return;
+                personal.Read(PlayerQueue);
                 if (tab == WorkshopTabs.Craft)
-                    (jobs, board, scanSkipped) = Survey.Read(world, player, true);
+                {
+                    if (jobs.Count > 0) (jobs, board, scanSkipped) = Survey.Read(world, player, true);
+                }
                 else if (tab == WorkshopTabs.Forges)
                     (_, board, forgeSkipped) = Survey.Read(world, player, false);
                 else if (tab == WorkshopTabs.Bases || tab == WorkshopTabs.Home)
@@ -106,6 +109,7 @@ namespace Workshop
                     loadingStations = !Bases.Selected.Ready(world);
                     stationRows.Clear();
                     if (!loadingStations) stationRows = Survey.Stations(world, player, Bases.Selected);
+                    stationRows.Insert(0, personal.Station);
                 }
                 else
                     foreach (var site in history.Jobs.Select(j => j.Site).Distinct())
@@ -132,7 +136,7 @@ namespace Workshop
             var row = jobs.Single(r => r.Proposal == proposal);
             if (row.Warning != null) return row.Site.Name + "   /   " + row.Warning;
             var error = Survey.Submit(world, world.GetPrimaryPlayer(), proposal.Recipe, proposal.Count,
-                proposal.Tier, plan, row.Site);
+                proposal.Tier, plan, row.Site, byHand: row.ByHand);
             return error == null ? null : row.Site.Name + "   /   " + error;
         }
 
@@ -148,7 +152,7 @@ namespace Workshop
         {
             WorkshopTabs.Craft => jobs.Count,
             WorkshopTabs.Forges => board.Rows.Count,
-            WorkshopTabs.Progress => history.Jobs.Count,
+            WorkshopTabs.Progress => history.Jobs.Count + PlayerRows,
             WorkshopTabs.Bases => navigation.Stations ? stationRows.Count : Bases.Locations.Count,
             WorkshopTabs.Inventory => InventoryCount,
             _ => 0

@@ -81,7 +81,7 @@ namespace Workshop
                     TaskButton(278, InventoryPage.Find);
                     break;
                 case Section.Crafting:
-                    int active = history.ActiveOrders;
+                    int active = history.ActiveOrders + personal.Jobs.Count;
                     for (int i = 0; i < Navigation.CraftPanels.Length; i++)
                     {
                         int panel = Navigation.CraftPanels[i];

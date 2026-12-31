@@ -108,7 +108,7 @@ namespace Workshop
 
         public void Draw(int tab, int offset, int rows, string status)
         {
-            if (tab == WorkshopTabs.Craft && jobs.Count > 0 && GUI.enabled && !Changed && Time.unscaledTime >= nextPreview)
+            if (tab == WorkshopTabs.Craft && GUI.enabled && !Changed && Time.unscaledTime >= nextPreview)
             {
                 nextPreview = Time.unscaledTime + 1;
                 RefreshPanel(0);
@@ -165,7 +165,8 @@ namespace Workshop
                 string hint = tab == WorkshopTabs.Craft ? sourceChoices[(int)Settings.Sources] + "    /    Locked slots protected" :
                     tab == WorkshopTabs.Inventory && navigation.Inventory == InventoryPage.Find ? "Read only    /    Refreshes every 2 seconds" :
                     tab == WorkshopTabs.Inventory ? "Stash   " + InventoryKeys.Label(false) + "      Restock   " + InventoryKeys.Label(true) :
-                    tab == WorkshopTabs.Bases ? (navigation.Stations ? "Live workstations at the selected base" : "Select a location to manage its forges") :
+                    tab == WorkshopTabs.Bases ? (navigation.Stations ? "Player and selected base" : "Select a location to manage its forges") :
+                    tab == WorkshopTabs.Progress && watched < 0 && PlayerRows > 0 ? "Player queue    /    Game handles delivery" :
                     tab == WorkshopTabs.Progress ? "Live station queues    /    " + deliveryChoices[(int)Settings.Pickup] :
                     "Alt+Up reserve     Alt+\\ Auto-load";
                 if (skipped > 0) hint = $"Skipped {skipped} unreadable stations or boxes";

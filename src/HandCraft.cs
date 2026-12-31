@@ -7,8 +7,14 @@ namespace Workshop
     // Price the player's queue against the inventory as it will be after Prepare or Restock.
     internal static class HandCraft
     {
+        public static XUiC_CraftingQueue Queue(XUi ui) =>
+            ui.FindWindowGroupByName("crafting")?.GetChildByType<XUiC_CraftingQueue>();
+
         public static bool Eligible(Recipe recipe) => string.IsNullOrEmpty(recipe.craftingArea) &&
             !recipe.materialBasedRecipe && recipe.craftingToolType <= 0;
+
+        internal static int FreeSlots(XUiC_CraftingQueue queue) => queue.GetRecipesToCraft()
+            .Count(s => s != null && !s.HasRecipe() && !s.IsCrafting && s.AmountToRepair == 0);
 
         public static bool Pending(XUiC_CraftingQueue queue, Recipe recipe) =>
             queue != null && queue.GetRecipesToCraft().Any(slot => slot?.GetRecipe()?.itemValueType == recipe.itemValueType);
@@ -25,8 +31,7 @@ namespace Workshop
         {
             if (queue == null) return "Player crafting unavailable";
             if (Pending(queue, recipe)) return "Already in player queue";
-            var slots = queue.GetRecipesToCraft();
-            if (!slots.Any(s => s != null && !s.HasRecipe() && !s.IsCrafting && s.AmountToRepair == 0))
+            if (FreeSlots(queue) == 0)
                 return "Player crafting queue full";
             var grids = sources.ToList();
             var costs = recipe.ingredients.GroupBy(i => i.itemValue.type).Select(g =>
@@ -63,6 +68,12 @@ namespace Workshop
             }
             var writes = new List<(Action, Action)>();
             foreach (var grid in grids) grid.Prepare(writes);
+            return Commit(queue, recipe, crafts, writes);
+        }
+
+        internal static string Commit(XUiC_CraftingQueue queue, Recipe recipe, int crafts, List<(Action, Action)> writes)
+        {
+            var slots = queue.GetRecipesToCraft().Where(s => s != null && !s.HasRecipe()).ToArray();
             // Enqueue last. If the native queue rejects the batch, restore every input.
             writes.Add((() =>
             {
@@ -71,7 +82,7 @@ namespace Workshop
             }, () =>
             {
                 foreach (var slot in slots)
-                    if (ReferenceEquals(slot?.GetRecipe(), recipe))
+                    if (ReferenceEquals(slot.GetRecipe(), recipe))
                     {
                         slot.IsCrafting = false;
                         slot.ClearRecipe();

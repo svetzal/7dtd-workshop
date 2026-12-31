@@ -26,6 +26,7 @@ namespace Workshop
     internal sealed class CraftRow
     {
         public CraftProposal Proposal;
+        public bool ByHand;
         public WorkshopBase Site;
         public double Seconds;
         public long Inputs;
@@ -69,7 +70,7 @@ namespace Workshop
             return result;
         }
 
-        public static List<CraftRow> Preview(List<BaseStock> locations, List<CraftRequest> requests, IngredientTree tree)
+        public static List<CraftRow> Preview(List<BaseStock> locations, List<CraftRequest> requests, IngredientTree tree, XUiC_CraftingQueue playerQueue = null)
         {
             var rows = new List<CraftRow>();
             CraftPlanner previous = null;
@@ -80,7 +81,7 @@ namespace Workshop
                 {
                     var planner = previous?.At(stock) ??
                         new CraftPlanner(stock.Stations.Select(s => s.Copy()).ToList(), stock.Bins);
-                    return (Row: Evaluate(job, stock, planner, requests[i], tree), Planner: planner);
+                    return (Row: Evaluate(job, stock, planner, requests[i], tree, playerQueue), Planner: planner);
                 }).ToList();
                 var candidates = trials.Where(t => job.Location != null ? t.Row.Site == job.Location :
                     locations.Count == 1 || t.Row.Site != Bases.Nearby);
@@ -95,7 +96,7 @@ namespace Workshop
             return rows;
         }
 
-        static CraftRow Evaluate(CraftProposal job, BaseStock stock, CraftPlanner planner, CraftRequest request, IngredientTree tree)
+        static CraftRow Evaluate(CraftProposal job, BaseStock stock, CraftPlanner planner, CraftRequest request, IngredientTree tree, XUiC_CraftingQueue playerQueue)
         {
             var product = job.Recipe.GetOutputItemClass();
             var row = new CraftRow {
@@ -108,7 +109,12 @@ namespace Workshop
             var quote = planner.Choose(request, out row.Warning);
             var option = quote?.Option ?? request.Options.FirstOrDefault();
             if (option == null) return row;
-            if (quote == null)
+            if (quote == null && request.Error == null && playerQueue != null && HandCraft.Eligible(option.Original))
+            {
+                row.Warning = planner.ReservePlayer(playerQueue, option, out row.Seconds);
+                row.ByHand = row.Warning == null;
+            }
+            if (quote == null && !row.ByHand)
             {
                 row.Tree = tree?.Describe(option, planner) ?? new List<IngredientRow>();
                 var steps = planner.Components(option, row.Tree, ref row.Warning, null, out var remaining);
@@ -134,6 +140,14 @@ namespace Workshop
             {
                 var item = ingredient.itemValue.ItemClass;
                 row.Ingredients.Add((item.GetIconName(), SupplyNames.Display(item), (long)ingredient.count * option.Crafts));
+            }
+            if (row.ByHand)
+            {
+                row.Inputs = option.Units;
+                row.ActualCrafts = option.Crafts;
+                row.Summary = $"{(long)option.Crafts * option.Prepared.count:N0} items  /  Player queue  /  ~{Report.Duration(row.Seconds)}";
+                row.Assignments.Add(("Player", option.Crafts));
+                return row;
             }
             row.Seconds = quote.Finish;
             row.Inputs = option.Units;

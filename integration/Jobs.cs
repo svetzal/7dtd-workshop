@@ -104,6 +104,21 @@ class Jobs : ICraftSubmission
         XUiC_WorkshopPlan.Edit(true, false, small, 2, 1);
         XUiC_WorkshopPlan.Jobs[1].Location = fast.Site;
         var pair = new List<CraftRequest> { order, order };
+        var playerQueue = (XUiC_CraftingQueue)FormatterServices.GetUninitializedObject(typeof(XUiC_CraftingQueue));
+        var slot = (XUiC_RecipeStack)FormatterServices.GetUninitializedObject(typeof(XUiC_RecipeStack));
+        typeof(XUiC_CraftingQueue).GetField("queueItems", System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)
+            .SetValue(playerQueue, new XUiController[] { slot });
+        var emptySites = sites.Select(s => new BaseStock(s.Site)).ToList();
+        foreach (var site in emptySites) Survey.IncludeBackpack(site.Bins, pack, CraftRequest.IngredientsFor(order.Options));
+        var playerRows = CraftPlan.Preview(emptySites, pair, null, playerQueue);
+        Check(playerRows[0].ByHand && playerRows[0].Assignments.Single() == ("Player", 2) &&
+            playerRows[0].Seconds == 6 && playerRows[1].Warning.Contains("queue full") &&
+            pack[0].count == 6 && !slot.HasRecipe(), "Plan must share one player queue across bases without spending");
+        Check(!CraftPlan.Preview(sites, pair, null, playerQueue)[0].ByHand, "Replaced a working station");
+        var denied = new CraftRequest { Error = "Locked", Options = { order.Options[0] } };
+        Check(!CraftPlan.Preview(emptySites, new List<CraftRequest> { denied }, null, playerQueue)[0].ByHand,
+            "Player bypassed a locked recipe");
         var routes = CraftPlan.Preview(sites, pair, null);
         Check(routes[0].Site == cheapSite.Site && routes[1].Site == fast.Site &&
             routes.All(r => r.Warning == null), "Mixed plan lost explicit destinations");

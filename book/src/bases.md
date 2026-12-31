@@ -61,6 +61,8 @@ Reassign any planned jobs before removal. To move a base, remove it and pin the 
 A second base lets you manage a separate workshop without moving the first one.
 Repeat the [setup steps](#save-a-location) at your outpost with a different name.
 Use **Manage > Workstations** to check which stations the new radius covers.
+The **Player** row shows your [personal crafting queue](progress.md#check-your-hand-crafts) at every location.
+It shows **Idle** when your queue is empty.
 
 ![Six stations at Home, with a forge smelting and a workbench crafting](images/workstations.png)
 

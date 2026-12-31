@@ -121,7 +121,7 @@ namespace Workshop
         readonly List<SupplyCraft> supplyCrafts = new List<SupplyCraft>();
         bool CanCraft => supplyCrafts.Any(order => order.Recipe != null);
 
-        XUiC_CraftingQueue PlayerQueue => ui.FindWindowGroupByName("crafting")?.GetChildByType<XUiC_CraftingQueue>();
+        XUiC_CraftingQueue PlayerQueue => HandCraft.Queue(ui);
 
         SupplyCraft PreviewSupply(EntityPlayerLocal player, string name, int shortage)
         {

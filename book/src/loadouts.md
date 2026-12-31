@@ -41,7 +41,12 @@ Leave five spare bandages in storage.
   For example, with Carry at 300 rounds, Stash deposits 50 of 350 and Restock
   retrieves 150 if you have 150. Stash combines partial stacks of Carry items
   in unlocked backpack slots, even when nothing goes to storage.
-  Locked backpack stacks count toward Carry.
+  Locked backpack stacks count toward both settings.
+- To keep fewer items without a shortage, select the **Carry** quantity in **Supplies**.
+  It changes to **Up to**. Select it again to switch back.
+  For example, set **Up to 20,000** for tokens. If you have 16,265, Workshop leaves them alone.
+  If you have 20,265, Stash or **Apply loadout** puts 265 in storage when space permits.
+  Restock and **Craft missing** skip items set to **Up to**.
 - **Toolbelt** lets you set Carry for each stackable slot, from one item
   to one full stack. Changes save immediately. Choose **Preview loadout**
   and **Apply loadout** to change what you carry. Backpack Carry stays separate.

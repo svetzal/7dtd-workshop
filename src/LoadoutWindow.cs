@@ -238,11 +238,22 @@ namespace Workshop
                     if (ItemWithCategory(new Rect(63, y, 253, 51), name)) return;
                     int held = inventory.Bag.Before.Where(s => StorageGrid.Storable(s) && s.itemValue.ItemClass.GetItemName() == name).Sum(s => s.count);
                     Text(new Rect(316, y, 112, 51), $"Bag {held:N0}", 15, Secondary);
-                    Text(new Rect(428, y, 127, 51), $"Carry {keep:N0}", 16, Color.white, bold: true);
+                    bool limited = active.Limits.Contains(name);
+                    if (keep == 0) Text(new Rect(428, y, 127, 51), "Carry 0", 16, Color.white, bold: true);
+                    else if (Button(new Rect(424, y + 4, 128, 43), (limited ? "Up to " : "Carry ") + keep.ToString("N0"), limited))
+                    {
+                        active.ToggleLimit(name);
+                        SaveLoadout(loadoutView, false);
+                        return;
+                    }
                     int delta = QuantityDelta(y);
                     if (delta != 0)
                     {
-                        if (keep + delta <= 0) active.Keep.Remove(name);
+                        if (keep + delta <= 0)
+                        {
+                            active.Keep.Remove(name);
+                            active.Limits.Remove(name);
+                        }
                         else active.Keep[name] = checked(keep + delta);
                         SaveLoadout(loadoutView, false);
                         return;
@@ -277,7 +288,7 @@ namespace Workshop
                 Text(new Rect(16, 515, 911, 49), loadoutView == LoadoutView.Belt ?
                     (active.Belt.Length == 0 ? "Capture your current toolbelt in Manage. Empty loadouts leave it alone." :
                     "Carry sets the saved quantity for each slot, up to one stack. Apply loadout to refill.") :
-                    "Carry sets backpack quantities. Stash moves excess. Restock fills shortages.", 16);
+                    "Select Carry to switch to Up to. Both stash excess. Only Carry refills shortages.", 16);
         }
 
         void ManageLoadouts(Loadout active)

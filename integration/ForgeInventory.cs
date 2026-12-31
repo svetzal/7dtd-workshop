@@ -878,6 +878,44 @@ class ForgeInventory
         Check(suppliesBag[0].count == 12 && suppliesBox[0].IsEmpty() && cargoGrid[0].IsEmpty() && cargoGrid[1].count == 2,
             "Prepare failed to unload, respect locks and refill together");
 
+        void SupplyCap()
+        {
+            var limits = new Loadouts();
+            string item = names[1];
+            var target = new Loadout { Keep = { [item] = 20000 } };
+            limits.Name(target, "Money");
+            limits.Save(".");
+            limits = Loadouts.Read(".");
+            var bag = Slots(6000, 6000, 4265, 0);
+            var box = Slots(5000, 0);
+            var bar = Slots(0);
+            LoadoutReadiness Ready() => new LoadoutReadiness(limits.Active, bag.items, bar.items, n => n);
+            LoadoutExchange Prepare() => new LoadoutExchange(limits.Active, new StorageGrid(bar, "Belt"),
+                new StorageGrid(bag, "Bag"), new List<StorageGrid> { new StorageGrid(box, "Box", general: true) }, StashMode.Expand, n => n);
+            Check(!Ready().Ready && Prepare().Changes > 0, "Existing Carry target lost its refill");
+            limits.Active.ToggleLimit(item);
+            limits.Name(limits.Active.Copy(), "Trade");
+            limits.All[0].ToggleLimit(item);
+            limits.Save(".");
+            limits = Loadouts.Read(".");
+            Check(Ready().Ready && Prepare().Changes == 0 && !limits.All[0].Limits.Contains(item),
+                "Saved cap requested a refill or changed original loadout");
+            box[0] = ItemStack.Empty;
+            Check(Prepare().Missing.Count == 0, "Cap requested crafting");
+            bag[3] = Stack(1, 4000);
+            bag.SetLocked(0, true);
+            Check(Ready().Gaps.Single().Contains("265"), "Cap missed excess");
+            var preview = Prepare();
+            Check(box[0].IsEmpty() && preview.Changes > 0, "Cap preview changed real inventory");
+            preview.Apply(Prepare(), () => {});
+            Check(Ready().Ready && InventoryPlan.Available(bag.items, item) == 20000 && box[0].count == 265 &&
+                bag[0].count == 6000, "Cap failed to stash only excess");
+            bag = Slots(6000, 6000, 6000, 2265);
+            box = Slots(6000);
+            Check(!Ready().Ready && Prepare().Changes == 0, "Full storage lost excess");
+        }
+        SupplyCap();
+
         var belt = Slots(5, 0);
         belt[1] = Stack(2, 1);
         var gear = Slots(10, 20, 0);

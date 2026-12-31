@@ -155,7 +155,7 @@ namespace Workshop
             {
                 foreach (var target in loadout.Keep.OrderBy(pair => pair.Key, StringComparer.Ordinal))
                 {
-                    if (filter?.Include(target.Key) == false) continue;
+                    if (loadout.Limits.Contains(target.Key) || filter?.Include(target.Key) == false) continue;
                     int held = Available(cargo.After, target.Key);
                     var line = new InventoryLine { Name = target.Key, Held = held };
                     Lines.Add(line);

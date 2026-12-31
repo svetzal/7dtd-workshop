@@ -24,7 +24,12 @@ namespace Workshop
             foreach (var pair in target.Keep.OrderBy(p => label(p.Key)))
             {
                 int held = InventoryPlan.Available(bag, pair.Key);
-                if (held >= pair.Value) supplies++;
+                if (target.Limits.Contains(pair.Key))
+                {
+                    if (held <= pair.Value) supplies++;
+                    else Gaps.Add($"Backpack   /   {label(pair.Key)}   {held:N0}   /   Up to {pair.Value:N0}   /   Stash {held - pair.Value:N0}");
+                }
+                else if (held >= pair.Value) supplies++;
                 else Gaps.Add($"Backpack   /   {label(pair.Key)}   {held:N0} of {pair.Value:N0}   /   Need {pair.Value - held:N0}");
             }
             if (target.Belt.Length > 0 && target.Belt.Length != belt.Length)

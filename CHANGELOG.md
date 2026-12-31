@@ -5,6 +5,11 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Select a **Carry** quantity in **Loadouts > Supplies** to switch to **Up to**.
+  Stash deposits the excess. Workshop leaves smaller amounts alone.
+
 ## [0.32.0] - 2026-12-31
 
 ### Added

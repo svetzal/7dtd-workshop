@@ -42,6 +42,13 @@ namespace Workshop
         public BeltItem[] Belt = Array.Empty<BeltItem>();
         public Dictionary<string, int> Keep = new Dictionary<string, int>();
 
+        public HashSet<string> Limits = new HashSet<string>();
+
+        public void ToggleLimit(string name)
+        {
+            if (!Limits.Remove(name) && Keep.ContainsKey(name)) Limits.Add(name);
+        }
+
         public static Loadout Capture(StorageGrid bag, StorageGrid belt, bool lockedOnly)
         {
             var result = new Loadout { Belt = belt.Before.Select(BeltItem.Capture).ToArray() };
@@ -57,7 +64,7 @@ namespace Workshop
         }
 
         public Loadout Copy() => new Loadout { Belt = (BeltItem[])Belt.Clone(), Upgrades = Upgrades, CraftMissing = CraftMissing,
-            Keep = new Dictionary<string, int>(Keep) };
+            Keep = new Dictionary<string, int>(Keep), Limits = new HashSet<string>(Limits) };
     }
 
     internal sealed class Loadouts
@@ -82,7 +89,7 @@ namespace Workshop
             if (!File.Exists(path)) return result;
             using var input = new BinaryReader(File.OpenRead(path));
             int version = input.ReadInt32();
-            if (version != 1 && version != 2) throw new InvalidOperationException("Unknown loadout format.");
+            if (version < 1 || version > 3) throw new InvalidOperationException("Unknown loadout format.");
             string active = input.ReadString();
             while (input.BaseStream.Position < input.BaseStream.Length)
             {
@@ -93,7 +100,12 @@ namespace Workshop
                     if (input.ReadBoolean()) entry.Belt[i] = new BeltItem { Name = input.ReadString(),
                         Count = input.ReadInt32(), Quality = input.ReadUInt16(), Seed = input.ReadUInt16() };
                 int count = input.ReadInt32();
-                for (int i = 0; i < count; i++) entry.Keep.Add(input.ReadString(), input.ReadInt32());
+                for (int i = 0; i < count; i++)
+                {
+                    string item = input.ReadString();
+                    entry.Keep.Add(item, input.ReadInt32());
+                    if (version >= 3 && input.ReadBoolean()) entry.Limits.Add(item);
+                }
                 result.All.Add(entry);
                 if (entry.Name == active) result.Active = entry;
             }
@@ -105,7 +117,8 @@ namespace Workshop
             string path = Path.Combine(directory, "WorkshopLoadouts.bin");
             using (var output = new BinaryWriter(File.Create(path + ".tmp")))
             {
-                output.Write(2);
+                bool hasLimits = All.Any(entry => entry.Limits.Count > 0);
+                output.Write(hasLimits ? 3 : 2);
                 output.Write(Active?.Name ?? "");
                 foreach (var entry in All)
                 {
@@ -123,7 +136,12 @@ namespace Workshop
                         output.Write(item.Seed);
                     }
                     output.Write(entry.Keep.Count);
-                    foreach (var pair in entry.Keep) { output.Write(pair.Key); output.Write(pair.Value); }
+                    foreach (var pair in entry.Keep)
+                    {
+                        output.Write(pair.Key);
+                        output.Write(pair.Value);
+                        if (hasLimits) output.Write(entry.Limits.Contains(pair.Key));
+                    }
                 }
             }
             if (File.Exists(path)) File.Replace(path + ".tmp", path, null);

@@ -728,6 +728,61 @@ class ForgeInventory
             Console.WriteLine("Equipment stash passed exact loadout, pins, categories, locks, mods, dye and ammunition.");
         }
         StashEquipment();
+
+        void StashParts()
+        {
+            ItemClass.list = ItemClass.list.Concat(new ItemClass[2]).ToArray();
+            void Register(int type, string name, params string[] groups)
+            {
+                var part = (ItemClass)FormatterServices.GetUninitializedObject(typeof(ItemClass));
+                part.pName = name;
+                part.Stacknumber = new DataItem<int>(1);
+                part.Groups = groups;
+                ItemClass.list[type] = registry[name] = part;
+            }
+            Register(6, "smallEngine", "Resources");
+            Register(7, "carBattery", "Resources", "Chemicals");
+            ItemClass.list[7].Effects = tool.Effects;
+            var haul = Slots(0, 0, 0);
+            haul[0] = Stack(6, 1);
+            haul[1] = Stack(7, 1);
+            haul[1].itemValue.UseTimes = 88.5f;
+            haul[1].itemValue.Seed = 91;
+            haul[1].itemValue.Quality = 5;
+            haul[2] = Stack(6, 1);
+            var parts = Slots(0, 0, 0, 0, 0);
+            parts[0] = Stack(6, 1);
+            parts[1] = Stack(7, 1);
+            parts[1].itemValue.Quality = 2;
+            parts.SetLocked(2, true);
+            var bin = Slots(0);
+            var routes = new Dictionary<string, Home>();
+            InventoryPlan StashPartsPlan(StashMode mode, bool route = false) =>
+                new InventoryPlan(new StorageGrid(haul, "Bag"), new List<StorageGrid> {
+                    new StorageGrid(parts, "Parts"),
+                    new StorageGrid(bin, "Workshop", homes: routes, stashCategory: _ => route ? "Resources" : null)
+                }, false, mode, true, book.Active);
+            Check(StorageRow.StoredNames(haul).Distinct().Count() == 2 &&
+                StorageRow.StoredNames(parts, false).SequenceEqual(new[] { "smallEngine", "carBattery" }),
+                "Single-slot resources missing from Storage");
+            var top = StashPartsPlan(StashMode.TopUp);
+            Check(top.Total == 0 && top.Lines.All(r => r.Note.Contains("Expand")), "Top up offered a single-slot move");
+            var ordinary = StashPartsPlan(StashMode.Expand);
+            Check(ordinary.Total == 2 && ordinary.Lines[2].Note.Contains("No free") &&
+                ordinary.Lines[0].Routes.Single().Contains("Matching item"), "Wrong parts capacity");
+            Check(StashPartsPlan(StashMode.Expand, true).Lines[0].Routes.Single().Contains("Category"),
+                "Category did not override a matching engine");
+            routes["smallEngine"] = new Home { Pinned = true };
+            var move = StashPartsPlan(StashMode.Expand);
+            Check(move.Lines[0].Routes.Single().Contains("Pinned") && move.Total == 3, "Engine pin ignored");
+            move.Apply();
+            Check(haul.items.All(s => s.IsEmpty()) && bin[0].itemValue.type == 6 && parts[2].IsEmpty() &&
+                parts[1].itemValue.Quality == 2 && parts[3].itemValue.Quality == 5 && parts[3].itemValue.Seed == 91 &&
+                parts[3].itemValue.UseTimes == 88.5f && parts[4].itemValue.type == 6,
+                "Stash overwrote an existing part, merged engines or lost battery state");
+            Console.WriteLine("Engines and batteries passed single-slot routing, locks and condition preservation.");
+        }
+        StashParts();
         var capturedTool = belt[0].Clone();
         belt[0] = Tool(5);
         Check(Exchange().Blocker?.Contains("better") == true, "Proposed a downgrade");

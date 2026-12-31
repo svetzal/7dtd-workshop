@@ -7,8 +7,8 @@
 | Locked slot | Unlock the slot in the game if you want to move the item. |
 | Keep for Combat | Check Supplies and the saved toolbelt in the active loadout. Locked stacks count toward Keep. |
 | No matching storage | Select the correct base. Put one stack in a box, pin the item, or add a [stash rule](storage.md). |
-| Equipment needs Expand mode | Choose Expand in Settings > Inventory. Pick a designated box with an empty unlocked slot. |
-| Pin this item or set a Stash rule | Give the equipment an explicit destination in Storage. A matching weapon in a box is insufficient. |
+| Choose Expand to use a free slot | Select Expand in Settings > Inventory. Each engine, battery or piece of equipment needs its own unlocked slot. |
+| Pin this item or set a Stash rule | Choose a destination in Storage. A matching weapon in a box is insufficient. |
 | No free compatible slot | Free a slot in the pinned or category box. Equipment skips general overflow. |
 
 ## Why won't Restock replace my last lock pick?

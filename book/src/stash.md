@@ -31,6 +31,12 @@ in either direction. Scrolling over the grid changes pages.
   locked slots. Restock can add to a locked backpack stack. It leaves locked
   container and vehicle slots alone. You can pin loose mods from your backpack
   or a box. Use Expand to stash each in its own slot.
+- Engines and car batteries each need a free, unlocked slot. Use **Expand**
+  to stash them in a box that holds the same item, a remembered box or a
+  destination you set with a pin or category rule. **Overflow** can also
+  use the overflow box. Batteries keep their quality and condition.
+  Other single-slot items outside the game's Resources group need a pin
+  or category rule unless they are loose mods.
 - To stash spare weapons, tools or armour with quality, pin the item type or
   assign its category in **Storage > Stash rules**. Expand and Overflow modes
   use one free, unlocked slot per piece in a designated box. Equipment never

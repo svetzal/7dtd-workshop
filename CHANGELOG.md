@@ -94,6 +94,10 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Stash engines and car batteries in separate free slots. Other single-slot
+  items can now use explicit pins or category rules. Top up explains why
+  a free slot is needed.
+
 - Show loose mods in Storage so you can pin, stash and restock them.
 
 - Stash combines split stacks of loadout supplies in unlocked backpack slots.

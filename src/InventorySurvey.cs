@@ -33,7 +33,8 @@ namespace Workshop
             Local == null ? "Backpack" : Local.EmptySince.HasValue ? "Remembered" : "In storage";
 
         public static IEnumerable<string> StoredNames(ItemStackGrid grid, bool includeEquipment = true) =>
-            Enumerable.Range(0, grid.Length).Select(i => grid[i]).Where(s => includeEquipment ? StorageGrid.Pinnable(s) : StorageGrid.Storable(s))
+            Enumerable.Range(0, grid.Length).Select(i => grid[i]).Where(s => includeEquipment
+                    ? StorageGrid.Pinnable(s) : StorageGrid.Storable(s) || StorageGrid.SingleResource(s))
                 .Select(s => s.itemValue.ItemClass.GetItemName());
 
         public static int PinContents(StorageMemory memory, string key, StorageGrid box, IEnumerable<StorageRow> rows)

@@ -277,7 +277,7 @@ namespace Workshop
                 Fill(new Rect(5, y, 929, 52), i % 2 == 0 ? Slate : Ink);
                 var item = ItemClass.GetItemClass(line.Name, false);
                 Icon(new Rect(10, y + 2, 48, 48), item?.GetIconName());
-                if (ItemWithCategory(new Rect(65, y, 222, 52), line.Name, line.EquipmentDetail)) return;
+                if (ItemWithCategory(new Rect(65, y, 222, 52), line.Name, line.SlotDetail)) return;
                 Text(new Rect(285, y, 74, 52), $"{line.Held:N0}", 16, Secondary, TextAnchor.MiddleRight);
                 int moving = line.Moved + line.Combined;
                 Text(new Rect(368, y, 88, 52), $"{moving:N0}", 17, moving > 0 ? Complete : Color.white, TextAnchor.MiddleRight, true);

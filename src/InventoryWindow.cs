@@ -228,6 +228,13 @@ namespace Workshop
                 inventoryWarning = true;
                 return;
             }
+            ApplyTransfer();
+            inventoryMessage = QueueSupplies(inventoryMessage);
+            RequestedTab = WorkshopTabs.Inventory;
+        }
+
+        void ApplyTransfer()
+        {
             int count = transfer.Total;
             transfer.Apply();
             showingReceipt = true;
@@ -237,8 +244,6 @@ namespace Workshop
                 $"Stashed {count:N0} items. Combined {transfer.Combined:N0} in your backpack." :
                 $"Moved {count:N0} items. Review the containers above or refresh for a new preview.";
             inventoryWarning = false;
-            inventoryMessage = QueueSupplies(inventoryMessage);
-            RequestedTab = WorkshopTabs.Inventory;
         }
 
         void SortTransfers()

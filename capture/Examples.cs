@@ -52,7 +52,8 @@ namespace WorkshopGuide
                     history.Expedition = new Expedition(hunting.Name, order.Plan);
                     history.Expedition.Update(0, history, readiness);
                     return;
-                case "progress": ExampleProgress(); return;
+                case "progress": ExampleProgress(8); return;
+                case "kits-started": ExampleProgress(0); return;
                 case "forges": board = ExampleForges(); return;
                 case "workstations": navigation.Stations = true; return;
                 case "settings-inventory": navigation.Settings = SettingsPage.Inventory; return;
@@ -62,9 +63,13 @@ namespace WorkshopGuide
             inventoryNeedsScan = false;
             categories = new ItemCategories(directory);
             filter = new CategoryFilter(categories, ItemCategories.All);
+            if (scene.StartsWith("first-", StringComparison.Ordinal)) { FirstHaul(scene); return; }
+            if (scene.StartsWith("engine-", StringComparison.Ordinal)) { Engine(scene); return; }
+            if (scene.StartsWith("hunting-", StringComparison.Ordinal)) { Hunting(scene); return; }
             var target = loadouts.Active;
             switch (scene)
             {
+                case "vehicle-receipt":
                 case "vehicle-stash":
                     transferOptions = true;
                     withBackpack = true;
@@ -74,6 +79,7 @@ namespace WorkshopGuide
                     var bike = new StorageGrid(Slots(Stack("resourceWood", 70)), "Minibike #42");
                     transfer = new InventoryPlan(inventory.Bag, bike, inventory.Boxes, inventoryOptions.Mode, target, filter);
                     SortTransfers();
+                    if (scene == "vehicle-receipt") ApplyTransfer();
                     break;
                 case "prepare":
                     navigation.Inventory = InventoryPage.Loadouts;
@@ -174,7 +180,7 @@ namespace WorkshopGuide
                 .OrderBy(row => categories.For(row.Name)).ThenBy(row => ItemLabel(row.Name)));
         }
 
-        void ExampleProgress()
+        void ExampleProgress(int done)
         {
             Recipe Product(string name) => new Recipe { itemValueType = Stack(name, 1).itemValue.type,
                 count = 1, craftingTime = 2, ingredients = new List<ItemStack>() };
@@ -189,7 +195,7 @@ namespace WorkshopGuide
             tree[2].Step = new RecipeOption(glue, glue, 12);
             root.CaptureTree(tree, kit);
             var component = Job(glue, 12);
-            component.Stations.Add(new StationProgress(glue, 12, 8));
+            component.Stations.Add(new StationProgress(glue, 12, done));
             root.Attach(new List<SubmittedJob> { component }, new Dictionary<int, long> { [tape.itemValueType] = 18 });
             history.Jobs.Clear();
             history.Jobs.Add(root);

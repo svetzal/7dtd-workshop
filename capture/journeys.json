@@ -1,0 +1,90 @@
+{
+  "first_haul": [
+    {
+      "interaction": "review_haul",
+      "frames": ["first-home", "first-preview", "first-keeping"],
+      "checkpoint": "first-keeping",
+      "check": "With Nearby selected and no loadout, the preview sends 30 Wood to Materials and explains why five stay."
+    },
+    {
+      "interaction": "stash",
+      "frames": ["first-receipt"],
+      "checkpoint": "first-receipt",
+      "check": "The receipt shows 30 Wood moved to Materials and tells the player how many backpack slots they freed."
+    }
+  ],
+  "unload_vehicle": [
+    {
+      "interaction": "review_haul",
+      "frames": ["vehicle-stash"],
+      "checkpoint": "vehicle-stash",
+      "check": "The combined preview distinguishes 30 Wood in the backpack from 70 on the minibike."
+    },
+    {
+      "interaction": "stash",
+      "frames": ["vehicle-receipt"],
+      "checkpoint": "vehicle-receipt",
+      "check": "The receipt accounts for 100 Wood across both sources and shows the destination."
+    }
+  ],
+  "place_engine": [
+    {
+      "interaction": "review_haul",
+      "frames": ["engine-missing"],
+      "checkpoint": "engine-missing",
+      "check": "The preview tells the player where to find Store here or lets them choose a box directly."
+    },
+    {
+      "interaction": "choose_box",
+      "frames": ["engine-boxes", "engine-choose", "engine-pinned"],
+      "checkpoint": "engine-pinned",
+      "check": "The backpack view identifies Parts as the pinned destination for Engines."
+    },
+    {
+      "interaction": "review_haul",
+      "frames": ["engine-review"],
+      "checkpoint": "engine-review",
+      "check": "The new preview sends one Engine to Parts using the pin."
+    },
+    {
+      "interaction": "stash",
+      "frames": ["engine-receipt"],
+      "checkpoint": "engine-receipt",
+      "check": "The receipt shows one Engine moved to Parts."
+    }
+  ],
+  "return_to_hunting": [
+    {
+      "interaction": "save_gear",
+      "frames": ["hunting-save", "hunting-belt"],
+      "checkpoint": "hunting-belt",
+      "check": "The saved Hunting toolbelt shows the rifle in slot one."
+    },
+    {
+      "interaction": "prepare",
+      "frames": ["hunting-prepare", "hunting-ready"],
+      "checkpoint": "hunting-ready",
+      "check": "After preparation the Hunting loadout shows Ready with supplies and toolbelt complete."
+    }
+  ],
+  "repair_kits": [
+    {
+      "interaction": "plan_batch",
+      "frames": ["plan", "plan-ready"],
+      "checkpoint": "plan-ready",
+      "check": "The plan for 20 Repair Kits shows enough Water and includes Glue and Duct Tape."
+    },
+    {
+      "interaction": "start_batch",
+      "frames": ["kits-started"],
+      "checkpoint": "kits-started",
+      "check": "Progress shows one submitted order for 20 kits and the first Glue batch starting."
+    },
+    {
+      "interaction": "check_order",
+      "frames": ["progress"],
+      "checkpoint": "progress",
+      "check": "The player can see eight of twelve Glue crafts complete while Duct Tape waits."
+    }
+  ]
+}

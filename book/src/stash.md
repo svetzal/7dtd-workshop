@@ -71,6 +71,31 @@ in either direction. Scrolling over the grid changes pages.
   in vehicle cargo. Lock a slot to keep other gear. Use Loadouts to equip gear.
   Restock handles supplies only.
 
+## Give an Engine a home
+
+<!-- journey place_engine review_haul -->
+
+You bring back an Engine. **Home > Stash** shows it under **Needs attention**.
+If Workshop cannot find a destination, you can choose one for this and future Engines.
+
+<!-- journey place_engine choose_box -->
+
+1. Open **Manage > Storage**. Select a box with a free, unlocked slot, such as Parts.
+2. Select **Backpack**. Beside Engine, select **Store here**. This saves the destination. The Engine stays in your backpack.
+
+![The Backpack tab for Parts shows Store here beside Engine](images/engine-choose.png)
+
+*Workshop v0.30.0. After you select Store here, look for Pinned to Parts.*
+
+<!-- journey place_engine review_haul -->
+
+3. Return to **Home > Stash**. Under **Change options**, select **Allow new stacks**.
+4. Check that one Engine will go to Parts. Check all other moves.
+
+<!-- journey place_engine stash -->
+
+5. Select **Apply stash**. Look for the Engine and Parts on the receipt.
+
 ## Unload your backpack and a vehicle together
 
 If your backpack is full, you can send cargo straight to storage without carrying it through the base.
@@ -78,6 +103,8 @@ A combined transfer shares the available space between your backpack and one veh
 
 Only nearby vehicles you own appear. Remote transfers can reach a distant base, but you must stay near the vehicle.
 To unload only the vehicle, select its name without **Backpack +**.
+
+<!-- journey unload_vehicle review_haul -->
 
 1. Park within the workshop radius.
 2. Get out of the vehicle. Close the cargo window.
@@ -87,11 +114,15 @@ To unload only the vehicle, select its name without **Backpack +**.
 6. Choose **Backpack +** followed by the vehicle name and number.
 7. Check the source below each held quantity. The category filter applies to both sources.
 8. Review the totals on all pages.
-9. Click **Apply stash** once.
 
 ![Combined Stash preview with 30 Wood in the backpack and 70 on a Minibike](images/vehicle-stash.png)
 
 *Workshop v0.30.0. Both stacks go to Materials. The five Vegetable Stew stay in your backpack for Hunting.*
+
+<!-- journey unload_vehicle stash -->
+
+Select **Apply stash** once. Check the receipt for both transfers.
+In this example, Materials gets 100 Wood in total.
 
 Workshop unloads the backpack first. It keeps your loadout quantities in the backpack and skips locked slots in both inventories.
 Suppose a box has room for ten more Iron. If your backpack supplies six, the box can take four from the vehicle.

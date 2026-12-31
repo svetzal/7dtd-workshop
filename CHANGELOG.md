@@ -5,6 +5,11 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The guide walks through a first stash, choosing a box for an Engine and
+  unloading a vehicle. The developer capture add-on now covers five player journeys.
+
 ## [0.30.0] - 2026-12-30
 
 ### Changed

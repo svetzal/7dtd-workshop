@@ -65,6 +65,19 @@ In a solo world, close all menus and Workshop. Press **F8** once. Run `python3 c
 Inspect the comparison for layout errors, overlays and private information. Replace outdated images with reviewed captures.
 Update the alt text and caption with the actual build shown. Keep WorkshopGuide out of the player ZIP.
 
+## Review player journeys
+
+Start with a player goal in Epilogue Tracker (ET) or a task in the guide. Walk through it before reading the instructions.
+Record where you had to guess, what you risked spending and how you knew you were done.
+Check the recovery path too. For example, can you find **Store here** from a blocked Stash preview?
+
+Keep the ET steps, [capture map](capture/journeys.json) and guide in the same order.
+After F8, run `et list journeys --all --json | python3 -B capture/review.py --journeys`.
+Follow the [journey review procedure](CONTRIBUTING.md#review-a-player-journey) before attaching images.
+
+F8 shows example states. Test the actions separately in play.
+Use clear paths for introductory tours. Put detours in troubleshooting until the controls explain the next step.
+
 ## Release on request
 
 Pushes to main and manual builds do not publish a mod release. A version tag starts publication.

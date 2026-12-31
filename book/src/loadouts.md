@@ -13,6 +13,27 @@ An empty loadout leaves your toolbelt alone until you capture it in **Manage**.
 Use **Manage** to rename, duplicate or delete a loadout.
 Workshop saves loadouts in the world's `WorkshopLoadouts.bin` and uses the same selection at every base.
 
+## Get ready for another hunt
+
+<!-- journey return_to_hunting save_gear -->
+
+Put your Hunting Rifle in slot 1 and five First Aid Bandages in your backpack.
+Save **Hunting** with **From backpack**. Check slot 1 under **Toolbelt**.
+
+<!-- journey return_to_hunting prepare -->
+
+Suppose you use the bandages and move the rifle to slot 2.
+Leave five spare bandages in storage.
+
+1. Select **Hunting** on **Home**. Choose **Prepare loadout**.
+2. Check that the preview returns the rifle to slot 1 and replaces the bandages.
+3. Check all pages for other moves, crafting costs and repairs before you select **Apply loadout**.
+4. Return to **Home**. Look for **Ready**.
+
+![Home shows Hunting ready with Supplies 1/1 and Belt 10/10](images/hunting-ready.png)
+
+*Workshop v0.30.0. Supplies counts item types. Belt counts all ten positions, including slots you saved as empty.*
+
 ## Choose what to carry
 
 - **Supplies** shows stackable items and loose mods you carry or can access. Set **Carry** to

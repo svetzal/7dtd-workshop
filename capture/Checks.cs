@@ -39,7 +39,7 @@ namespace WorkshopGuide
             ItemClass.MaxStackSizeModifier = 1;
             string[] names = { "", "resourceRepairKit", "resourceForgedIron", "resourceDuctTape", "resourceGlue",
                 "resourceBone", "drinkJarBoiledWater", "resourceCloth", "ammo762mmBulletBall", "foodVegetableStew",
-                "medicalFirstAidBandage", "resourceLockPick", "resourceWood" };
+                "medicalFirstAidBandage", "resourceLockPick", "resourceWood", "smallEngine", "gunRifleT1HuntingRifle" };
             ItemClass.list = new ItemClass[names.Length];
             for (int i = 1; i < names.Length; i++)
             {
@@ -47,7 +47,8 @@ namespace WorkshopGuide
                 item.pName = item.localizedName = names[i];
                 typeof(XMLData.Item.ItemData).GetField("pId", BindingFlags.Instance | BindingFlags.Public |
                     BindingFlags.NonPublic).SetValue(item, i);
-                item.Stacknumber = new DataItem<int>(6000);
+                item.Stacknumber = new DataItem<int>(i >= 13 ? 1 : 6000);
+                if (names[i] == "smallEngine") item.Groups = new[] { "Resources" };
                 ItemClass.list[i] = registry[names[i]] = item;
             }
             var home = Example((WorkshopTabs.Home, "home"), null, ".");
@@ -67,9 +68,28 @@ namespace WorkshopGuide
             {
                 Console.WriteLine("Checking " + scene.Name);
                 var view = Example(scene, null, ".");
-                if (scene.Tab == WorkshopTabs.Inventory && (view.inventoryNeedsScan || view.InventoryCount == 0))
+                if (scene.Tab == WorkshopTabs.Inventory && (view.inventoryNeedsScan || view.InventoryCount == 0 && scene.Name != "hunting-save"))
                     throw new Exception("Empty or live inventory");
                 bool valid = scene.Name switch {
+                    "first-home" => Bases.Selected == Bases.Nearby && view.loadouts.Active == null && view.jobs.Count == 0,
+                    "first-preview" => view.transfer.Total == 30 && view.preview.Rows.Count == 3 && view.inventory.Boxes[0].Grid[0].count == 200,
+                    "first-keeping" => view.preview.Rows.Count == 4 && view.preview.Rows.Any(r => r.Line?.Note == "Locked slot"),
+                    "first-receipt" => view.showingReceipt && view.inventory.Bag.Grid[0].IsEmpty() && view.inventory.Bag.Grid[1].count == 5 &&
+                        view.inventory.Boxes[0].Grid[0].count == 230,
+                    "vehicle-receipt" => view.showingReceipt && view.inventory.Boxes[0].Grid[0].count == 300 &&
+                        view.inventory.Bag.Grid[0].count == 5 && view.inventory.Bag.Grid[1].IsEmpty(),
+                    "engine-missing" => view.transfer.Total == 0 && view.preview.Rows.First().Group == TransferGroup.Attention,
+                    "engine-boxes" => !view.boxDetail && view.boxChoices.Single().Label == "Parts",
+                    "engine-choose" => view.homeItems.Single().Status == "Backpack",
+                    "engine-pinned" => view.homeItems.Single().Status == "Pinned to Parts",
+                    "engine-review" => view.transfer.Lines.Single().Routes.Single().Contains("Parts") && view.inventory.Boxes[0].Grid[0].IsEmpty(),
+                    "engine-receipt" => view.showingReceipt && view.inventory.Bag.Grid[0].IsEmpty() &&
+                        view.inventory.Boxes[0].Grid[0].itemValue.ItemClass.GetItemName() == "smallEngine",
+                    "hunting-save" => view.loadoutName == "Hunting" && view.loadouts.Active == null,
+                    "hunting-belt" => view.loadouts.Active.Belt[0].Quality == 4 && view.loadouts.Active.Keep["medicalFirstAidBandage"] == 5,
+                    "hunting-prepare" => view.exchange.Blocker == null && !view.readiness.Ready && view.exchange.Changes > 0,
+                    "hunting-ready" => view.readiness.Ready && view.inventory.Bag.Grid[0].count == 5 && view.toolbelt.Grid[0].itemValue.Quality == 4,
+                    "kits-started" => view.history.Jobs.Single().Branches[2].Jobs.Single().Done == 0,
                     "plan-ready" => view.jobs.Single().Warning == null && view.jobs.Single().Tree.All(r => !r.Blocked),
                     "progress" => view.history.Jobs.Single().Branches[1].Waiting &&
                         view.history.Jobs.Single().Branches[2].Jobs.Single().Done == 8,

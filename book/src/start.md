@@ -39,21 +39,35 @@ On macOS, use **Option** wherever this guide says **Alt**. For example, press **
 ## Find your way around
 
 Use **Home** for daily tasks. Open **Manage** to change your boxes, loadouts or bases.
-If you used Inventory in an earlier version, look for Stash, Restock and Find on Home.
-**Carry** replaces **Keep** in loadouts. **Store here** replaces **Pin here**.
 
 ## Try your first stash
 
-Stand beside a storage box you own. Leave a partial stack of Wood in the box.
-Carry some Wood in an unlocked backpack slot.
+You need room for more loot. Stash can put Wood in a box that already holds Wood.
+You can try this without a saved base or loadout.
 
-**Apply stash** moves eligible items on every page of the selected category. Other items can move with the Wood.
+Stand beside a box that contains Wood. Carry Wood in an unlocked backpack slot.
+In this example, the box holds 200 Wood and the unlocked slot holds 30.
+If you want to keep some Wood, put five more in a locked slot.
 
-1. Open **Home > Stash**.
-2. Check that the route starts at Backpack and ends at your base.
-3. Find Wood. Compare **Held** with **Moving**.
-4. Check the destination and the other moves on every page.
-5. Choose **Apply stash**. The receipt shows where each stack went.
+<!-- journey first_haul review_haul -->
+
+1. Open **Home > Stash**. Check that **Backpack** and **Nearby** are selected.
+2. Look under **Moving** for 30 Wood and the name of your box.
+3. If you locked a slot, expand **Keeping**. Check that the five Wood will stay with you.
+
+![Stash preview with 30 Wood moving to Materials and five staying in a locked slot](images/first-keeping.png)
+
+*Workshop v0.30.0. Both rows show Wood. The zero under Moving tells you which stack stays.*
+
+**Apply stash** moves eligible items on every page of the selected category, including collapsed groups.
+Check the other moves first.
+
+<!-- journey first_haul stash -->
+
+Select **Apply stash**. Check the receipt for 30 Wood and the box name.
+Open your backpack to see the free slot. The box now holds 230 Wood.
+
+If an item has no destination, [choose a box for it](stash.md#give-an-engine-a-home).
 
 [Pin your first base](bases.md) to keep using its location after you walk away. [Save a loadout](loadouts.md) to keep supplies in your backpack.
 

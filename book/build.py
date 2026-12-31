@@ -7,6 +7,8 @@ from tempfile import TemporaryDirectory
 from urllib.parse import unquote, urlsplit
 from xml.etree import ElementTree
 import os
+import json
+import re
 
 root = Path(__file__).resolve().parent
 output = root / "book"
@@ -21,6 +23,18 @@ if not release:
     banner += '<br>Some features may be ahead of the latest download.'
 banner += '</p>'
 
+journeys = json.loads((root.parent / "capture/journeys.json").read_text())
+
+
+def check_tours(body):
+    tours = {}
+    for key, interaction in re.findall(r"<!-- journey (\w+) (\w+) -->", body):
+        tours.setdefault(key, []).append(interaction)
+    for key, interactions in tours.items():
+        if interactions != [step["interaction"] for step in journeys.get(key, [])]:
+            raise SystemExit(f"Check guide steps for {key} against capture/journeys.json")
+
+
 with TemporaryDirectory() as directory:
     project = Path(directory)
     for name in ("book.toml", "guide.css"):
@@ -30,6 +44,7 @@ with TemporaryDirectory() as directory:
         if chapter.name == "SUMMARY.md":
             continue
         title, body = chapter.read_text().split("\n", 1)
+        check_tours(body)
         chapter.write_text(f"{title}\n\n{banner}\n{body}")
     run(["mdbook", "build", str(project), "--dest-dir", str(output)], check=True)
 

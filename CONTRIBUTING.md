@@ -83,6 +83,28 @@ Run `python3 -B -m unittest discover -s capture` to check the comparison
 mask. The capture build checks the sample data and panel bounds in the
 game's Mono runtime. Only an in-game capture checks the rendered result.
 
+## Review a player journey
+
+1. Read the goal and the journey in ET. If a guide example works better, try it in play and update ET first.
+   Keep one interaction for each player decision. Repeat an interaction when the player must check again.
+2. Match each interaction in `capture/journeys.json` to the F8 scenes in viewing order.
+   Choose one checkpoint image per step. Write a check that a reviewer can answer from that screen.
+3. After F8, run `et list journeys --all --json | python3 -B capture/review.py --journeys`.
+   Keep the local ET configuration private. The command compares step order and creates a local
+   report and draft run files beside the PNGs. Older sets can have gaps.
+4. Open the report. Cover the instructions and predict the next action. Check the cost, destination,
+   result and way back. Compare the path with a real playthrough. Record any difference.
+5. Inspect every image for overlays and private details. Copy the draft to `JOURNEY.reviewed.json`
+   in the same folder. Replace each REVIEW with `passed` or `failed` for the visual check.
+   Add the observed problem to a failed check. Omit missing evidence. Keep the original positions.
+6. Check `et runs show JOURNEY --json` before replacing the desktop run. Keep stronger play evidence.
+   Run `et runs publish JOURNEY /absolute/path/JOURNEY.reviewed.json --json` with the journey ID.
+   Read the run back. Check each position, interaction and `has_image`. A visual result covers only the example screen.
+7. For a guide tour, put `<!-- journey first_haul review_haul -->` before the corresponding step in Markdown.
+   Use the actual journey and interaction IDs for each step. Explain what the player needs and how to check the result.
+   Copy only useful reviewed images to `book/src/images`. Run `python3 book/build.py` to check the order and links.
+   The site builds without access to ET or local captures.
+
 ## Build a distribution ZIP
 
 Record changes under **Unreleased** in the [changelog](CHANGELOG.md).

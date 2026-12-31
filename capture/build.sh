@@ -18,8 +18,8 @@ refs=()
 for lib in mscorlib System System.Core System.Xml netstandard Assembly-CSharp NGUI InControl UnityEngine.{CoreModule,IMGUIModule,InputLegacyModule,TextRenderingModule,ImageConversionModule}; do
     refs+=("-r:$managed/$lib.dll")
 done
-dotnet "$sdk/Roslyn/bincore/csc.dll" -nologo -warnaserror -nostdlib "${refs[@]}" -target:library -out:"$work/WorkshopGuide.dll" "$work"/*.cs capture/{Capture,Scenes,Examples}.cs
-dotnet "$sdk/Roslyn/bincore/csc.dll" -nologo -warnaserror -nostdlib "${refs[@]}" -out:"$work/Checks.exe" "$work"/*.cs capture/{Capture,Scenes,Examples,Checks}.cs
+dotnet "$sdk/Roslyn/bincore/csc.dll" -nologo -warnaserror -nostdlib "${refs[@]}" -target:library -out:"$work/WorkshopGuide.dll" "$work"/*.cs capture/{Capture,Scenes,Examples,Trips}.cs
+dotnet "$sdk/Roslyn/bincore/csc.dll" -nologo -warnaserror -nostdlib "${refs[@]}" -out:"$work/Checks.exe" "$work"/*.cs capture/{Capture,Scenes,Examples,Trips,Checks}.cs
 /usr/bin/clang -arch x86_64 integration/mono.c -o "$work/mono"
 runtime="$app/Frameworks"
 printf 'Home\t0 0 0\t15\t25\tTrue\nOutpost\t420 72 115\t10\t50\tTrue\nQuarry\t810 61 240\t20\t0\tFalse\n' > "$work/WorkshopBases.txt"

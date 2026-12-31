@@ -3,6 +3,9 @@ import argparse
 import base64
 import html
 import os
+import json
+import sys
+from journeys import MAP, review_trips
 from pathlib import Path
 import re
 import subprocess
@@ -61,7 +64,7 @@ def embed(path, label):
     return f'<figure><figcaption>{label}</figcaption><img alt="{label}" src="data:image/{mime};base64,{data}"></figure>'
 
 
-def report(current, baseline):
+def report(current, baseline, stories=None):
     version = (current / "version.txt").read_text(encoding="utf-8-sig").strip()
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         raise ValueError("Invalid capture version")
@@ -72,9 +75,14 @@ img{width:100%;margin-top:.6em}h2{border-top:1px solid #777;padding-top:1em}
 small{color:#f1d9a8;font-weight:400;margin-left:1em}</style>''',
             f"<h1>Workshop v{version} screenshot review</h1>",
             "<p>Check text, icons, warnings and framing before publishing. Pixel counts exclude the version label.</p>"]
-    for panel in PANELS:
+    available = set()
+    extra = [frame for steps in MAP.values() for step in steps for frame in step["frames"]]
+    for panel in dict.fromkeys([*PANELS, *extra]):
         image = current / (panel + ".png")
+        if not image.exists() and panel not in PANELS and not (current / "screen.txt").exists():
+            continue
         new = pixels(image)
+        available.add(panel)
         if abs(new[0] - new[1] * 940 / 644) > 4 or len(set(new[2])) < 16:
             raise ValueError(f"Check blank or misframed capture {image}")
         old = next((p for p in (baseline / (panel + ext) for ext in (".png", ".jpg")) if p.is_file()), None)
@@ -83,6 +91,8 @@ small{color:#f1d9a8;font-weight:400;margin-left:1em}</style>''',
         page.extend([f"<h2>{panel.replace('-', ' ').title()}<small>{html.escape(status)}</small></h2><section>",
                      embed(old, "Reference") if old else "<p>No reference yet</p>",
                      embed(image, "Candidate"), "</section>"])
+    if stories is not None:
+        page[3:3] = review_trips(current, version, stories, available)
     output = current / "review.html"
     output.write_text("\n".join(page), encoding="utf-8")
     print(output)
@@ -93,5 +103,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("current", type=Path, nargs="?")
     parser.add_argument("--baseline", type=Path, default=ROOT / "book/src/images")
+    parser.add_argument("--journeys", action="store_true", help="Read ET journey JSON on stdin")
     args = parser.parse_args()
-    report(args.current or latest(GAME / "Mods/WorkshopGuide/shots"), args.baseline)
+    report(args.current or latest(GAME / "Mods/WorkshopGuide/shots"), args.baseline,
+           json.load(sys.stdin) if args.journeys else None)

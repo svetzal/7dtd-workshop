@@ -79,13 +79,28 @@ the search budget of 512 recipe choices per tree.
 If a job cannot start, the first missing ingredient may be something Workshop can make.
 Follow its branches until you find the red warning. That row tells you what to supply or unlock.
 
+<!-- journey repair_kits plan_batch -->
+
 ![Plan for 20 Repair Kits showing a shortage of four Water under Duct Tape and Glue](images/plan.png)
 
 *Workshop v0.30.0. Follow the red Water row up the tree. Workshop needs 12 Water to make the missing Glue for Duct Tape. With eight in stock, add four more Water before submitting the order.*
 
 ![The same Repair Kit plan with 24 Water available and 12 required](images/plan-ready.png)
 
-*Workshop v0.30.0. With enough Water, the warning clears. Submit the plan once. Workshop makes 12 Glue and 18 Duct Tape before it assembles the kits.*
+*Workshop v0.30.0. With enough Water, the warning clears. Workshop needs to make 12 Glue and 18 Duct Tape.*
+
+<!-- journey repair_kits start_batch -->
+
+Select **Submit plan** once. Open **Crafting > Progress** and select the Repair Kit order.
+
+![One order for 20 Repair Kits with Duct Tape waiting and Glue at 0 of 12 crafts](images/kits-started.png)
+
+*Workshop v0.30.0. Duct Tape waits for Glue. You can follow both under the same order.*
+
+<!-- journey repair_kits check_order -->
+
+Check the Glue row again. In the [next view](images/progress.png), eight of the twelve crafts are complete.
+The order still shows zero finished kits. Workshop must make the Duct Tape first.
 
 Select a job that cannot run to see its ingredient tree. **Have / Need** counts
 usable stock after earlier jobs and other branches of the tree. **Make** shows

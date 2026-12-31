@@ -68,7 +68,23 @@ namespace WorkshopGuide
             (WorkshopTabs.Bases, "workstations"),
             (WorkshopTabs.Settings, "settings-crafting"),
             (WorkshopTabs.Settings, "settings-inventory"),
-            (WorkshopTabs.Settings, "settings-shortcuts")
+            (WorkshopTabs.Settings, "settings-shortcuts"),
+            (WorkshopTabs.Inventory, "vehicle-receipt"),
+            (WorkshopTabs.Inventory, "engine-missing"),
+            (WorkshopTabs.Inventory, "engine-boxes"),
+            (WorkshopTabs.Inventory, "engine-choose"),
+            (WorkshopTabs.Inventory, "engine-pinned"),
+            (WorkshopTabs.Inventory, "engine-review"),
+            (WorkshopTabs.Inventory, "engine-receipt"),
+            (WorkshopTabs.Inventory, "hunting-save"),
+            (WorkshopTabs.Inventory, "hunting-belt"),
+            (WorkshopTabs.Inventory, "hunting-prepare"),
+            (WorkshopTabs.Home, "hunting-ready"),
+            (WorkshopTabs.Progress, "kits-started"),
+            (WorkshopTabs.Home, "first-home"),
+            (WorkshopTabs.Inventory, "first-preview"),
+            (WorkshopTabs.Inventory, "first-keeping"),
+            (WorkshopTabs.Inventory, "first-receipt")
         };
         readonly CaptureCrosshair crosshair = new CaptureCrosshair();
         Diagnostics view;
@@ -95,6 +111,7 @@ namespace WorkshopGuide
                 Directory.CreateDirectory(output);
                 Bases.Open(Root, world, 15);
                 crosshair.Hide(LocalPlayerUI.GetUIForPlayer(world.GetPrimaryPlayer()).nguiWindowManager.InGameHUD);
+                File.WriteAllText(Path.Combine(output, "screen.txt"), $"{Screen.width}x{Screen.height}");
                 index = 0;
                 BeginScene();
             }

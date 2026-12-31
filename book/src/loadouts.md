@@ -36,15 +36,23 @@ Leave five spare bandages in storage.
 
 ## Choose what to carry
 
-### Add a supply
+### Find, add or remove a supply
 
-1. Open **Manage > Loadouts**. Select your loadout. Select **Supplies**.
-2. Find the item in the list. Workshop shows stackable items and loose mods from your backpack
-   and unlocked slots in boxes at the selected base.
-   If the item is missing, put one in your backpack and select **Refresh**.
-3. Select **+ Add** to start at **Carry 1**. You can also start with **+10** or **+100**.
-4. Adjust the quantity with the plus and minus buttons. Workshop saves each change immediately.
-   Reduce the quantity to zero to remove the item from the loadout.
+Open **Manage > Loadouts**. Select your loadout. Select **Supplies**.
+The list shows only the items saved in this loadout. You can still filter it by category.
+
+To stop carrying an item, select **Remove** below its bag count.
+This clears the target immediately. The item stays in your backpack until you move it.
+Lock the slot first if you want to keep the item on your next Stash.
+
+1. Select **Find / add...** and type part of the item name.
+   The search includes saved supplies, your backpack and unlocked slots in boxes at the selected base.
+2. Select **Edit** to find a saved item or **Add** to start at **Carry 1**.
+   Workshop clears the category filter and puts the item first.
+3. Use the plus and minus buttons to adjust the quantity. Changes save immediately.
+
+If an item is missing, put one in your backpack and select **Refresh**.
+Supplies accepts stackable items and loose mods. Use **Toolbelt** for equipment.
 
 ### Set a target or a limit
 

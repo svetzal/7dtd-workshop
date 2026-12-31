@@ -13,6 +13,7 @@ namespace Workshop
         string loadoutDirectory, loadoutName = "";
         StorageGrid toolbelt;
         LoadoutExchange exchange;
+        string focusedSupply;
         readonly List<string> supplies = new List<string>();
         int LoadoutCount => loadoutView == LoadoutView.Preview ? exchange?.Preview.Count ?? 0 :
             loadoutView == LoadoutView.Belt ? loadouts?.Active?.Belt.Length ?? 0 :
@@ -91,12 +92,10 @@ namespace Workshop
             var active = loadouts.Active;
             if (active == null) { loadoutView = LoadoutView.Manage; return; }
             supplies.Clear();
-            var carried = inventory.Bag.Before.Where(StorageGrid.Storable).Select(s => s.itemValue.ItemClass.GetItemName());
-            var stored = inventory.Boxes.SelectMany(box => box.Before.Where((s, i) => !box.Locked[i] && StorageGrid.Storable(s)))
-                .Select(s => s.itemValue.ItemClass.GetItemName());
             if (loadoutView == LoadoutView.Supplies)
-                supplies.AddRange(active.Keep.Keys.Concat(carried).Concat(stored).Distinct()
-                    .Where(filter.Include).OrderBy(categories.For).ThenBy(ItemLabel));
+                supplies.AddRange(active.Keep.Keys.Where(filter.Include).OrderByDescending(n => n == focusedSupply)
+                    .ThenBy(categories.For).ThenBy(ItemLabel));
+            focusedSupply = null;
             if (loadoutView != LoadoutView.Preview) return;
             StorageGrid cargo = null;
             if (!ReferenceEquals(cargoVehicle, null))
@@ -158,6 +157,20 @@ namespace Workshop
                 });
         }
 
+        void FindSupply(Loadout active)
+        {
+            var carried = inventory.Bag.Before.Where(StorageGrid.Storable).Select(s => s.itemValue.ItemClass.GetItemName());
+            var stored = inventory.Boxes.SelectMany(box => box.Before.Where((s, i) => !box.Locked[i] && StorageGrid.Storable(s)))
+                .Select(s => s.itemValue.ItemClass.GetItemName());
+            picker = active.FindSupply(carried.Concat(stored), ItemLabel, name =>
+            {
+                filters.Remove(InventoryPage.Loadouts);
+                focusedSupply = name;
+                SaveLoadout(LoadoutView.Supplies);
+            });
+            focusSearch = Typing = true;
+        }
+
         void DrawLoadouts(int offset, int rows)
         {
             if (inventory == null || loadouts == null) return;
@@ -200,8 +213,12 @@ namespace Workshop
             }
             if (loadoutView == LoadoutView.Manage || loadoutView == LoadoutView.Delete)
             { ManageLoadouts(active); return; }
-            if (loadoutView == LoadoutView.Supplies && supplies.Count == 0)
-                Text(new Rect(16, 200, 900, 40), "No matching supplies. Put a stackable item in your backpack and select Refresh.", 17, Secondary);
+            if (loadoutView == LoadoutView.Supplies)
+            {
+                if (Button(new Rect(568, 49, 200, 38), "Find / add...")) { FindSupply(active); return; }
+                if (supplies.Count == 0)
+                    Text(new Rect(16, 200, 900, 40), "No supplies in this view. Select Find / add... to search your loadout, backpack and storage.", 17, Secondary);
+            }
             for (int i = offset; i < Math.Min(offset + rows, LoadoutCount); i++)
             {
                 int y = 187 + (i - offset) * 54;
@@ -237,17 +254,20 @@ namespace Workshop
                     Icon(new Rect(9, y, 48, 48), ItemClass.GetItemClass(name, false)?.GetIconName());
                     if (ItemWithCategory(new Rect(63, y, 253, 51), name)) return;
                     int held = inventory.Bag.Before.Where(s => StorageGrid.Storable(s) && s.itemValue.ItemClass.GetItemName() == name).Sum(s => s.count);
-                    Text(new Rect(316, y, 112, 51), $"Bag {held:N0}", 15, Secondary);
+                    Text(new Rect(316, y, 108, 23), $"Bag {held:N0}", 15, Secondary);
+                    if (Button(new Rect(316, y + 23, 104, 27), "Remove"))
+                    {
+                        active.RemoveSupply(name);
+                        SaveLoadout(loadoutView);
+                        return;
+                    }
                     bool limited = active.Limits.Contains(name);
                     var control = new Rect(424, y + 2, 128, 47);
-                    bool clicked = Button(control, keep == 0 ? "+ Add" : "", limited);
-                    if (keep > 0)
-                    {
-                        Text(new Rect(control.x, control.y + 1, control.width, 24), (limited ? "Up to " : "Carry ") + keep.ToString("N0"),
-                            16, limited ? Ink : Color.white, TextAnchor.MiddleCenter, true);
-                        Text(new Rect(control.x, control.y + 22, control.width, 23), "Click to switch",
-                            14, limited ? Ink : Gold, TextAnchor.MiddleCenter);
-                    }
+                    bool clicked = Button(control, "", limited);
+                    Text(new Rect(control.x, control.y + 1, control.width, 24), (limited ? "Up to " : "Carry ") + keep.ToString("N0"),
+                        16, limited ? Ink : Color.white, TextAnchor.MiddleCenter, true);
+                    Text(new Rect(control.x, control.y + 22, control.width, 23), "Click to switch",
+                        14, limited ? Ink : Gold, TextAnchor.MiddleCenter);
                     if (clicked)
                     {
                         active.SelectSupply(name);
@@ -259,8 +279,9 @@ namespace Workshop
                     {
                         if (keep + delta <= 0)
                         {
-                            active.Keep.Remove(name);
-                            active.Limits.Remove(name);
+                            active.RemoveSupply(name);
+                            SaveLoadout(loadoutView);
+                            return;
                         }
                         else active.Keep[name] = checked(keep + delta);
                         SaveLoadout(loadoutView, false);
@@ -296,7 +317,7 @@ namespace Workshop
                 Text(new Rect(16, 515, 911, 49), loadoutView == LoadoutView.Belt ?
                     (active.Belt.Length == 0 ? "Capture your current toolbelt in Manage. Empty loadouts leave it alone." :
                     "Carry sets the saved quantity for each slot, up to one stack. Apply loadout to refill.") :
-                    "+ Add starts at 1. Carry refills shortages. Up to only stashes excess.", 16);
+                    "Remove clears the target. Stash can put the item away on your next transfer.", 16);
         }
 
         void ManageLoadouts(Loadout active)

@@ -24,6 +24,29 @@ For a comparison, start with a similar number of occupied slots and use the same
 Check the time to the last relevant change and the number of container visits. Check what
 was left after Stash. A visit after a receipt is a reason to look closer, not proof of a problem.
 
+## Compare sessions with ET
+
+Run `python3 -B observer/report.py --stage mid` to label the latest recording.
+Choose `early`, `mid`, `late` or `unclassified`. The label stays beside the JSONL in a local
+`.stage` file. Pass a JSONL path to label or review an earlier recording.
+Reports compare finished sessions in the same folder and stage. Unlabelled sessions form their own group.
+
+The report reads `et list journeys --all --json` from the project root. No recording goes to ET.
+Use `--offline` to skip the lookup. If ET is unavailable, the report uses the local capture map.
+New or changed ET step sequences need an evidence mapping before they count.
+
+Expand a journey name to read the scenario. Follow the step links to inspect the timeline.
+Matches cover the observed sequence. Verify the intended goal and outcome with the player.
+For example, a backpack transfer can match the first haul after the player has built several bases.
+A partial sequence can mean a missing observation. Loadout saves can match a later ready receipt
+in the same recording. Other sequences reset on closing Workshop or reloading the planner.
+
+Review three or more consecutive clicks, backtracking and manual container visits for friction.
+Three distinct actions or panels within two minutes, including a recorded action, form a possible
+new path when they recur in two finished sessions. Check these against existing journeys.
+Retirement review requires three starts in separate finished sessions with another matched journey
+for the same ET goal and no matches for the candidate. Review the evidence before changing ET.
+
 ## What the record means
 
 Observer samples about ten times per second and writes changes only. Elapsed time includes
@@ -56,7 +79,7 @@ Earlier recordings cannot provide these details.
 
 The report compares Stash previews and positive receipts with the two-step haul paths
 in [the capture map](../capture/journeys.json). It cannot establish intent, confirm the
-guide's exact items or recognize every detour. It does not contact Epilogue Tracker.
+guide's exact items or recognize every detour. The recorder itself never contacts ET.
 
 ## Privacy and recovery
 

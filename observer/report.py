@@ -2,6 +2,7 @@
 import argparse
 from html import escape
 import json
+import journey_review as journeys
 from pathlib import Path
 
 ROOT = Path.home() / ".workshop-observer"
@@ -90,9 +91,35 @@ def format_row(row):
     return f"{mode} · {row['quantity']} {row['item']}"
 
 
-def render(events):
+def session_review(path, events, stage, offline):
+    def phase(file):
+        tag = file.with_suffix(".stage")
+        return tag.read_text().strip() if tag.exists() else "unclassified"
+
+    if stage:
+        path.with_suffix(".stage").write_text(stage)
+    stage = phase(path)
+    history = []
+    skipped = 0
+    for file in path.parent.glob("*.jsonl"):
+        if file == path or phase(file) != stage:
+            continue
+        try:
+            other = read_session(file.read_text(encoding="utf-8-sig"))
+            if other[-1]["event"] == "stop":
+                history.append(journeys.evidence(other))
+        except (OSError, ValueError, KeyError, TypeError):
+            skipped += 1
+    rows, source = journeys.catalog(offline)
+    result = journeys.comparison(events, history, rows, source, stage)
+    if skipped:
+        result += f"<p>Skipped {skipped} unreadable recordings.</p>"
+    return result
+
+
+def render(events, analysis=""):
     links = "".join(f'<li><a href="#e{i}">{clock(events[i]["ms"])} · {escape(reason)}</a></li>'
-                    for i, reason in review(events))
+                    for i, reason in sorted([*review(events), *journeys.friction(events)]))
     rows = []
     for i, event in enumerate(events):
         detail = describe(event)
@@ -105,8 +132,9 @@ a,h2{{color:#9edbcb}}table{{border-collapse:collapse;width:100%;font-variant-num
 td,th{{text-align:left;padding:.5rem;border-bottom:1px solid #415056}}
 summary{{cursor:pointer;color:#9edbcb}}td{{overflow-wrap:anywhere}}tr:target{{background:#725328}}tr{{scroll-margin-top:35vh}}</style>
 <h1>Workshop Observer</h1>{state} · {clock(events[-1]['ms'])} elapsed
+{analysis}
 <h2>Moments to review</h2><ul>{links or '<li>No flagged moments</li>'}</ul>
-<p>Journey matches use the preview and receipt sequence. A later container visit may be unrelated.</p>
+<p>Repeated clicks and backtracking can be deliberate. A later container visit may be unrelated.</p>
 <h2>Timeline</h2><p>Slots count occupied stacks. Units count individual items.
 Expand supplies, previews and changes for details. Only craft.queued confirms a successful queue submission.</p>
 <table><tr><th>Elapsed</th><th>Observation</th><th>Details</th></tr>{''.join(rows)}</table>"""
@@ -115,12 +143,16 @@ Expand supplies, previews and changes for details. Only craft.queued confirms a 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("session", type=Path, nargs="?")
+    parser.add_argument("--stage", choices=["early", "mid", "late", "unclassified"],
+                        help="Remember this play stage for local comparisons")
+    parser.add_argument("--offline", action="store_true", help="Use the local capture map without ET")
     args = parser.parse_args()
     path = args.session or max(ROOT.glob("*.jsonl"), key=lambda p: p.stat().st_mtime, default=None)
     if not path:
         parser.error("No sessions found. Enter a solo world with Observer installed.")
     try:
-        html = render(read_session(path.read_text(encoding="utf-8-sig")))
+        events = read_session(path.read_text(encoding="utf-8-sig"))
+        html = render(events, session_review(path, events, args.stage, args.offline))
     except (ValueError, OSError) as error:
         parser.error(str(error))
     output = path.with_suffix(".html")

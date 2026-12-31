@@ -285,7 +285,8 @@ namespace Workshop
                     return;
                 }
                 bool noBase = Bases.Locations.Count == 1;
-                if (!task && navigation.Inventory != InventoryPage.Homes && inventoryOptions.Remote && Bases.Selected == Bases.Nearby)
+                if (!task && navigation.Inventory != InventoryPage.Homes &&
+                    !(navigation.Inventory == InventoryPage.Loadouts && loadoutView == LoadoutView.Supplies) && inventoryOptions.Remote && Bases.Selected == Bases.Nearby)
                     Text(new Rect(568, 49, 203, 38), noBase ? "Remote needs a saved base" : "Nearby is local only", 14, Warn, TextAnchor.MiddleCenter, true, true);
                 var baseArea = new Rect(8, 100, 305, 41);
                 if (!compact && noBase)

@@ -18,7 +18,7 @@ dotnet "$sdk/Roslyn/bincore/csc.dll" -nologo -warnaserror -nostdlib "${refs[@]}"
 clang -arch x86_64 integration/mono.c -o "$work/mono"
 (cd "$work" && ./mono "$runtime/libmonobdwgc-2.0.dylib" "$managed" "$runtime/libmono-native.dylib" "$work/Checks.exe") > "$work/runtime.log" || { tail -30 "$work/runtime.log"; exit 1; }
 python3 -B -m unittest discover -s observer
-python3 -B observer/report.py "$work/session.jsonl"
+python3 -B observer/report.py --offline "$work/session.jsonl"
 python3 - "$work/session.jsonl" <<'PY'
 import json
 from pathlib import Path

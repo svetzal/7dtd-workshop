@@ -50,6 +50,24 @@ namespace Workshop
             else if (!Limits.Remove(name)) Limits.Add(name);
         }
 
+        public void RemoveSupply(string name)
+        {
+            Keep.Remove(name);
+            Limits.Remove(name);
+        }
+
+        public InventoryPicker FindSupply(IEnumerable<string> available, Func<string, string> label, Action<string> selected)
+        {
+            var names = Keep.Keys.Concat(available).Distinct().OrderBy(label).ToArray();
+            return new InventoryPicker("Find or add a supply", names.Select(name =>
+                (Keep.ContainsKey(name) ? "Edit   /   " : "Add   /   ") + label(name)), -1, index =>
+            {
+                string name = names[index];
+                if (!Keep.ContainsKey(name)) SelectSupply(name);
+                selected(name);
+            });
+        }
+
         public static Loadout Capture(StorageGrid bag, StorageGrid belt, bool lockedOnly)
         {
             var result = new Loadout { Belt = belt.Before.Select(BeltItem.Capture).ToArray() };

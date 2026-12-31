@@ -912,7 +912,11 @@ class ForgeInventory
             var limits = new Loadouts();
             string item = names[1];
             var target = new Loadout();
-            target.SelectSupply(item);
+            string focused = null;
+            var picker = target.FindSupply(Enumerable.Range(1, 170).Select(i => "other" + i).Append(item), n => n, n => focused = n);
+            picker.Filter(item);
+            picker.Choose(0);
+            Check(focused == item && target.Keep.Count == 1, "Search added the wrong supply");
             Check(target.Keep[item] == 1 && !target.Limits.Contains(item), "Add should start a refill target of one");
             target.Keep[item] = 20000;
             limits.Name(target, "Money");
@@ -926,6 +930,11 @@ class ForgeInventory
                 new StorageGrid(bag, "Bag"), new List<StorageGrid> { new StorageGrid(box, "Box", general: true) }, StashMode.Expand, n => n);
             Check(!Ready().Ready && Prepare().Changes > 0, "Existing Carry target lost its refill");
             limits.Active.SelectSupply(item);
+            var copy = limits.Active.Copy();
+            copy.FindSupply(Array.Empty<string>(), n => n, n => focused = n).Choose(0);
+            Check(copy.Limits.Contains(item) && copy.Keep[item] == 20000, "Finding a saved item changed its target");
+            copy.RemoveSupply(item);
+            Check(!copy.Limits.Contains(item) && !copy.Keep.ContainsKey(item), "Remove left a supply or cap");
             limits.Name(limits.Active.Copy(), "Trade");
             limits.All[0].SelectSupply(item);
             limits.Save(".");

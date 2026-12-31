@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.25.2] - 2026-12-30
+
 ### Added
 
 - Read the [Workshop player guide](https://vetzal.ca/7dtd-workshop/) for

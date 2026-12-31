@@ -30,7 +30,7 @@ namespace WorkshopGuide
             return grid;
         }
 
-        internal static List<IngredientRow> Requirements()
+        internal static List<IngredientRow> Requirements(bool ready)
         {
             IngredientRow Row(string name, int depth, int have, int need, string action, bool blocked = false)
             {
@@ -43,7 +43,7 @@ namespace WorkshopGuide
                 Row("resourceDuctTape", 0, 2, 20, "Make 18"),
                 Row("resourceGlue", 1, 6, 18, "Make 12"),
                 Row("resourceBone", 2, 72, 48, "In stock"),
-                Row("drinkJarBoiledWater", 2, 8, 12, "Short 4", true),
+                Row("drinkJarBoiledWater", 2, ready ? 24 : 8, 12, ready ? "In stock" : "Short 4", !ready),
                 Row("resourceCloth", 1, 150, 126, "In stock")
             };
         }
@@ -62,14 +62,16 @@ namespace WorkshopGuide
                 new StorageGrid(Slots(Stack("resourceLockPick", 2), ItemStack.Empty), "Tools (106, 63, 52)"));
         }
 
-        internal static Diagnostics Example(int tab, XUi xui, string directory)
+        internal static Diagnostics Example((int Tab, string Name) scene, XUi xui, string directory)
         {
             var demo = new Diagnostics { ui = xui, navigation = new Navigation(), history = new CraftHistory(),
                 jobs = new List<CraftRow>(), inventorySite = Bases.Selected };
+            bool ready = scene.Name == "plan-ready" || scene.Name == "progress";
             var kit = ItemClass.GetItemClass("resourceRepairKit", false);
             demo.jobs.Add(new CraftRow { Site = Bases.Selected, Proposal = new CraftProposal { Location = Bases.Selected },
-                Name = SupplyNames.Display(kit), Icon = kit.GetIconName(), Count = 20, Tree = Requirements(),
-                Warning = "Short of Water   /   Have 8, need 12" });
+                Name = SupplyNames.Display(kit), Icon = kit.GetIconName(), Count = 20, Tree = Requirements(ready),
+                Summary = ready ? "Make Glue and Duct Tape before assembling 20 Repair Kits" : null,
+                Warning = ready ? null : "Short of Water   /   Have 8, need 12" });
             demo.selected = 0;
             demo.quantity = "20";
             var target = new Loadout { Name = "Hunting", Keep = { ["foodVegetableStew"] = 5, ["medicalFirstAidBandage"] = 5 } };
@@ -78,22 +80,17 @@ namespace WorkshopGuide
             demo.readiness = new LoadoutReadiness(target, demo.inventory.Bag.Before, Array.Empty<ItemStack>(), ItemLabel);
             demo.history.Jobs.Add(new SubmittedJob(1, new Recipe { itemValueType = Stack("resourceForgedIron", 1).itemValue.type,
                 count = 1, craftingTime = 1 }, new Dictionary<CraftStation, int>(), 12) { Site = Bases.Selected });
-            demo.stationRows = Enumerable.Range(0, 6).Select(n => new StationRow { Working = n < 2 }).ToList();
-            if (tab == WorkshopTabs.Inventory)
-            {
-                demo.inventoryNeedsScan = false;
-                demo.inventoryOptions = new InventoryOptions { Remote = false, Mode = StashMode.Expand };
-                demo.categories = new ItemCategories(directory);
-                demo.filter = new CategoryFilter(demo.categories, ItemCategories.All);
-                demo.transfer = demo.inventory.Plan(null, false, StashMode.Expand, target, demo.filter);
-                demo.SortTransfers();
-            }
+            demo.Configure(scene.Name, directory);
             return demo;
         }
 
         internal void Paint(int tab)
         {
-            DrawFrame(tab, 0, 6, "Revision 1");
+            if (tab == WorkshopTabs.Inventory && (inventoryNeedsScan || inventorySite != Bases.Selected ||
+                navigation.Inventory == InventoryPage.Find && !float.IsPositiveInfinity(nextStockScan)))
+                throw new InvalidOperationException("Example requested live inventory");
+            DrawFrame(tab, 0, 6, tab == WorkshopTabs.Forges ? "Revision 1     Auto On" : "Revision 1");
+            if (tab == WorkshopTabs.Forges) DrawExampleControls();
             if (inventoryWarning) throw new InvalidOperationException(inventoryMessage);
             if (tab != WorkshopTabs.Craft) return;
             // The normal host owns this control. No submit action exists in the guide.

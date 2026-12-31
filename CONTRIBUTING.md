@@ -25,7 +25,7 @@ For a release tag, the guide must pass before the ZIP publishes. Only after
 the release succeeds does GitHub Pages deploy the matching guide.
 The published site is <https://vetzal.ca/7dtd-workshop/>.
 
-### Capture Home, Plan and Stash for a release
+### Capture 18 guide examples for a release
 
 Run this check on the Mac with the local Steam game, .NET 8 SDK, Xcode
 command line tools, Python 3.9+ and ImageMagick 7. Quit the game before
@@ -35,11 +35,11 @@ installing the developer add-on. From the repository root, run
 ./capture/build.sh
 game="${GameDir:-$HOME/Library/Application Support/Steam/steamapps/common/7 Days To Die}"
 mkdir -p "$game/Mods/WorkshopGuide"
-cp dist/WorkshopGuide/{ModInfo.xml,WorkshopBases.txt,WorkshopGuide.dll} "$game/Mods/WorkshopGuide/"
+cp dist/WorkshopGuide/{ModInfo.xml,WorkshopBases.txt,WorkshopStashRules.txt,WorkshopGuide.dll} "$game/Mods/WorkshopGuide/"
 ```
 
 The add-on compiles the panels into a separate namespace. It has its own
-example base, sample inventory and orders. The normal Workshop loader can
+example bases, storage rules, inventory and orders. The normal Workshop loader can
 stay installed. Rebuild the add-on for each candidate. The release ZIP
 does not include it.
 
@@ -47,12 +47,21 @@ does not include it.
    resolution, language and Workshop shortcuts as the reference captures.
    Stand somewhere safe. The game continues to run.
 2. Close all menus and Workshop. Press **F8** once and stay in the game.
-   The add-on draws Home with a ready Hunting loadout, Plan with a water
-   shortage for 20 repair kits, then Stash with locked and routed items.
+   The add-on draws these examples in order.
+
+   | Section | Examples |
+   | --- | --- |
+   | Home | Hunting loadout and an active order |
+   | Crafting | Blocked and ready repair kit plans, progress, forge reserves and Auto |
+   | Inventory | Stash, Restock, Storage, Stash rules, Supplies, Toolbelt, Find and Organize |
+   | Bases | Locations and Workstations |
+   | Settings | Crafting, Inventory and Shortcuts |
+
    It hides the crosshair during capture and restores its previous state
    on completion or cancellation. It reads the panel rectangle after three
-   repaints per scene. It does
-   not submit the example job or apply the transfers.
+   repaints per scene. The example orders and transfers stay in memory.
+   The add-on draws the submit and forge controls separately. Check them
+   against the player version after a loader change.
 3. Check the game log for `[WorkshopGuide] Screenshots saved`. If the
    capture stops, close other windows and retry. Each run gets a new
    directory in `Mods/WorkshopGuide/shots`. Only completed runs have a
@@ -65,8 +74,8 @@ does not include it.
 5. Check the framing, legibility, icons, warnings and examples. Check for
    any unrelated overlays or private information before copying files.
    Update the corresponding PNG files, alt text and captions together.
-   Use `plan.png` for the blocked repair kit order. The separate
-   `plan-empty.jpg` illustrates how to start a plan.
+   Use `plan.png` for the blocked repair kit order. Use `plan-ready.png`
+   for the same order with enough water. The separate `plan-empty.jpg` illustrates how to start a plan.
 6. Build the guide and review it before tagging. Quit the game and move
    `WorkshopGuide` out of `Mods` when finished. Save any captures you want
    to keep first.

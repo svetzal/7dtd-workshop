@@ -46,8 +46,25 @@ namespace WorkshopGuide
     public sealed class GuideCamera : MonoBehaviour
     {
         internal string Root;
-        static readonly (int Tab, string Name)[] scenes = {
-            (WorkshopTabs.Home, "home"), (WorkshopTabs.Craft, "plan"), (WorkshopTabs.Inventory, "stash")
+        internal static readonly (int Tab, string Name)[] scenes = {
+            (WorkshopTabs.Home, "home"),
+            (WorkshopTabs.Craft, "plan"),
+            (WorkshopTabs.Craft, "plan-ready"),
+            (WorkshopTabs.Progress, "progress"),
+            (WorkshopTabs.Forges, "forges"),
+            (WorkshopTabs.Inventory, "stash"),
+            (WorkshopTabs.Inventory, "restock"),
+            (WorkshopTabs.Inventory, "storage"),
+            (WorkshopTabs.Inventory, "stash-rules"),
+            (WorkshopTabs.Inventory, "loadouts"),
+            (WorkshopTabs.Inventory, "toolbelt"),
+            (WorkshopTabs.Inventory, "find"),
+            (WorkshopTabs.Inventory, "organize"),
+            (WorkshopTabs.Bases, "locations"),
+            (WorkshopTabs.Bases, "workstations"),
+            (WorkshopTabs.Settings, "settings-crafting"),
+            (WorkshopTabs.Settings, "settings-inventory"),
+            (WorkshopTabs.Settings, "settings-shortcuts")
         };
         readonly CaptureCrosshair crosshair = new CaptureCrosshair();
         Diagnostics view;
@@ -84,7 +101,7 @@ namespace WorkshopGuide
         {
             painted = 0;
             lastFrame = Time.frameCount;
-            view = Diagnostics.Example(scenes[index].Tab, LocalPlayerUI.GetUIForPlayer(world.GetPrimaryPlayer()).xui, Root);
+            view = Diagnostics.Example(scenes[index], LocalPlayerUI.GetUIForPlayer(world.GetPrimaryPlayer()).xui, Root);
         }
 
         void OnDisable()

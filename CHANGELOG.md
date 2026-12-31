@@ -7,8 +7,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Developers can capture Home, Plan and Stash with sample data and compare
-  the results to the guide before a release. The capture add-on stays out
+- Developers can press F8 to capture 18 examples across all five Workshop
+  sections and compare them with the guide before a release. The capture add-on stays out
   of the player ZIP.
 
 - Preview and apply storage moves under Inventory > Organize. Combine

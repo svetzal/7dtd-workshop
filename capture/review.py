@@ -7,7 +7,15 @@ from pathlib import Path
 import re
 import subprocess
 
-PANELS = ("home", "plan", "stash")
+PANELS = (
+    "home",
+    "plan", "plan-ready",
+    "progress",
+    "forges",
+    "stash", "restock", "storage", "stash-rules", "loadouts", "toolbelt", "find", "organize",
+    "locations", "workstations",
+    "settings-crafting", "settings-inventory", "settings-shortcuts",
+)
 ROOT = Path(__file__).resolve().parents[1]
 GAME = Path(os.environ.get("GameDir", Path.home() / "Library/Application Support/Steam/steamapps/common/7 Days To Die"))
 
@@ -72,7 +80,7 @@ small{color:#f1d9a8;font-weight:400;margin-left:1em}</style>''',
         old = next((p for p in (baseline / (panel + ext) for ext in (".png", ".jpg")) if p.is_file()), None)
         status = comparison(pixels(old), new) if old else "First capture"
         print(panel, status)
-        page.extend([f"<h2>{panel.title()}<small>{html.escape(status)}</small></h2><section>",
+        page.extend([f"<h2>{panel.replace('-', ' ').title()}<small>{html.escape(status)}</small></h2><section>",
                      embed(old, "Reference") if old else "<p>No reference yet</p>",
                      embed(image, "Candidate"), "</section>"])
     output = current / "review.html"

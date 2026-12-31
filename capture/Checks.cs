@@ -50,10 +50,10 @@ namespace WorkshopGuide
                 item.Stacknumber = new DataItem<int>(6000);
                 ItemClass.list[i] = registry[names[i]] = item;
             }
-            var home = Example(WorkshopTabs.Home, null, ".");
+            var home = Example((WorkshopTabs.Home, "home"), null, ".");
             if (home.history.ActiveOrders != 1 || !home.readiness.Ready || home.stationRows.Count(s => s.Working) != 2)
                 throw new Exception("Home needs ready supplies and active work");
-            var row = Example(WorkshopTabs.Craft, null, ".").jobs.Single();
+            var row = Example((WorkshopTabs.Craft, "plan"), null, ".").jobs.Single();
             var water = row.Tree.Single(r => r.Blocked);
             if (water.Depth != 2 || water.Need - water.Have != 4 || row.Warning == null)
                 throw new Exception("Missing nested water shortage");
@@ -62,7 +62,36 @@ namespace WorkshopGuide
                 stash.Lines[1].Note != "Keep for Hunting" || !stash.Lines[2].Routes.Single().Contains("Pinned") ||
                 !stash.Lines[3].Routes.Single().Contains("Category"))
                 throw new Exception("Missing stash examples");
-            Console.WriteLine("Home, Plan, Stash and four capture sizes passed.");
+            if (Bases.Locations.Count != 4) throw new Exception("Missing named bases");
+            foreach (var scene in GuideCamera.scenes)
+            {
+                Console.WriteLine("Checking " + scene.Name);
+                var view = Example(scene, null, ".");
+                if (scene.Tab == WorkshopTabs.Inventory && (view.inventoryNeedsScan || view.InventoryCount == 0))
+                    throw new Exception("Empty or live inventory");
+                bool valid = scene.Name switch {
+                    "plan-ready" => view.jobs.Single().Warning == null && view.jobs.Single().Tree.All(r => !r.Blocked),
+                    "progress" => view.history.Jobs.Single().Branches[1].Waiting &&
+                        view.history.Jobs.Single().Branches[2].Jobs.Single().Done == 8,
+                    "forges" => view.board.Stock.Auto[MaterialKind.Iron] == 900 &&
+                        view.board.Rows.Any(r => r.Proposed.Any(m => m.HasValue)),
+                    "restock" => view.transfer.Total == 22,
+                    "storage" => view.homeItems.Any(r => r.Local?.Pinned == true),
+                    "stash-rules" => view.categories.RoutesTo(view.boxChoices[view.boxIndex].Key, "Ammunition"),
+                    "loadouts" => view.supplies.Count == 4,
+                    "toolbelt" => view.loadouts.Active.Belt[0].Quality == 4 && view.loadouts.Active.Upgrades,
+                    "find" => view.matches.Count == 3 && view.matches.All(r => r.Total == 34) &&
+                        float.IsPositiveInfinity(view.nextStockScan),
+                    "organize" => view.organization.Moves.Count >= 2,
+                    "workstations" => view.navigation.Stations && view.stationRows.Any(r => r.Activity == "Idle"),
+                    "settings-crafting" => view.navigation.Settings == SettingsPage.Crafting,
+                    "settings-inventory" => view.navigation.Settings == SettingsPage.Inventory && view.inventoryOptions.Days == 7,
+                    "settings-shortcuts" => view.navigation.Settings == SettingsPage.Shortcuts,
+                    _ => true
+                };
+                if (!valid) throw new Exception("Invalid example " + scene.Name);
+            }
+            Console.WriteLine("Sample panels and four capture sizes passed.");
         }
     }
 }

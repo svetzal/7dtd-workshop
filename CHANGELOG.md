@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-30
+
 ### Changed
 
 - Choose a loadout on Home and check the next order or its blocker. Open
@@ -16,6 +18,7 @@ and [Semantic Versioning](https://semver.org/).
   box to see its contents or choose Store here to pin an item.
 - Carry sets loadout quantities. Allow new stacks and Existing stacks only
   describe stash behaviour. Auto-load controls forge loading.
+- The player guide shows the revised panels in 22 in-game screenshots.
 
 ## [0.29.0] - 2026-12-30
 

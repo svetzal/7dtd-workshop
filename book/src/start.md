@@ -46,6 +46,10 @@ Workshop opens on **Home**. If you have a draft, it opens **Crafting > Plan** in
 
 You can use all three before you save a base or loadout. Open **Manage** to change your boxes, loadouts or bases.
 
+![Home with Stash loot, Restock supplies and Find an item above the first loadout prompt](images/first-home.png)
+
+*Workshop v0.30.0+r1. Nearby uses the area around you. Select Stash loot to see where your items will go.*
+
 ## Try your first stash
 
 You need room for more loot. Stash can put Wood in a box that already holds Wood.
@@ -63,7 +67,7 @@ If you want to keep some Wood, put five more in a locked slot.
 
 ![Stash preview with 30 Wood moving to Materials and five staying in a locked slot](images/first-keeping.png)
 
-*Workshop v0.30.0. Both rows show Wood. The zero under Moving tells you which stack stays.*
+*Workshop v0.30.0+r1. Both rows show Wood. The zero under Moving tells you which stack stays.*
 
 **Apply stash** moves eligible items on every page of the selected category, including collapsed groups.
 Check the other moves first.
@@ -88,7 +92,8 @@ If you already have a loadout, select its name to switch. Your selection changes
 Select **Prepare** to preview missing supplies and toolbelt changes. A queued item counts toward readiness only when you receive it.
 
 Home shows stopped orders first. Select **Review order** to [check the problem](progress.md#when-an-order-stops).
-Select **Progress** to follow work in progress. The bar includes work on ingredients.
+Select **Progress** to follow an order. The bar includes work on ingredients.
+If you also have a draft, [Craft plan](images/home.png) opens it without interrupting the order.
 
 The base name and radius at the top apply to **Workstations**. Orders can come from any base.
 If work is waiting at an unlit station, select **Workstations** to check fuel and ignition.

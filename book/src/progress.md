@@ -44,9 +44,13 @@ It does not automatically remake ingredients from a completed stage.
 You have two orders running. Workshop cannot confirm that it picked up the Glue for your Repair Kits.
 **Home** shows the stopped order first. Select **Review order** to open it in Progress.
 
+![Home shows the stopped Repair Kit order and the Review order button](images/order-stopped.png)
+
+*Workshop v0.30.0+r1. The warning tells you to check the trays. The progress bar includes the Glue you already made.*
+
 <!-- journey recover_order resume -->
 
-1. Read the warning. Check the station tray and your backpack for the Glue.
+1. Read the [warning beside Resume](images/order-review.png). Check the station tray and your backpack for the Glue.
 2. Collect the Glue if it is still in the tray. Replace any missing ingredients.
 3. Select **Resume** to check the order again.
 
@@ -54,6 +58,10 @@ You have two orders running. Workshop cannot confirm that it picked up the Glue 
 
 Expand **Duct Tape** in the Repair Kit order. Check that the count increases.
 You can finish the original order without submitting another one.
+
+![Progress shows three of 18 Duct Tape crafts complete under the Repair Kit order](images/order-resumed.png)
+
+*Workshop v0.30.0+r1. Glue is complete. The kit count stays at zero while Workshop makes Duct Tape.*
 
 Progress reads queues once a second while the tab is open. **Unavailable** keeps
 the last count when a station is busy, outside the scan area or unloaded. Pin the

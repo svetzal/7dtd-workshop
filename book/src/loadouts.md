@@ -25,10 +25,14 @@ Save **Hunting** with **From backpack**. Check slot 1 under **Toolbelt**.
 Suppose you use the bandages and move the rifle to slot 2.
 Leave five spare bandages in storage.
 
-1. Select **Hunting** on **Home**. Check the first missing item, then select **Prepare**.
+![Hunting shows three changes, five missing First Aid Bandages and eight matching toolbelt slots](images/hunting-return.png)
+
+*Workshop v0.30.0+r1. The missing bandages count as one change. Moving the rifle back affects two slots.*
+
+1. Select **Hunting** on **Home**. Select **Prepare** to [see all three changes](images/hunting-prepare.png).
 2. Check that the preview returns the rifle to slot 1 and replaces the bandages.
 3. Check all pages for other moves, crafting costs and repairs before you select **Apply loadout**.
-4. Return to **Home**. Look for **Ready**.
+4. Return to **Home**. Check for [Ready, Supplies 1/1 and Belt 10/10](images/hunting-ready.png).
 
 ## Choose what to carry
 
@@ -87,6 +91,10 @@ You can leave the panel while Workshop makes your supplies.
 When Prepare queues supplies, **Home** shows how much crafting time remains.
 Workshop sends an initial estimate, then updates at five-minute intervals and at one minute.
 Short jobs can finish before the first estimate. The time excludes pickup delays.
+
+![Hunting estimates five minutes left while ten Repair Kits are in progress](images/expedition.png)
+
+*Workshop v0.30.0+r1. The trip estimate rounds up to the next minute. The Repair Kit order has about four minutes and 30 seconds left.*
 
 If a station stops, check **Crafting > Progress**. For a pickup warning, check your delivery setting and free backpack space.
 Workshop announces **Ready** when you have the supplies and the toolbelt matches the loadout.

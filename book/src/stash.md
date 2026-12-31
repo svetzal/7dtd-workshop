@@ -30,11 +30,11 @@ A pin takes priority even if Restock just emptied a different box.
 
 ![Stash shows four moving stacks and two collapsed entries under Keeping](images/stash.png)
 
-*Workshop v0.30.0. Hunting keeps five of the eight First Aid Bandages. The pin sends the other three to Medical. Expand Keeping to see which two stacks stay in your backpack.*
+*Workshop v0.30.0+r1. Hunting keeps five of the eight First Aid Bandages. The pin sends the other three to Medical. Expand Keeping to see which two stacks stay in your backpack.*
 
 ![Restock preview for Hunting with 22 items coming from three boxes](images/restock.png)
 
-*Workshop v0.30.0. You have two stews and want five. Restock takes three from Kitchen. It also retrieves all ten Repair Kits even though you have none left.*
+*Workshop v0.30.0+r1. You have two stews and want five. Restock takes three from Kitchen. It also retrieves all ten Repair Kits even though you have none left.*
 
 ## Choose a location
 
@@ -127,7 +127,7 @@ To unload only the vehicle, select its name without **Backpack +**.
 
 ![Combined Stash preview with 30 Wood in the backpack and 70 on a Minibike](images/vehicle-stash.png)
 
-*Workshop v0.30.0. Both stacks go to Materials. The five Vegetable Stew stay in your backpack for Hunting.*
+*Workshop v0.30.0+r1. Both stacks go to Materials. The five Vegetable Stew stay in your backpack for Hunting.*
 
 <!-- journey unload_vehicle stash -->
 

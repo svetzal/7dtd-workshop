@@ -71,6 +71,7 @@ namespace WorkshopGuide
             (WorkshopTabs.Settings, "settings-shortcuts"),
             (WorkshopTabs.Inventory, "vehicle-receipt"),
             (WorkshopTabs.Inventory, "engine-missing"),
+            (WorkshopTabs.Inventory, "engine-picker"),
             (WorkshopTabs.Inventory, "engine-boxes"),
             (WorkshopTabs.Inventory, "engine-choose"),
             (WorkshopTabs.Inventory, "engine-pinned"),

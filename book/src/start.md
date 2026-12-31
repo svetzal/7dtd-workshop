@@ -64,7 +64,7 @@ Check the other moves first.
 
 <!-- journey first_haul stash -->
 
-Select **Apply stash**. Check the receipt for 30 Wood and the box name.
+Select **Apply stash**. Check the receipt for 30 Wood, the box name and one backpack slot freed.
 Open your backpack to see the free slot. The box now holds 230 Wood.
 
 If an item has no destination, [choose a box for it](stash.md#give-an-engine-a-home).

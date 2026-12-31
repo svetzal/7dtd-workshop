@@ -82,6 +82,7 @@ namespace WorkshopGuide
             demo.readiness = new LoadoutReadiness(target, demo.inventory.Bag.Before, Array.Empty<ItemStack>(), ItemLabel);
             demo.history.Jobs.Add(new SubmittedJob(1, new Recipe { itemValueType = Stack("resourceForgedIron", 1).itemValue.type,
                 count = 1, craftingTime = 1 }, new Dictionary<CraftStation, int>(), 12) { Site = Bases.Selected });
+            demo.navigation.Visit(scene.Tab);
             demo.Configure(scene.Name, directory);
             return demo;
         }

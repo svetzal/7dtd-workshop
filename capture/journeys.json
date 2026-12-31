@@ -36,9 +36,9 @@
     },
     {
       "interaction": "choose_box",
-      "frames": ["engine-boxes", "engine-choose", "engine-pinned"],
-      "checkpoint": "engine-pinned",
-      "check": "The backpack view identifies Parts as the pinned destination for Engines."
+      "frames": ["engine-picker", "engine-pinned"],
+      "checkpoint": "engine-picker",
+      "check": "The picker names the item to pin and offers Parts as a destination."
     },
     {
       "interaction": "review_haul",

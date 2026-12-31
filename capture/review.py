@@ -79,7 +79,8 @@ small{color:#f1d9a8;font-weight:400;margin-left:1em}</style>''',
     extra = [frame for steps in MAP.values() for step in steps for frame in step["frames"]]
     for panel in dict.fromkeys([*PANELS, *extra]):
         image = current / (panel + ".png")
-        if not image.exists() and panel not in PANELS and not (current / "screen.txt").exists():
+        if not image.exists() and panel not in PANELS:
+            print(panel, "Missing capture")
             continue
         new = pixels(image)
         available.add(panel)

@@ -144,7 +144,7 @@ class ForgeInventory
             string Run(InventoryAction action) => Diagnostics.TransferBackpack(action, new StorageGrid(bag, "Bag"),
                 new List<StorageGrid> { new StorageGrid(box, "Box") }, StashMode.Expand, target,
                 name => name, (name, amount) => requested += amount, message => requested > 0 ? "Queued" : message);
-            Check(Run(InventoryAction.Stash).Contains("Stashed 6") && bag[0].count == 8 && bag[1].count == 2 &&
+            Check(Run(InventoryAction.Stash) == "Stashed 6 items. 0 backpack slots freed." && bag[0].count == 8 && bag[1].count == 2 &&
                 box[0].count == 7, "Immediate Stash ignored Keep or locked slots");
             Check(Run(InventoryAction.Stash) == "Nothing to stash.", "Empty stash needs feedback");
             bag[0] = ItemStack.Empty;
@@ -751,7 +751,8 @@ class ForgeInventory
         Check(Supplies(false).Combined == 0, "Merged from a locked slot");
         gear.SetLocked(1, false);
         combine.Apply();
-        Check(gear[0].count == 10 && gear[1].IsEmpty() && locker[2].count == 20 && Supplies(false).Combined == 0,
+        Check(combine.StashReceipt() == "Combined 4 in backpack. 1 backpack slot freed." &&
+            gear[0].count == 10 && gear[1].IsEmpty() && locker[2].count == 20 && Supplies(false).Combined == 0,
             "Keep 10 should consolidate 6 and 4 without touching storage");
         gear = Slots(8, 4);
         Supplies(false).Apply();
@@ -861,7 +862,7 @@ class ForgeInventory
                 }, false, mode, true, book.Active);
             Check(StorageRow.StoredNames(bag).Distinct().Single() == names[4] && !StorageRow.StoredNames(bag, false).Any(),
                 "Equipment must be pinnable without learning a destination");
-            Check(DepositEquipment(false).Total == 0 && DepositEquipment(false).Lines[1].Note.Contains("Store here") &&
+            Check(DepositEquipment(false).Total == 0 && DepositEquipment(false).Lines[1].NeedsBox != null &&
                 DepositEquipment(true, StashMode.TopUp).Total == 0, "Equipment escaped explicit routing");
             tool.IsQuestItem = true;
             Check(DepositEquipment(true).Total == 0 && !StorageRow.StoredNames(bag).Any(), "Quest item became eligible");
@@ -909,6 +910,35 @@ class ForgeInventory
             haul[1].itemValue.Seed = 91;
             haul[1].itemValue.Quality = 5;
             haul[2] = Stack(6, 1);
+            var cargo = Slots(0, 0);
+            cargo[0] = Stack(6, 1);
+            cargo[1] = Stack(6, 1);
+            var crate = Slots(0, 0);
+            var pins = new StorageMemory(".");
+            Dictionary<string, Home> PartsPins() => new StorageMemory(".").Observe("Parts", Array.Empty<string>(), 1, 100);
+            InventoryPlan CargoPlan() => new InventoryPlan(new StorageGrid(cargo, "Bike"),
+                new List<StorageGrid> { new StorageGrid(crate, "Parts", homes: PartsPins()) }, false, StashMode.Expand, false);
+            var pending = CargoPlan().Lines[0];
+            var missing = pending.NeedsBox;
+            Check(missing != null && new StorageGrid(crate, "Parts").HasRoomFor(missing) &&
+                !new StorageGrid(crate, "Drop", overflow: true).HasRoomFor(missing), "Check available pin destinations");
+            crate.SetLocked(0, true);
+            crate.SetLocked(1, true);
+            try
+            {
+                new StorageGrid(crate, "Parts").PinForStash(pins, "Parts", pending);
+                throw new Exception("Pinned to a box locked since preview");
+            }
+            catch (InvalidOperationException) {}
+            Check(PartsPins().Count == 0, "Saved a rejected pin");
+            crate.SetLocked(0, false);
+            crate.SetLocked(1, false);
+            new StorageGrid(crate, "Parts").PinForStash(pins, "Parts", pending);
+            var deposit = CargoPlan();
+            Check(deposit.Total == 2 && crate[0].IsEmpty() && !cargo[0].IsEmpty(), "Pinning must only preview");
+            deposit.Apply();
+            Check(deposit.StashReceipt() == "Stashed 2 items. 2 vehicle slots freed." && cargo[0].IsEmpty() &&
+                cargo[1].IsEmpty() && !crate[1].IsEmpty(), "Vehicle stash reported the wrong slots");
             var parts = Slots(0, 0, 0, 0, 0);
             parts[0] = Stack(6, 1);
             parts[1] = Stack(7, 1);

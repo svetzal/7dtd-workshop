@@ -31,6 +31,17 @@ namespace Workshop
             Locked = Enumerable.Range(0, grid.Length).Select(grid.IsSlotLocked).ToArray();
         }
 
+        public bool HasRoomFor(ItemStack item) => !Overflow && After.Where((stack, i) =>
+            stack.IsEmpty() && !Locked[i] && item.CanMoveTo(Grid.StackLocation, i)).Any();
+
+        public void PinForStash(StorageMemory memory, string key, InventoryLine line)
+        {
+            if (!HasRoomFor(line.NeedsBox))
+                throw new InvalidOperationException("Box unavailable. Refresh to review.");
+            memory.Pin(key, line.Name);
+            memory.Save();
+        }
+
         public static bool Plain(ItemStack stack) =>
             Eligible(stack, allowLooseMods: false);
 
@@ -87,6 +98,7 @@ namespace Workshop
         }
         public int Moved, Combined, Missing;
         public string Note, SlotDetail;
+        public ItemStack NeedsBox;
         public readonly List<string> Routes = new List<string>();
     }
 
@@ -98,6 +110,22 @@ namespace Workshop
         public string CombinedVehicle { get; }
         public int Combined => Lines.Sum(l => l.Combined);
 
+        readonly bool backpackSource;
+
+        public string StashReceipt()
+        {
+            string Freed(StorageGrid source, string label)
+            {
+                int slots = source.Before.Where((item, i) => !item.IsEmpty() && source.After[i].IsEmpty()).Count();
+                return $"{slots} {label} slot{(slots == 1 ? "" : "s")} freed.";
+            }
+            string moved = Total == 0 ? "" : $"Stashed {Total:N0} item{(Total == 1 ? "" : "s")}. ";
+            if (Combined > 0) moved += $"Combined {Combined:N0} in backpack. ";
+            if (moved.Length == 0) return "Nothing to stash.";
+            return moved + Freed(grids[0], backpackSource ? "backpack" : "vehicle") +
+                (CombinedVehicle == null ? "" : " " + Freed(grids[1], "vehicle"));
+        }
+
         InventoryPlan(List<StorageGrid> boxes, params StorageGrid[] sources)
         {
             grids = sources.Concat(boxes).ToArray();
@@ -108,12 +136,14 @@ namespace Workshop
         public InventoryPlan(StorageGrid cargo, List<StorageGrid> boxes, bool restock, StashMode mode,
             bool backpack, Loadout loadout = null, CategoryFilter filter = null) : this(boxes, cargo)
         {
+            backpackSource = backpack;
             PlanSource(cargo, boxes, restock, mode, backpack, loadout, filter);
         }
 
         public InventoryPlan(StorageGrid bag, StorageGrid vehicle, List<StorageGrid> boxes, StashMode mode,
             Loadout loadout, CategoryFilter filter) : this(boxes, bag, vehicle)
         {
+            backpackSource = true;
             CombinedVehicle = vehicle.Label;
             // Both sources reserve space in the same projected boxes before any grid is written.
             PlanSource(bag, boxes, false, mode, true, loadout, filter);
@@ -301,13 +331,14 @@ namespace Workshop
                 }
                 if (line.Moved == limit) return;
             }
-            if (designatedOnly)
+            if (!matched)
             {
-                line.Note = matched ? "No free compatible slot in designated boxes" : "Choose Store here or add an accepted category";
+                line.Note = "No matching storage";
+                if (mode != StashMode.TopUp) line.NeedsBox = cargo.Before[slot];
                 return;
             }
-            line.Note = matched ? (single ? "No free compatible slot in matching boxes" : $"No space for {limit - line.Moved:N0}") :
-                single ? "Choose Store here or add an accepted category" : "No matching storage";
+            line.Note = designatedOnly ? "No free compatible slot in designated boxes" :
+                single ? "No free compatible slot in matching boxes" : $"No space for {limit - line.Moved:N0}";
         }
 
         public bool Matches(InventoryPlan other)

@@ -24,6 +24,8 @@ To limit a transfer, select **Change options** and choose a category. You can al
 4. Check the quantities and box coordinates on the receipt. Stash explains why it chose each box.
 5. Click **New preview** to continue.
 
+Stash counts a slot as free only when the whole stack leaves it. Combining two partial stacks can free a slot too.
+
 A pin takes priority even if Restock just emptied a different box.
 
 ![Stash shows four moving stacks and two collapsed entries under Keeping](images/stash.png)
@@ -75,26 +77,30 @@ in either direction. Scrolling over the grid changes pages.
 
 <!-- journey place_engine review_haul -->
 
-You bring back an Engine. **Home > Stash** shows it under **Needs attention**.
-If Workshop cannot find a destination, you can choose one for this and future Engines.
+You bring back an Engine. Workshop has no matching box for it.
+You can pin Engines to a box without leaving Stash.
+
+1. Open **Home > Stash**. Find the Engine under **Needs attention**.
+2. If you use **Existing stacks only**, open **Change options** and select **Allow new stacks**.
 
 <!-- journey place_engine choose_box -->
 
-1. Open **Manage > Storage**. Select a box with a free, unlocked slot, such as Parts.
-2. Select **Backpack**. Beside Engine, select **Store here**. This saves the destination. The Engine stays in your backpack.
+3. Select **Pin to box...** beside Engine. Choose a box such as Parts.
+   This saves a destination for Engines. The Engine stays in your backpack.
+   Select **Back** instead to leave the destination unchanged.
 
-![The Backpack tab for Parts shows Store here beside Engine](images/engine-choose.png)
-
-*Workshop v0.30.0. After you select Store here, look for Pinned to Parts.*
+The picker lists regular boxes with a free, unlocked slot for the item.
+If none qualify, free a slot and select **Refresh**.
 
 <!-- journey place_engine review_haul -->
 
-3. Return to **Home > Stash**. Under **Change options**, select **Allow new stacks**.
-4. Check that one Engine will go to Parts. Check all other moves.
+4. Check the updated preview. Look for **Parts +1** and **Pinned**. Check the other moves too.
 
 <!-- journey place_engine stash -->
 
-5. Select **Apply stash**. Look for the Engine and Parts on the receipt.
+5. Select **Apply stash**. Check that the receipt shows one backpack slot freed.
+
+To change the pin later, open **Manage > Storage**. Select Parts, then **Pinned** and **Forget here**.
 
 ## Unload your backpack and a vehicle together
 
@@ -122,7 +128,7 @@ To unload only the vehicle, select its name without **Backpack +**.
 <!-- journey unload_vehicle stash -->
 
 Select **Apply stash** once. Check the receipt for both transfers.
-In this example, Materials gets 100 Wood in total.
+In this example, Materials gets 100 Wood. You free one backpack slot and one vehicle slot.
 
 Workshop unloads the backpack first. It keeps your loadout quantities in the backpack and skips locked slots in both inventories.
 Suppose a box has room for ten more Iron. If your backpack supplies six, the box can take four from the vehicle.

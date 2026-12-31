@@ -29,12 +29,13 @@ namespace WorkshopGuide
             loadouts = new Loadouts();
             var box = new StorageGrid(Slots(ItemStack.Empty), "Parts");
             inventory = new InventorySurvey(new StorageGrid(Slots(Stack("smallEngine", 1)), "Backpack"), box);
+            inventory.Containers.Add(new BoxChoice(0, "parts", "Parts", "100, 63, 52"));
             if (scene == "engine-pinned" || scene == "engine-review" || scene == "engine-receipt")
                 box.Homes["smallEngine"] = new Home { Pinned = true };
             if (scene == "engine-boxes" || scene == "engine-choose" || scene == "engine-pinned")
             {
                 navigation.Inventory = InventoryPage.Homes;
-                boxChoices = BoxChoice.Sorted(new[] { new BoxChoice(0, "parts", "Parts", "100, 63, 52") });
+                boxChoices = BoxChoice.Sorted(inventory.Containers);
                 boxDetail = scene != "engine-boxes";
                 storageView = StorageView.Backpack;
                 if (boxDetail) homeItems.AddRange(StorageRow.For(box, inventory.Boxes, inventory.Bag, storageView));
@@ -42,6 +43,7 @@ namespace WorkshopGuide
             }
             transfer = inventory.Plan(null, false, inventoryOptions.Mode, null, filter);
             SortTransfers();
+            if (scene == "engine-picker") picker = PinDestination(transfer.Lines.Single());
             if (scene == "engine-receipt") ApplyTransfer();
         }
 

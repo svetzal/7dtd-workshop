@@ -36,6 +36,13 @@ Choose a view for the selected box.
 
 *Workshop v0.30.0. Glue is already pinned. Click Pin all contents (3) to pin the other three item types to Materials.*
 
+If Stash cannot find a box, [pin the item in the preview](stash.md#give-an-engine-a-home).
+You can also set up pins here before your next trip.
+
+![The Backpack tab for Parts shows Store here beside Engine](images/engine-choose.png)
+
+*Workshop v0.30.0. Select Store here to pin Engines to Parts.*
+
 Click **Store here** to link an item type to the selected box. Stash and Restock try
 that box first. A pin does not reserve a backpack slot. Items move only
 when you apply a transfer.

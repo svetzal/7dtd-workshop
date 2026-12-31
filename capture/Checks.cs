@@ -75,16 +75,20 @@ namespace WorkshopGuide
                     "first-preview" => view.transfer.Total == 30 && view.preview.Rows.Count == 3 && view.inventory.Boxes[0].Grid[0].count == 200,
                     "first-keeping" => view.preview.Rows.Count == 4 && view.preview.Rows.Any(r => r.Line?.Note == "Locked slot"),
                     "first-receipt" => view.showingReceipt && view.inventory.Bag.Grid[0].IsEmpty() && view.inventory.Bag.Grid[1].count == 5 &&
-                        view.inventory.Boxes[0].Grid[0].count == 230,
+                        view.inventory.Boxes[0].Grid[0].count == 230 && view.inventoryMessage == "Stashed 30 items. 1 backpack slot freed.",
                     "vehicle-receipt" => view.showingReceipt && view.inventory.Boxes[0].Grid[0].count == 300 &&
-                        view.inventory.Bag.Grid[0].count == 5 && view.inventory.Bag.Grid[1].IsEmpty(),
+                        view.inventory.Bag.Grid[0].count == 5 && view.inventory.Bag.Grid[1].IsEmpty() &&
+                        view.inventoryMessage == "Stashed 100 items. 1 backpack slot freed. 1 vehicle slot freed.",
                     "engine-missing" => view.transfer.Total == 0 && view.preview.Rows.First().Group == TransferGroup.Attention,
+                    "engine-picker" => view.navigation.Current == scene.Tab && view.picker.Labels.Single() == "Parts" && view.inventory.Bag.Grid[0].count == 1 &&
+                        view.inventory.Boxes[0].Grid[0].IsEmpty(),
                     "engine-boxes" => !view.boxDetail && view.boxChoices.Single().Label == "Parts",
                     "engine-choose" => view.homeItems.Single().Status == "Backpack",
                     "engine-pinned" => view.homeItems.Single().Status == "Pinned to Parts",
                     "engine-review" => view.transfer.Lines.Single().Routes.Single().Contains("Parts") && view.inventory.Boxes[0].Grid[0].IsEmpty(),
                     "engine-receipt" => view.showingReceipt && view.inventory.Bag.Grid[0].IsEmpty() &&
-                        view.inventory.Boxes[0].Grid[0].itemValue.ItemClass.GetItemName() == "smallEngine",
+                        view.inventory.Boxes[0].Grid[0].itemValue.ItemClass.GetItemName() == "smallEngine" &&
+                        view.inventoryMessage == "Stashed 1 item. 1 backpack slot freed.",
                     "hunting-save" => view.loadoutName == "Hunting" && view.loadouts.Active == null,
                     "hunting-belt" => view.loadouts.Active.Belt[0].Quality == 4 && view.loadouts.Active.Keep["medicalFirstAidBandage"] == 5,
                     "hunting-prepare" => view.exchange.Blocker == null && !view.readiness.Ready && view.exchange.Changes > 0,

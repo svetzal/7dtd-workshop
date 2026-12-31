@@ -5,6 +5,11 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Pin items with no matching storage directly in Stash. Check the updated preview before you move anything.
+- Stash reports how many backpack and vehicle slots you freed. The backpack shortcut reports freed slots too.
+
 ### Changed
 
 - The guide walks through a first stash, choosing a box for an Engine and

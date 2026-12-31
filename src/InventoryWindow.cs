@@ -70,10 +70,9 @@ namespace Workshop
             bool restock = action != InventoryAction.Stash;
             var move = new InventoryPlan(bag, boxes, restock, mode, true, active);
             move.Apply();
-            string message = move.Total > 0 ? $"{(restock ? "Restocked" : "Stashed")} {move.Total:N0} items." :
-                restock ? "Nothing to restock." : "Nothing to stash.";
-            if (move.Combined > 0) message = $"Stashed {move.Total:N0}. Combined {move.Combined:N0} in backpack.";
-            if (!restock || active == null) return message;
+            if (!restock) return move.StashReceipt();
+            string message = move.Total > 0 ? $"Restocked {move.Total:N0} items." : "Nothing to restock.";
+            if (active == null) return message;
 
             var gaps = move.Lines.Where(line => line.Held + line.Moved < active.Keep[line.Name]).ToList();
             if (gaps.Count == 0) return message;
@@ -237,12 +236,12 @@ namespace Workshop
         {
             int count = transfer.Total;
             transfer.Apply();
+            inventoryMessage = navigation.Inventory == InventoryPage.Restock ?
+                $"Moved {count:N0} items. Review the containers above or refresh for a new preview." :
+                transfer.StashReceipt();
             showingReceipt = true;
             transfer.Lines.RemoveAll(line => line.Moved == 0 && line.Combined == 0 && line.Missing == 0);
             preview.Refresh(transfer.Lines);
-            inventoryMessage = transfer.Combined > 0 ?
-                $"Stashed {count:N0} items. Combined {transfer.Combined:N0} in your backpack." :
-                $"Moved {count:N0} items. Review the containers above or refresh for a new preview.";
             inventoryWarning = false;
         }
 
@@ -404,6 +403,24 @@ namespace Workshop
                     Text(new Rect(280, y + 28, 79, 22), line.FromVehicle ? "Vehicle" : "Backpack", 13, Secondary, TextAnchor.MiddleRight);
                 int moving = line.Moved + line.Combined;
                 Text(new Rect(368, y, 88, 52), $"{moving:N0}", 17, moving > 0 ? Complete : Color.white, TextAnchor.MiddleRight, true);
+                if (!showingReceipt && line.NeedsBox != null && moving == 0)
+                {
+                    if (inventory.Containers.Any(c => inventory.Boxes[c.Index].HasRoomFor(line.NeedsBox)))
+                    {
+                        Text(new Rect(490, y, 245, 52), line.Note, 15, Warn);
+                        if (Button(new Rect(735, y + 5, 193, 42), "Pin to box..."))
+                        {
+                            picker = PinDestination(line);
+                            GUI.FocusControl(null);
+                            focusSearch = Typing = true;
+                            return;
+                        }
+                    }
+                    else Text(new Rect(490, y, 430, 52), inventory.Containers.Count == 0 ?
+                        "No boxes in range. Check the base or move closer." :
+                        "Free a compatible slot in a regular box, then refresh.", 15, Warn, wrap: true);
+                    continue;
+                }
                 Text(new Rect(490, y, 380, 52), line.Routes.Count == 0 ? line.Note :
                     line.Routes[0] + (line.Note == null ? "" : "   /   " + line.Note), 15, line.Note == null ? Color.white : Warn, wrap: true);
                 if (line.Routes.Count > 1 && Button(new Rect(874, y + 5, 54, 42), $"{line.Routes.Count} >"))
@@ -442,6 +459,22 @@ namespace Workshop
             }
             if ((CanCraft || transfer.Total > 0 || transfer.Combined > 0) && Button(new Rect(711, 515, 220, 49), restock ? "Apply restock" : "Apply stash"))
                 ScanInventory(true);
+        }
+
+        InventoryPicker PinDestination(InventoryLine line)
+        {
+            var choices = BoxChoice.Sorted(inventory.Containers)
+                .Where(c => inventory.Boxes[c.Index].HasRoomFor(line.NeedsBox)).ToArray();
+            return new InventoryPicker("Pin " + ItemLabel(line.Name) + " to a box", choices.Select(c => c.Label), -1, i =>
+            {
+                var choice = choices[i];
+                var box = CheckBox(inventory.Boxes[choice.Index], choice.Key);
+                if (inventorySite != Bases.Selected || !Bases.IsCurrent(inventory.Memory))
+                    throw new InvalidOperationException("Box unavailable. Refresh to review.");
+                box.PinForStash(inventory.Memory, choice.Key, line);
+                preview.Reset();
+                ResetInventory();
+            });
         }
 
         void DrawOrganization(int offset, int rows)

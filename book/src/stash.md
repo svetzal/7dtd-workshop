@@ -8,9 +8,9 @@ at their source. After the transfer, check the receipt for the box coordinates
 and quantities. Stash shows why it chose each box. A pin takes priority even
 if Restock just emptied a different box. Click **New preview** to continue.
 
-![Stash preview with ammunition in a locked slot and stew kept for Combat](images/stash.jpg)
+![Stash keeps locked ammunition and Hunting supplies and sends three bandages to Medical](images/stash.png)
 
-*Workshop v0.24.0. The two stew stacks add up to five. The locked stack stays in place. The older Protected item message for equipment changed in v0.25.0.*
+*Workshop v0.26.0. Hunting keeps five of the eight First Aid Bandages. The pin sends the other three to Medical. The Resources rule sends Forged Iron to Materials.*
 
 Click a box, base, loadout or vehicle name in Inventory to open a searchable
 grid. The current choice is gold. Click an entry to select it or **Back** to

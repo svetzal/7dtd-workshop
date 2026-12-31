@@ -16,7 +16,7 @@ Start in the **game's Crafting window**. Workshop opens the plan after you add a
 4. Click **Submit plan**. Check the result for each job. Queued jobs leave the plan.
    Fix shortages and click again to retry only the remaining jobs.
 
-![Empty Plan panel with instructions for selecting a recipe](images/plan.jpg)
+![Empty Plan panel with instructions for selecting a recipe](images/plan-empty.jpg)
 
 *Workshop v0.24.0. If Plan is empty, close Workshop and select a recipe in the game first.*
 
@@ -53,6 +53,10 @@ Workshop stops a branch if it encounters a cycle, reaches 32 levels or exhausts
 the search budget of 512 recipe choices per tree.
 
 ## Check requirements
+
+![Plan for 20 Repair Kits showing a shortage of four Water under Duct Tape and Glue](images/plan.png)
+
+*Workshop v0.26.0. Follow the red Water row up the tree. Workshop needs 12 Water to make the missing Glue for Duct Tape. With eight in stock, add four more Water before submitting the order.*
 
 Select a job that cannot run to see its ingredient tree. **Have / Need** counts
 usable stock after earlier jobs and other branches of the tree. **Make** shows

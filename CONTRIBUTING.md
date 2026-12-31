@@ -64,11 +64,9 @@ does not include it.
    the build label for equal-sized images. Review the version manually.
 5. Check the framing, legibility, icons, warnings and examples. Check for
    any unrelated overlays or private information before copying files.
-   The first cropped set needs a visual comparison with the older full
-   screenshots. Replace the corresponding images, links, alt text and
-   captions together. Keep the empty Plan illustration if it still helps
-   explain the first step. Give the populated example its own filename
-   and use its capture folder as the comparison baseline.
+   Update the corresponding PNG files, alt text and captions together.
+   Use `plan.png` for the blocked repair kit order. The separate
+   `plan-empty.jpg` illustrates how to start a plan.
 6. Build the guide and review it before tagging. Quit the game and move
    `WorkshopGuide` out of `Mods` when finished. Save any captures you want
    to keep first.

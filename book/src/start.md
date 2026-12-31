@@ -39,9 +39,9 @@ Stand beside a storage box you own. Leave a partial stack of wood in the box and
 
 ## Read the Home panel
 
-![Home showing Combat ready, no submitted orders and four working stations](images/home.jpg)
+![Home showing the Hunting loadout ready, one planned job and one active order](images/home.png)
 
-*Workshop v0.24.0. The Combat loadout is ready even while four stations are working.*
+*Workshop v0.26.0. Hunting has both supplies ready. Select Plan to review the draft or Progress to follow the active order.*
 
 Workshop opens on **Home** unless you have a draft, in which case it opens
 **Crafting > Plan**. Home refreshes once per second. It counts submitted

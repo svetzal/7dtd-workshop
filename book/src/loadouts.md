@@ -1,11 +1,13 @@
 # Prepare for an expedition
 
-Open **Inventory > Loadouts**. Enter a name and choose **From backpack**,
-**From locked slots** or **Empty**. Both capture options record your toolbelt
-positions, including empty slots. An empty loadout leaves your toolbelt alone
-until you capture it in **Manage**. You can rename, duplicate or delete a
-loadout there. Workshop saves loadouts in the world's `WorkshopLoadouts.bin`
-and uses the same selection at every base.
+Open **Inventory > Loadouts**. Enter a name. Choose **From backpack**, **From locked slots** or **Empty**.
+Both capture options record your toolbelt positions, including empty slots.
+An empty loadout leaves your toolbelt alone until you capture it in **Manage**.
+
+Use **Manage** to rename, duplicate or delete a loadout.
+Workshop saves loadouts in the world's `WorkshopLoadouts.bin` and uses the same selection at every base.
+
+## Choose what to carry
 
 - **Supplies** shows stackable items and loose mods you carry or can access. Set **Keep** to
   the quantity you want in your backpack, separate from toolbelt assignments.
@@ -31,11 +33,20 @@ and uses the same selection at every base.
 
 ## Pack for horde night
 
-1. Put your preferred weapons in their toolbelt slots. Put ammunition, food and first aid supplies in the backpack.
-2. In Manage, save a loadout named **Horde night** using **From backpack**. Check Supplies for unwanted items and set their Keep quantities to zero.
-3. After a supply run, select Horde night before you stash. If you set Keep to 300 rounds and bring back 375, check that only 75 are moving.
-4. Open **Home > Prepare**. Review the proposed moves, repairs and crafting costs. Apply the loadout and follow any new jobs in [Progress](progress.md).
-5. Check Home again before leaving. Ready means the target quantities and belt positions are satisfied.
+If **Craft missing** is on, applying a loadout can spend ingredients. **Upgrade + repair** can exchange gear and use repair materials.
+Check both options before you apply the loadout.
+
+1. Put your preferred weapons in their toolbelt slots.
+2. Put ammunition, food and first aid supplies in the backpack.
+3. In **Manage**, save a loadout named **Horde night** with **From backpack**.
+4. In **Supplies**, set Keep to zero for unwanted items.
+5. After a supply run, select Horde night before you stash.
+   With Keep at 300 rounds and 375 in your backpack, only 75 should move.
+6. Open **Home > Prepare**.
+7. Review the proposed moves, repairs and crafting costs.
+8. Apply the loadout.
+9. Follow any new jobs in [Progress](progress.md).
+10. Check Home before you leave. Ready means you have the target quantities and each item in its saved toolbelt slot.
 
 ## Craft a shortfall
 
@@ -54,8 +65,8 @@ for the order and any ingredient jobs. Workshop checks each job again after
 moving items. If jobs compete for materials or queue space, earlier jobs
 can start while later ones report a shortage. Inventory moves still stand.
 
-After automatic delivery, Workshop tops up the saved toolbelt slot if the
-same loadout is active, crafting is enabled and the slot can accept the item.
+After automatic delivery, Workshop can top up the saved toolbelt slot.
+The same loadout must be active, crafting must be on and the slot must accept the item.
 Keep the backpack and toolbelt slots unlocked. With **Leave in tray**, collect
 the items and apply the loadout again.
 
@@ -69,7 +80,9 @@ the items and apply the loadout again.
 the saved item by type, quality and seed. It can exchange it for a higher
 quality item of the same type with empty, compatible mod and cosmetic slots.
 The original goes into the replacement's source slot. The active loadout then
-remembers the replacement. Workshop skips an upgrade if it cannot transfer
+remembers the replacement.
+
+Workshop skips an upgrade if it cannot transfer
 the mods or pay the full repair cost. It checks unlocked storage before
 unlocked backpack slots. Repairs happen immediately on Apply using the
 game's repair material and amount. They do not run through the crafting queue

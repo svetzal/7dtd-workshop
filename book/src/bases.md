@@ -1,11 +1,14 @@
 # Set up a base
 
-1. Stand at the centre of a base. Open **Bases**. If you are editing a saved
-   base, click **New base**. Enter a unique name and choose a radius.
-   Click **Pin base here**.
-2. Select a location on the left to rename it, change its radius or manage
-   its forges. Each saved base keeps its own reserve. Auto starts off each
-   session. You can run it at several bases at once.
+1. Stand at the centre of your base.
+2. Open **Bases > Locations**.
+3. If you are editing a saved base, click **New base**.
+4. Enter a unique name.
+5. Choose a radius that includes the boxes and stations you want to use.
+6. Click **Pin base here**.
+
+Select a location on the left to rename it, change its radius or manage its forges.
+Each saved base keeps its own reserve. Auto starts off each session. You can run it at several bases at once.
 
 ![Home, Outpost and Quarry with different radii and forge reserves](images/locations.png)
 
@@ -13,16 +16,15 @@
 
 ## Choose where to craft
 
-1. In **Crafting > Plan**, select an order and click its location above the details.
-   Each row shows the estimated time and inputs, or a reason the job cannot
-   start. Select a location to assign it, even if you need to fix a shortage.
-   **Nearby** uses the area around your player.
-2. Choose **Auto** to compare saved bases. With no saved bases it uses Nearby.
-   **Fastest** prefers the shortest estimate. Otherwise Workshop prefers fewer
-   input units, then the shorter estimate. **As selected** keeps your recipe.
-   Times for multistage jobs are estimates and exclude travel and pickup delays.
-3. Submit the plan. Each order in **Progress** shows its location. Its ingredient
-   jobs and assembly stay there even when you select another base in Forges.
+1. In **Crafting > Plan**, select an order.
+2. Click the location above its details. Each row shows estimated time and inputs or the reason the job cannot start.
+3. Select a location or choose **Auto**. You can assign a location even if you need to fix a shortage.
+4. Submit the plan. **Progress** shows the location for each order. Selecting another base in Forges leaves the order and its ingredient jobs at their assigned location.
+
+**Nearby** uses the area around you. **Auto** compares saved bases. If you have no saved bases, Auto uses Nearby.
+
+**Fastest** prefers the shortest estimate. Otherwise Workshop prefers fewer input units, then the shorter estimate.
+**As selected** keeps your recipe. Estimates exclude travel and pickup delays.
 
 Each location uses the stations and boxes inside its own radius. The backpack
 remains available according to **Job ingredients**. The preview counts a shared
@@ -37,8 +39,9 @@ several bases at once can affect game performance.
 
 Workshop stores names, positions, radii, reserves and idle shutdown settings in the world's
 `WorkshopBases.txt`. It imports the previous single pin as **Home Base**.
-To move a base, remove it and pin the new location. Finish orders and turn off
-Auto before resizing or removing a base. Reassign any proposals before removal.
+
+Before you resize or remove a base, finish its orders and turn off Auto.
+Reassign any planned jobs before removal. To move a base, remove it and pin the new location.
 
 ## Add a second base
 
@@ -52,9 +55,13 @@ Stand at your outpost and save it under a different name. Choose a radius that c
 
 Workshop turns off player-placed fuel-burning stations after 10 idle seconds
 at each saved base. This includes fires you light by hand, even with forge
-Auto off. To leave fires burning, open **Bases**, select the base, switch
-**Turn off idle stations after 10 seconds** to **OFF** and click **Save changes**.
-New and existing bases default to ON. If bases overlap, OFF wins.
+Auto off. New and existing bases default to ON. If bases overlap, OFF wins.
+
+## Leave fires burning
+
+1. Select the base in **Bases > Locations**.
+2. Set **Turn off idle stations after 10 seconds** to **OFF**.
+3. Click **Save changes**.
 
 A campfire or chemistry station must have an empty crafting queue. A forge
 must also have empty smelting inputs. Using a station or starting work resets

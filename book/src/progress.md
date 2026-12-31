@@ -3,9 +3,12 @@
 Workshop opens **Crafting > Progress** when every order queues. If any
 order fails, Plan stays open with the results. Click **Progress** to check
 the orders that started. Its count excludes ingredient jobs and stopped or
-completed orders. The left list keeps one row for each
-order you submitted. Select an order to see its ingredient tree. Use **+**
-or **-** to expand or collapse a branch. Click a crafting step to see its
+completed orders.
+
+The list on the left shows one row per submitted order. Select an order to see its ingredient tree. Use **+**
+or **-** to expand or collapse a branch.
+
+Click a crafting step to see its
 station queues. **Tree** returns to the same page. **Final stations** shows
 the assembly queues. Orders without intermediate steps open on their stations.
 
@@ -23,17 +26,22 @@ Jobs that could not start stay in Plan.
 
 If a station becomes unavailable between stages, **Auto retry** keeps the order
 waiting. Return within range or free a queue slot or output space. Workshop
-checks again during active play when pickup is allowed. For a stopped order,
-check the warning and any unconfirmed trays. Restore the missing items, then
-select **Resume**. Workshop checks the remaining work against current stock.
-It will not automatically remake ingredients from a completed stage.
+checks again during active play when pickup is allowed.
+
+For a stopped order, Workshop checks the remaining work against current stock.
+It does not automatically remake ingredients from a completed stage.
+
+1. Read the warning.
+2. Check any unconfirmed trays.
+3. Replace missing items.
+4. Select **Resume**.
 
 Progress reads queues once a second while the tab is open. **Unavailable** keeps
 the last count when a station is busy, outside the scan area or unloaded. Pin the
 base to keep its stations in range while travelling.
 
 When an entry leaves the queue, Workshop checks for the expected quantity in
-the output tray. **Unconfirmed** means it could not verify completion. Collecting
+the output tray. **Unconfirmed** means Workshop could not confirm that the station finished the job. Collecting
 items before the check can cause this. Other sources of the same item can also
 affect the count.
 
@@ -47,9 +55,9 @@ orders drop out of Progress on the next load after pickup.
 When you reopen the world or load a new build, Workshop looks for the original
 station and checks its queue and output tray. Return within range for a Nearby
 order. If Workshop cannot match the work, check the station named in Progress.
+
+For an interrupted handoff between stages, check whether the next stage already started before you resume.
 **Resume** checks the queue and tray again. It does not place a second order.
-For an interrupted handoff between stages, check whether the next stage already
-started before you resume.
 
 Earlier builds saved no orders. Collect any remaining items from those trays
 manually.

@@ -122,7 +122,8 @@ build and install. For another installation, set `GameDir` to the directory cont
 ### Update during play
 
 1. Edit the planner, survey or window in `src/`. Run `./install.sh` while playing.
-2. In the open overlay, press **Alt+Down**. If closed, press **Alt+J**.
+2. If Workshop is closed, press **Alt+J**. Otherwise, switch to Home and
+   press **Alt+Down**. In Inventory, **Alt+Down** normally refreshes the preview.
 3. Check the loaded version at the right of the header, after Auto. The suffix
    `+r1` counts successful code loads in this session. Forges shows chunk
    coverage for a saved base instead of the counter. A refresh keeps the selected reserve and tab index, and

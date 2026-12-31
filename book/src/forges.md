@@ -1,45 +1,49 @@
 # Run your forges
 
-Automation starts off. Press **Alt+J**, then **Crafting > Forges** to see the next proposed load.
-Under **Keep / box**, choose **0%**, **25%** (default), **50%**, **75%** or **100%**.
-The highlighted button shows the current reserve. Choosing another reserve refreshes
-the preview and stops Auto. Clicking the selected button leaves Auto alone.
-Click **Auto OFF** at the top right to start. The switch moves right and reads **Auto ON**.
-All pages capture the mouse. Press **Esc** to close Workshop and resume character control.
-**Alt+Backslash** also toggles Auto.
-Each material box shows the unlocked total in the selected base's accessible
-storage. The smaller Auto count shows how much remains available after each
-box's reserve. Both counts exclude your backpack and materials already in forges.
-While Forges is open, these counts, melt times, fuel and proposed loads refresh every second,
-even with Auto off. The preview leaves the station queues and storage alone.
+Auto starts off. Press **Alt+J**. Open **Crafting > Forges** to see the next proposed load.
+The preview leaves the station queues and storage unchanged.
+
+Each material box shows the unlocked total in accessible storage at the selected base.
+The smaller Auto count shows what remains after the reserve for each box.
+Both counts exclude your backpack and materials already in forges.
+
+While Forges is open, Workshop updates the counts, melt times, fuel and proposed loads every second, even with Auto off.
 Workshop keeps your page selected while it still has forges.
+
+Auto can relight a forge you put out by hand if material remains. Stop Auto before you work on a forge yourself.
+
+1. Under **Keep / box**, choose **0%**, **25%** (default), **50%**, **75%** or **100%**.
+   Changing the reserve refreshes the preview and stops Auto. Clicking the highlighted reserve leaves Auto unchanged.
+2. Check the proposed loads.
+3. Click **Auto OFF** at the top right to start. The switch moves right and reads **Auto ON**.
+4. Press **Esc** to close Workshop and resume character control. Auto keeps running.
 
 ![Four forges with Auto on and a 25% reserve per box](images/forges.png)
 
 *Workshop v0.26.0. Of 1,200 Iron in storage, Auto can use 900. The first forge has 24 Iron loaded and space for another batch of 40.*
 
-Every two seconds, Workshop checks the forges and storage within the selected radius. Closing
-Workshop keeps automation running. In local mode, walking away stops new transfers to out-of-range
-forges. Returning resumes them. An open game window or a paused game suspends transfers.
+Every two seconds, Workshop checks the forges and storage within the selected radius.
+With Nearby, walking away stops new transfers to out-of-range forges. Returning resumes them. An open game window or a paused game suspends transfers.
 If another player joins, the world changes, the reserve changes, new code loads or an
 update fails, start again with **Alt+Backslash**.
 
 Only unlocked storage slots supply plain raw materials, coal and wood. Workshop uses
 coal first, then wood, crediting the burn time already in each forge. It skips busy forges,
 forges by water and forges holding other inputs. With no usable fuel the proposed load
-stays in the box. With partial fuel it can start and wait for more. It can relight a
-manually extinguished forge while material remains. Stop automation before manual work.
+stays in the box. With some fuel, the forge can start and wait for more.
 
-Click **Auto ON** to stop transfers. Existing loads stay in place.
+On the Forges panel, click **Auto ON** to stop transfers. **Alt+Backslash** also toggles Auto.
+Existing loads stay in place.
 Outside saved bases, Nearby Auto turns off only the forges it lit during
 the current run, while they are idle and in range.
 
 ## Reserve per box
 
 Workshop keeps the selected fraction of one full stack of each material in each box.
-The same rule applies separately to coal and wood. At 25%, a box with 1,580 iron
-and a stack size of 6,000 can supply 80 iron across all forges and future passes.
+The same rule applies separately to coal and wood. At 25%, a stack size of 6,000 gives a reserve of 1,500 Iron per box.
+A box with 1,580 Iron can supply 80 in total across all forges and future passes.
 A box with 900 supplies none. Adding more iron makes the surplus available again.
+
 Locked stacks count toward the reserve and stay untouched. At 100%, Workshop keeps
 one stack and uses the excess. At 0%, it can use every eligible item.
 
@@ -53,7 +57,9 @@ A loaded slot stays as it is until empty, even if its stack is small. Refresh wi
 Workshop uses iron, clay soil, brass, lead, crushed sand (glass) and small stone
 from eligible boxes. It gives forges with fewer choices first pick, favours different
 materials in each forge and prioritizes the lowest reserve in that forge. It counts
-smelted units and pending inputs together. Ties favour materials assigned fewer
+smelted units and pending inputs together.
+
+Ties favour materials assigned fewer
 slots in this pass, then lower combined reserves across nearby forges. The planner
 shares scarce items across selected slots and counts both slots against each forge's
 material cap. It skips busy forges. The two-minute limit applies to proposed additions.

@@ -11,6 +11,11 @@ and [Semantic Versioning](https://semver.org/).
   in one transfer. The preview identifies each source and shares box space
   between them. Backpack items get first use of available space.
 
+### Changed
+
+- Clarified which items Stash moves, when loadouts spend materials and how
+  to resume a stopped order in the player guide.
+
 ## [0.27.0] - 2026-12-30
 
 ### Added

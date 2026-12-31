@@ -1,12 +1,16 @@
 # Unload loot and restock
 
-Open **Inventory** and choose **Stash** to put items away or **Restock** to fill
-existing stacks or meet your active loadout's Keep quantities. Both buttons show a preview. Click **Apply stash** or
-**Apply restock** to move items. If a transfer changes during the preview,
-Workshop shows a new preview for you to review. It leaves items that do not fit
-at their source. After the transfer, check the receipt for the box coordinates
-and quantities. Stash shows why it chose each box. A pin takes priority even
-if Restock just emptied a different box. Click **New preview** to continue.
+In **Inventory**, choose **Stash** to put items away. Choose **Restock** to fill existing stacks or meet your loadout's Keep quantities.
+
+**Apply stash** and **Apply restock** affect every page in the selected category.
+
+1. Check the base and the source or destination.
+2. Review the quantities and boxes on each page. If the transfer changes, check the revised preview.
+3. Click **Apply stash** or **Apply restock**. Items that do not fit stay at their source.
+4. Check the quantities and box coordinates on the receipt. Stash explains why it chose each box.
+5. Click **New preview** to continue.
+
+A pin takes priority even if Restock just emptied a different box.
 
 ![Stash keeps locked ammunition and Hunting supplies and sends three bandages to Medical](images/stash.png)
 
@@ -15,6 +19,8 @@ if Restock just emptied a different box. Click **New preview** to continue.
 ![Restock preview for Hunting with 22 items coming from three boxes](images/restock.png)
 
 *Workshop v0.26.0. You have two stews and want five. Restock takes three from Kitchen. It also retrieves all ten Repair Kits even though you have none left.*
+
+## Choose a location
 
 Click a box, base, loadout or vehicle name in Inventory to open a searchable
 grid. The current choice is gold. Click an entry to select it or **Back** to
@@ -28,13 +34,16 @@ in either direction. Scrolling over the grid changes pages.
   controls Forges. Enter the base radius first, or turn on **Remote transfers**
   under **Settings > Inventory**. Remote inventory access defaults to off and
   is separate from crafted item delivery.
+
+## Which items can move?
+
 - Stash and Restock leave toolbelt slots and quest items alone. Stash skips
   locked slots. Restock can add to a locked backpack stack. It leaves locked
   container and vehicle slots alone. You can pin loose mods from your backpack
   or a box. Use Expand to stash each in its own slot.
-- Engines and car batteries each need a free, unlocked slot. Use **Expand**
-  to stash them in a box that holds the same item, a remembered box or a
-  destination you set with a pin or category rule. **Overflow** can also
+- Engines and car batteries each need a free, unlocked slot. Choose **Expand**.
+  Workshop can use a matching box, a remembered box or a box with a pin or category rule.
+  **Overflow** can also
   use the overflow box. Batteries keep their quality and condition.
   Other single-slot items outside the game's Resources group need a pin
   or category rule unless they are loose mods.
@@ -50,49 +59,54 @@ in either direction. Scrolling over the grid changes pages.
 
 ## Unload your backpack and a vehicle together
 
-1. Park your vehicle within the workshop radius. Get out and close the cargo window.
-2. Open **Inventory > Stash** and check the destination base.
-3. Click **From Backpack**. Choose **Backpack +** followed by the vehicle name
-   and number. Choose the vehicle alone to leave your backpack untouched.
-4. Check the source below each held quantity. A category filter applies to
-   both sources. Review the totals, then click **Apply stash** once.
+Only nearby vehicles you own appear. Remote transfers can reach a distant base, but you must stay near the vehicle.
+To unload only the vehicle, select its name without **Backpack +**.
 
-Workshop puts backpack items away first. It keeps your loadout quantities
-in the backpack and skips locked slots in both inventories. If a box fills
-up, the remaining items stay where they were. For example, if a box has
-room for ten more Iron and you stash six from your backpack, it can take
-four more from the vehicle.
+1. Park within the workshop radius.
+2. Get out of the vehicle. Close the cargo window.
+3. Open **Inventory > Stash**.
+4. Check the destination base.
+5. Click **From Backpack**.
+6. Choose **Backpack +** followed by the vehicle name and number.
+7. Check the source below each held quantity. The category filter applies to both sources.
+8. Review the totals on all pages.
+9. Click **Apply stash** once.
 
-Only nearby vehicles you own can appear. Remote transfers can reach a distant
-base, but you must stay near the vehicle. If the vehicle becomes unavailable,
-Workshop stops the whole transfer. Return to the vehicle, close its inventory
-and click **Refresh** to review the plan again.
+Workshop unloads the backpack first. It keeps your loadout quantities in the backpack and skips locked slots in both inventories.
+Suppose a box has room for ten more Iron. If your backpack supplies six, the box can take four from the vehicle.
+
+If the vehicle becomes unavailable, Workshop stops the whole transfer.
+Return to the vehicle. Close its inventory. Click **Refresh** to check the new preview.
 
 **Restock** fills one destination at a time. Click **To Backpack** to choose
 a vehicle instead.
 
 ## Transfer without opening Workshop
 
-Open **Settings > Shortcuts**. Choose **Immediate** for Stash, Restock or both.
-Close Workshop. Press **Alt+K** to stash or **Alt+L** to restock. On macOS,
-use **Option** for **Alt**. A short message reports the result.
+Shortcuts use your backpack and all categories at the selected base.
+For vehicle cargo or a single category, use Inventory.
 
-Hold **Shift** with either shortcut to check the preview first. For example,
-press **Alt+Shift+K** to check where your loot will go. Shortcuts use your
-backpack and all categories at the selected base. For vehicle cargo or a
-single category, open Inventory and choose them in the preview.
+In **Settings > Shortcuts**, choose **Immediate** for Stash, Restock or both.
+On macOS, use **Option** for **Alt**.
+Close Workshop. Press **Alt+K** to stash or **Alt+L** to restock. A short message reports the result.
+
+Hold **Shift** with either shortcut to preview the transfer first.
+For example, press **Alt+Shift+K** to check where your loot will go.
 
 See [backpack shortcuts](reference.md#backpack-shortcuts) to allow crafting
 during immediate Restock.
 
 ## Choose a stash mode
 
-**Expand** is the default. A pinned box gets first choice, including its empty
-slots. Category boxes come next. Within each priority, Workshop fills
-matching stacks before opening new ones. It then tries other matching stacks before
-opening new stacks in boxes that hold the item. It prefers the box with the most
-of that item. Remembered boxes come next. For example, if 200 iron fits in an
-existing stack and you stash 2,000, Workshop can start a new stack with 1,800.
+**Expand** is the default. Workshop tries boxes in this order.
+
+1. Boxes pinned for the item.
+2. Boxes with a rule for the item's category.
+3. Other boxes that hold the item. Workshop prefers the box with the most of that item.
+4. Remembered boxes.
+
+At each step, Workshop fills matching stacks before it starts new ones.
+For example, you stash 2,000 Iron. If 200 fit in an existing stack, Workshop can start another stack with 1,800.
 
 **Top up** only fills partial stacks. **Overflow** uses Expand first, then
 sends leftovers to containers labelled `[Overflow]`. To change that label, edit

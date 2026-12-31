@@ -1,20 +1,31 @@
 # Plan a crafting job
 
-Start in the **game's Crafting window**. Workshop opens the plan after you add a recipe and press **Alt+J**.
+Start in the game's Crafting window. Each click on the hammer adds a separate job to this world's plan.
 
-1. Select a recipe on the crafting screen. Click the hammer at the far
-   right of the recipe title. Right-click that hammer to undo the last addition.
-2. If you want another job, add another recipe. Each click adds an independent job for this solo world.
-3. Close crafting. Press **Alt+J** and select a job on the left. Type 1 to 32,767
-   crafts or use the step buttons. Workshop recalculates the ingredient totals and
-   station split. The [Forged Iron example](images/crafting-forged-iron.png) shows
-   the game counter stuck at one. Workshop can use smelted units in nearby forges.
-   Click the location above the job details to compare bases or assign this job.
-   Plan refreshes once a second while a plan is open.
-   Click **×** on any planned job to remove it. Workshop recalculates the
-   remaining jobs. Orders already in Progress keep running.
-4. Click **Submit plan**. Check the result for each job. Queued jobs leave the plan.
-   Fix shortages and click again to retry only the remaining jobs.
+1. Select a recipe.
+2. Click the hammer at the right of the recipe title. Right-click it to undo the last addition.
+3. Close the crafting window.
+4. Press **Alt+J**.
+5. Select a job on the left.
+6. Enter 1 to 32,767 crafts or use the step buttons.
+7. Click the location above the job details to compare bases or assign the job.
+
+Plan updates once a second. Workshop recalculates the ingredients and the work for each station.
+In the [Forged Iron example](images/crafting-forged-iron.png), the game counter stays at one.
+Workshop can use smelted units in nearby forges.
+
+Click **×** to remove a planned job. Workshop recalculates the remaining jobs. Orders already in Progress keep running.
+
+## Submit the plan
+
+Submitted jobs can use unlocked ingredients and fuel below the forge Auto reserve. Lock slots to protect those items.
+For automatic ingredient crafting, allow backpack ingredients and choose **At base** or **Remote** pickup.
+Leave space in unlocked backpack slots.
+
+1. Click **Submit plan**.
+2. Check the result for each job. Queued jobs leave the plan.
+3. Fix any shortages.
+4. Click **Submit plan** again to retry the remaining jobs.
 
 ![Empty Plan panel with instructions for selecting a recipe](images/plan-empty.jpg)
 
@@ -43,8 +54,7 @@ Cloth Fragments. After pickup it makes Duct Tape, then Repair Kits. Each stage
 uses finished ingredients first. If a recipe has several routes, Workshop tries
 alternatives when an ingredient, tool or station is missing.
 
-Choose **At base** or **Remote** pickup and allow backpack ingredients. Leave space in
-unlocked slots. Follow the submitted jobs in Progress. Workshop checks fuel,
+Follow the submitted jobs in Progress. Workshop checks fuel,
 output space, queue slots and live supplies again before each stage. Later
 stages do not reserve stock.
 
@@ -69,15 +79,17 @@ Cream and ten Bandages. If you have three Aloe Cream, the tree shows the
 leaves for seven more. When the game supplies unlock details, the warning
 shows the required skill level, your current level and the magazine to read.
 
-Workshop rescans for each job and uses the ingredient priority in Settings. Submitted jobs can use unlocked ingredients and fuel below
-the forge Auto reserve. Lock slots to protect them. Forge recipes spend the assigned forge's smelted units.
+Workshop rescans for each job and uses the ingredient priority in Settings.
+Forge recipes spend the assigned forge's smelted units.
 Workshop loads coal then wood as needed and lights fuelled stations. Check fires after crafting.
 
 Workshop checks recipe unlocks, tiers, tools, output space and queue slots. Each
 craft goes to an eligible player-placed station with the least time remaining.
 Stations in use are skipped. The preview estimates the split. Submission checks
 the current stock and queues again. If the full job cannot run, it stays pending
-and Workshop tries the next job. Scrap, wildcard, quest and challenge recipes
+and Workshop tries the next job.
+
+Scrap, wildcard, quest and challenge recipes
 and recipes consuming quality items require manual crafting.
 Submitted work stays in the game's normal station queues.
 

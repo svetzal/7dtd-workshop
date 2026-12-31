@@ -77,8 +77,9 @@ Workshop saves these choices on this computer across worlds and restarts.
   to unlocked backpack slots when you are within the scan radius. For a named base, enter that base's radius to collect each stage. Remote also delivers while you are away from a
   pinned base. Leave in tray keeps the outputs at their stations for manual pickup.
 
-Delivery runs while Workshop is closed. It pauses during other game windows, while
-the game is paused or unfocused, and when you are dead. Overflow stays in the tray.
+Delivery runs while Workshop is closed. Delivery pauses when another game window opens, the game pauses or loses focus, or your character dies.
+
+Items that do not fit stay in the tray.
 Workshop retries once per second. Progress shows delivery status by station.
 Items with mods or custom metadata stay in the tray. Workshop saves pending
 deliveries with the order, including the loadout name and toolbelt slot targets.

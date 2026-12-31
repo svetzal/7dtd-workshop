@@ -1,8 +1,10 @@
 # Find stored items
 
-Open **Inventory > Find** and type part of an item, base or box name.
+Open **Inventory > Find**. Type part of an item, base or box name.
 Combine terms such as `iron mine` to find iron at Mine. Choose a category
-to narrow the results. Each row shows the quantity in one box, the total
+to narrow the results.
+
+Each row shows the quantity in one box, the total
 for that item across matching boxes, and the box name and coordinates.
 Locked quantities count toward the total and appear below the quantity.
 Equipment of different qualities counts together by item type.
@@ -13,7 +15,9 @@ Equipment of different qualities counts together by item type.
 
 Find checks Nearby and saved bases within reach. **Remote transfers** lets
 it check distant saved bases too. Check the coverage line for areas still
-loading or out of range. Find skips busy boxes and excludes vehicles,
+loading or out of range.
+
+Find skips busy boxes and excludes vehicles,
 backpacks and station trays. Shared boxes count once even where bases
 overlap. The view refreshes every two seconds. Searching leaves the
 selected base, pins and storage memory unchanged.

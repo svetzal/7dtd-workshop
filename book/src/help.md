@@ -13,7 +13,7 @@
 
 ## Why won't Restock replace my last lock pick?
 
-A pin sets the preferred source. Open **Inventory > Loadouts > Supplies** and set Keep for lock picks. If the item is absent from your backpack, make sure an accessible box contains it.
+A pin sets the preferred source. Open **Inventory > Loadouts > Supplies**. Set Keep for lock picks. If the item is absent from your backpack, make sure an accessible box contains it.
 
 ## Why is my base missing from Find?
 
@@ -21,7 +21,10 @@ Check the coverage line, then your distance from the saved base. **Remote transf
 
 ## Why can't I make First Aid Bandages?
 
-Select the job in [Plan](crafting.md). Check the skill warning first. If Medical requires level 5, read Medical Journals to reach it. For ten crafts with no bandages or cream on hand, check for 40 Aloe Vera Leaves and 100 Cloth Fragments. Enable backpack ingredients and automatic pickup so Workshop can use the intermediate items.
+Select the job in [Plan](crafting.md). Check the skill warning first. If Medical requires level 5, read Medical Journals to reach it. For ten crafts with no bandages or cream on hand, check for 40 Aloe Vera Leaves and 100 Cloth Fragments.
+
+In **Settings > Crafting**, choose **Storage first** or **Backpack first** for **Job ingredients**.
+Set **Finished items** to **At base** or **Remote**. Leave room in unlocked backpack slots for the cream and bandages.
 
 ## Why has my repair kit order stopped?
 

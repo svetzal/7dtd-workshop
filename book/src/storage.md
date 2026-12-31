@@ -28,18 +28,18 @@ Choose a view for the selected box.
 
 Click **Pin here** to link an item type to the selected box. Stash and Restock try
 that box first. A pin does not reserve a backpack slot. Items move only
-when you apply a transfer. Each pinned item lists its
-destination even if your backpack is empty. If you
-pinned an item to several accessible boxes, click the arrow beside the
-destination to see each one. The box selected at the top stays the same.
+when you apply a transfer.
+
+Each pinned item shows its destination even if your backpack is empty.
+For multiple pins, click the arrow beside the destination to see each accessible box. The box selected at the top stays the same.
 
 Backpack Restock checks pinned boxes first, then other accessible storage.
-Without a loadout, Restock only tops up stacks you already carry. Pinning
-an entire box will never add its contents to your packing list. To replace
-an item after you run out, set **Keep** in **Loadouts > Supplies**. For
-example, pin lock picks to Tools and set Keep to 10. Restock can then
-retrieve 10 from zero, starting with Tools. Removing the pin leaves the
-Keep quantity intact. Vehicles only refill existing stacks.
+Without a loadout, Restock only tops up stacks you already carry. A pin never adds an item to your loadout.
+
+To replace an item after you run out, set **Keep** in **Loadouts > Supplies**.
+For example, pin lock picks to Tools. Set Keep to 10.
+If you have none left, Restock looks in Tools first for all 10.
+Removing the pin leaves the Keep quantity intact. Vehicles only refill existing stacks.
 
 ## Change item categories
 
@@ -69,7 +69,7 @@ deposit in Expand mode.
 
 ![Stash rules route Ammunition and Armour to Armoury and Building to Materials](images/stash-rules.png)
 
-*Workshop v0.26.0. This box means Armoury. To send Books here too, click Route here beside Books.*
+*Workshop v0.26.0. The selected box is Armoury. To send Books here too, click Route here beside Books.*
 
 One box can take several categories. Several boxes can share a category.
 The preview and receipt show which category directed each deposit.
@@ -84,7 +84,7 @@ the same box identity as pins and live in the world's `WorkshopStashRules.txt`.
 
 ## Apply rules to items already in storage
 
-Open **Inventory > Organize** and choose a base. Select a category to limit the
+Open **Inventory > Organize**. Choose a base. Select a category to limit the
 preview and the moves. For example, choose Ammunition to gather loose rounds
 without moving tools.
 
@@ -116,7 +116,7 @@ the box still qualifies as a matching destination.
 
 Workshop learns the contents of accessible boxes when Inventory scans them.
 The countdown starts when Workshop observes the last stack disappear, including
-a manual withdrawal. Putting the item back resets the countdown. Empty homes
+a manual withdrawal. Putting the item back resets the countdown. Remembered locations without stock
 expire after seven game days by default. Change the threshold in **Settings > Inventory**.
 Pins never expire.
 

@@ -12,27 +12,38 @@ Use the same [Workshop release ZIP](https://github.com/svetzal/7dtd-workshop/rel
 | Linux | Expected to work, unverified | `~/.local/share/7DaysToDie/Mods` |
 | macOS | Tested in solo play | `~/Library/Application Support/7DaysToDie/Mods` |
 
-Quit the game before installing or updating Workshop.
+Quit the game before you install, update or remove Workshop. Keep only one installed copy.
 
-- **For a new installation**, use the [user data location](https://community.thefunpimps.com/threads/so-about-that-harmony-mod-and-the-new-mod-folder-location.36794/) in the table. Paste the path into File Explorer on Windows, your file manager's location bar on Linux, or **Go > Go to Folder** in Finder on macOS. If you set `-UserDataFolder`, use the `Mods` folder there instead. Create `Mods` if it is missing.
-- **For an update**, open the `Mods` folder that already contains Workshop, even if it is in the Steam game folder. Move the old `Workshop` folder out of `Mods` first. Keep only one installed copy.
+For a new installation, use the [user data location](https://community.thefunpimps.com/threads/so-about-that-harmony-mod-and-the-new-mod-folder-location.36794/) in the table.
+If you set `-UserDataFolder`, use the `Mods` folder there instead.
 
-Extract the ZIP into that `Mods` folder. Check for `Mods/Workshop/ModInfo.xml`.
-If you see `Workshop/Workshop`, move the inner folder up one level.
+- On Windows, paste the path into File Explorer.
+- On Linux, paste the path into your file manager's location bar.
+- On macOS, paste the path into Finder's **Go > Go to Folder**.
 
-Start a solo world with Easy Anti-Cheat off. Close other windows and press **Alt+J**. Press **Esc** to return to the game.
+Create `Mods` if it is missing. For an update, open the folder that already contains Workshop, even in the Steam game folder.
+Move the old `Workshop` folder out of `Mods`. To uninstall, stop here.
+
+1. Extract the ZIP into `Mods`.
+2. Check for `Mods/Workshop/ModInfo.xml`. If you see `Workshop/Workshop`, move the inner folder up one level.
+3. Start a solo world with Easy Anti-Cheat off.
+4. Close other windows.
+5. Press **Alt+J** to open Workshop. Press **Esc** to return to the game.
 
 On macOS, use **Option** wherever this guide says **Alt**. For example, press **Option+J** to open Workshop.
 
-To uninstall, quit the game and remove only the `Workshop` folder from `Mods`.
-
 ## Try your first stash
 
-Stand beside a storage box you own. Leave a partial stack of wood in the box and carry some wood in an unlocked backpack slot.
+Stand beside a storage box you own. Leave a partial stack of Wood in the box.
+Carry some Wood in an unlocked backpack slot.
 
-1. Open **Inventory > Stash**. Check the base and **From Backpack**.
-2. Find Wood. Compare **Held** with **Moving** and check the destination. Review the other pages too. Apply covers all pages in the current filter.
-3. Choose **Apply stash**. The receipt shows where each stack went.
+**Apply stash** moves eligible items on every page of the selected category. Other items can move with the Wood.
+
+1. Open **Inventory > Stash**.
+2. Check the base and **From Backpack**.
+3. Find Wood. Compare **Held** with **Moving**.
+4. Check the destination and the other moves on every page.
+5. Choose **Apply stash**. The receipt shows where each stack went.
 
 [Pin your first base](bases.md) to keep using its location after you walk away. [Save a loadout](loadouts.md) to keep supplies in your backpack.
 

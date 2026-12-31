@@ -16,7 +16,7 @@ Equipment of different qualities counts together by item type.
 
 ![Glue search with 18 at Home, 4 at Outpost and 12 at Quarry](images/find.png)
 
-*Workshop v0.29.0. The 34 beside each result is the total across all three boxes. Home alone has 18.*
+*Workshop v0.30.0. The 34 beside each result is the total across all three boxes. Home alone has 18.*
 
 Find checks Nearby and saved bases within reach. **Remote transfers** lets
 it check distant saved bases too. Check the coverage line for areas still

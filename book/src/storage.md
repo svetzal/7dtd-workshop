@@ -17,6 +17,10 @@ For a large base, select **Find a box** to search up to 24 boxes per page. Named
 Duplicate and unnamed boxes show coordinates. Workshop remembers your last
 choice for each base in each save on this device.
 
+![Storage at Home with one free slot each in Armoury and Materials and a full Supplies box](images/boxes.png)
+
+*Workshop v0.30.0. Armoury accepts Ammunition and Armour. Select its row to see what is inside or change the categories.*
+
 Choose a view for the selected box.
 
 - **In box** shows eligible items currently in the box. **Pin all contents**
@@ -30,7 +34,7 @@ Choose a view for the selected box.
 
 ![Materials box with Glue marked Pinned to Materials and Cloth Fragment, Duct Tape and Wood marked In storage](images/storage.png)
 
-*Workshop v0.29.0. Glue is already pinned. Click Pin all contents (3) to pin the other three item types to Materials.*
+*Workshop v0.30.0. Glue is already pinned. Click Pin all contents (3) to pin the other three item types to Materials.*
 
 Click **Store here** to link an item type to the selected box. Stash and Restock try
 that box first. A pin does not reserve a backpack slot. Items move only
@@ -77,9 +81,9 @@ and pin shotgun shells to a separate box. Stash tries the shotgun shell
 pin first. Other ammunition goes straight to Ammo, even on the first
 deposit in Allow new stacks mode.
 
-![Stash rules route Ammunition and Armour to Armoury and Building to Materials](images/stash-rules.png)
+![Accepted categories for Armoury include Ammunition and Armour. Building goes to Materials](images/stash-rules.png)
 
-*Workshop v0.29.0. The selected box is Armoury. To send Books here too, click Route here beside Books.*
+*Workshop v0.30.0. The selected box is Armoury. To send Books here too, click Route here beside Books.*
 
 One box can take several categories. Several boxes can share a category.
 The preview and receipt show which category directed each deposit.
@@ -110,7 +114,7 @@ without moving tools.
 
 ![Three proposed moves combine Wood and route Glue and Wood to Materials](images/organize.png)
 
-*Workshop v0.29.0. Read the moves in order. Workshop combines 30 Wood with 80 in Supplies, then moves all 110 to Materials. The three moves free three slots.*
+*Workshop v0.30.0. Read the moves in order. Workshop combines 30 Wood with 80 in Supplies, then moves all 110 to Materials. The three moves free three slots.*
 
 **Combine** packs compatible partial stacks together in the same box.
 **Pinned** moves an item to a box you pinned for it. **Category** uses a Stash

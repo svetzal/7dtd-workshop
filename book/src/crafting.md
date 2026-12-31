@@ -81,11 +81,11 @@ Follow its branches until you find the red warning. That row tells you what to s
 
 ![Plan for 20 Repair Kits showing a shortage of four Water under Duct Tape and Glue](images/plan.png)
 
-*Workshop v0.29.0. Follow the red Water row up the tree. Workshop needs 12 Water to make the missing Glue for Duct Tape. With eight in stock, add four more Water before submitting the order.*
+*Workshop v0.30.0. Follow the red Water row up the tree. Workshop needs 12 Water to make the missing Glue for Duct Tape. With eight in stock, add four more Water before submitting the order.*
 
 ![The same Repair Kit plan with 24 Water available and 12 required](images/plan-ready.png)
 
-*Workshop v0.29.0. With enough Water, the warning clears. Submit the plan once. Workshop makes 12 Glue and 18 Duct Tape before it assembles the kits.*
+*Workshop v0.30.0. With enough Water, the warning clears. Submit the plan once. Workshop makes 12 Glue and 18 Duct Tape before it assembles the kits.*
 
 Select a job that cannot run to see its ingredient tree. **Have / Need** counts
 usable stock after earlier jobs and other branches of the tree. **Make** shows

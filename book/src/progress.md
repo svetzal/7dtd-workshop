@@ -20,7 +20,7 @@ the assembly queues. Orders without intermediate steps open on their stations.
 
 ![One order for 20 Repair Kits with Duct Tape waiting and 8 of 12 Glue crafts complete](images/progress.png)
 
-*Workshop v0.29.0. Six Glue were already in stock. Workshop needs to craft 12 more. The progress bar counts that work before the first kit is ready.*
+*Workshop v0.30.0. Six Glue were already in stock. Workshop needs to craft 12 more. The progress bar counts that work before the first kit is ready.*
 
 Percentages weight completed crafts by recipe time. A shared ingredient job
 counts once. Estimates use the longest active station queue, including work

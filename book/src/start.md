@@ -39,7 +39,7 @@ On macOS, use **Option** wherever this guide says **Alt**. For example, press **
 ## Find your way around
 
 Use **Home** for daily tasks. Open **Manage** to change your boxes, loadouts or bases.
-The screenshots show earlier builds. In v0.30, the tasks under Inventory moved to Home and Manage.
+If you used Inventory in an earlier version, look for Stash, Restock and Find on Home.
 **Carry** replaces **Keep** in loadouts. **Store here** replaces **Pin here**.
 
 ## Try your first stash
@@ -65,7 +65,7 @@ Select **Prepare loadout** to fill gaps in your loadout or **Progress** to inves
 
 ![Home showing the Hunting loadout ready, one planned job and one active order](images/home.png)
 
-*Workshop v0.29.0. Hunting has both supplies ready. Select Plan to review the draft or Progress to follow the active order.*
+*Workshop v0.30.0. Hunting has both supplies ready. Select Craft plan to review the draft or Progress to follow the active order.*
 
 Workshop opens on **Home** unless you have a draft, in which case it opens
 **Crafting > Plan**. Home refreshes once per second. It counts submitted

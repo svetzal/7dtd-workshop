@@ -32,9 +32,9 @@ Auto-load can relight a forge you put out by hand if material remains. Stop Auto
 3. Click **Auto-load OFF** at the top right to start. The switch moves right and reads **Auto-load ON**.
 4. Press **Esc** to close Workshop and resume character control. Auto-load keeps running.
 
-![Four forges with Auto on and a 25% reserve per box](images/forges.png)
+![Four forges with Auto-load on and a 25% reserve per box](images/forges.png)
 
-*Workshop v0.29.0. Of 1,200 Iron in storage, Auto can use 900. The first forge has 24 Iron loaded and space for another batch of 40.*
+*Workshop v0.30.0. Of 1,200 Iron in storage, Auto-load can use 900. The first forge has 24 Iron loaded and space for another batch of 40.*
 
 Every two seconds, Workshop checks the forges and storage within the selected radius.
 With Nearby, walking away stops new transfers to out-of-range forges. Returning resumes them. An open game window or a paused game suspends transfers.

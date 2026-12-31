@@ -22,7 +22,7 @@ Each saved base keeps its own reserve. Auto-load starts off each session. You ca
 
 ![Home, Outpost and Quarry with different radii and forge reserves](images/locations.png)
 
-*Workshop v0.29.0. Home covers 15 m. Select Outpost to change its radius without changing Home.*
+*Workshop v0.30.0. Home covers 15 m. Select Outpost to change its radius without changing Home.*
 
 ## Choose where to craft
 
@@ -64,7 +64,7 @@ Use **Manage > Workstations** to check which stations the new radius covers.
 
 ![Six stations at Home, with a forge smelting and a workbench crafting](images/workstations.png)
 
-*Workshop v0.29.0. An empty queue can still mean a busy forge. Check Activity before you turn it off.*
+*Workshop v0.30.0. An empty queue can still mean a busy forge. Check Activity before you turn it off.*
 
 ## Idle stations
 

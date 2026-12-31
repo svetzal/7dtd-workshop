@@ -33,9 +33,9 @@ Workshop saves loadouts in the world's `WorkshopLoadouts.bin` and uses the same 
   equipment is missing or displaced items cannot fit, Workshop blocks the
   exchange. Supply shortages appear in the preview and allow partial refills.
 
-![Hunting supplies with two Vegetable Stew in the backpack and a Keep target of five](images/loadouts.png)
+![Hunting supplies with two Vegetable Stew in the backpack and a Carry target of five](images/loadouts.png)
 
-*Workshop v0.29.0. Keep is the total you want to carry. Restock fills the gap between Bag and Keep.*
+*Workshop v0.30.0. Bag shows what you have. Carry sets your target. Restock can take three more Vegetable Stew to reach five.*
 
 ## Prepare with one shortcut
 
@@ -52,7 +52,7 @@ If you lack a saved weapon or space for displaced gear, the exchange stops. A su
 
 ![Hunting preview with two Vegetable Stew in the backpack and a target of five](images/prepare.png)
 
-*Workshop v0.29.0. Prepare will take three Vegetable Stew from Kitchen. The backpack will have five and Kitchen will have five left.*
+*Workshop v0.30.0. Prepare will take three Vegetable Stew from Kitchen. The backpack will have five and Kitchen will have five left.*
 
 To skip the preview, open **Settings > Shortcuts**. Select **Immediate** beside **Prepare loadout**.
 Press **Alt+Shift+P** for a preview at any time while Workshop is closed.
@@ -73,7 +73,7 @@ Short jobs can finish before the first estimate. The time excludes pickup delays
 
 ![Home showing about five minutes of crafting left for Hunting](images/expedition.png)
 
-*Workshop v0.29.0. The countdown estimates crafting time. Stop tracking hides the countdown and leaves the order running.*
+*Workshop v0.30.0. The countdown estimates crafting time. Stop tracking hides the countdown and leaves the order running.*
 
 If a station stops, check **Crafting > Progress**. For a pickup warning, check your delivery setting and free backpack space.
 Workshop announces **Ready** when you have the supplies and the toolbelt matches the loadout.
@@ -125,7 +125,7 @@ the items and apply the loadout again.
 
 ![Hunting toolbelt with a quality 4 rifle in slot 1 and five First Aid Bandages in slot 4](images/toolbelt.png)
 
-*Workshop v0.29.0. Use the quantity buttons on slot 4 to change the bandages on your belt. Your backpack target stays the same.*
+*Workshop v0.30.0. Use the quantity buttons on slot 4 to change the bandages on your belt. Your backpack target stays the same.*
 
 ## Upgrade and repair gear
 

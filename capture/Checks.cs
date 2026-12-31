@@ -76,7 +76,8 @@ namespace WorkshopGuide
                     "forges" => view.board.Stock.Auto[MaterialKind.Iron] == 900 &&
                         view.board.Rows.Any(r => r.Proposed.Any(m => m.HasValue)),
                     "restock" => view.transfer.Total == 22,
-                    "storage" => view.homeItems.Any(r => r.Local?.Pinned == true),
+                    "storage" => view.homeItems.Count(r => r.Status == "In storage") == 3 &&
+                        view.homeItems.Single(r => r.Name == "resourceGlue").Status == "Pinned to Materials",
                     "stash-rules" => view.categories.RoutesTo(view.boxChoices[view.boxIndex].Key, "Ammunition"),
                     "loadouts" => view.supplies.Count == 4,
                     "toolbelt" => view.loadouts.Active.Belt[0].Quality == 4 && view.loadouts.Active.Upgrades,

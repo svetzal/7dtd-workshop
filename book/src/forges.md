@@ -14,6 +14,10 @@ While Forges is open, these counts, melt times, fuel and proposed loads refresh 
 even with Auto off. The preview leaves the station queues and storage alone.
 Workshop keeps your page selected while it still has forges.
 
+![Four forges with Auto on and a 25% reserve per box](images/forges.png)
+
+*Workshop v0.26.0. Of 1,200 Iron in storage, Auto can use 900. The first forge has 24 Iron loaded and space for another batch of 40.*
+
 Every two seconds, Workshop checks the forges and storage within the selected radius. Closing
 Workshop keeps automation running. In local mode, walking away stops new transfers to out-of-range
 forges. Returning resumes them. An open game window or a paused game suspends transfers.

@@ -107,9 +107,11 @@ namespace WorkshopGuide
 
         void ExampleStorage(string scene)
         {
-            var materials = new StorageGrid(Slots(Stack("resourceGlue", 12), Stack("resourceDuctTape", 9),
-                Stack("resourceCloth", 40), Stack("resourceWood", 90), ItemStack.Empty), "Materials",
-                homes: new Dictionary<string, Home> { ["resourceGlue"] = new Home { Pinned = true } },
+            var contents = Slots(Stack("resourceGlue", 12), Stack("resourceDuctTape", 9),
+                Stack("resourceCloth", 40), Stack("resourceWood", 90), ItemStack.Empty);
+            var homes = StorageRow.StoredNames(contents).ToDictionary(name => name,
+                name => new Home { Pinned = name == "resourceGlue" });
+            var materials = new StorageGrid(contents, "Materials", homes: homes,
                 stashCategory: name => categories.RouteFor("materials", name));
             var armoury = new StorageGrid(Slots(Stack("ammo762mmBulletBall", 90), ItemStack.Empty), "Armoury");
             var drop = new StorageGrid(Slots(Stack("resourceGlue", 3), Stack("resourceWood", 80),

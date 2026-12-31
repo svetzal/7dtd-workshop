@@ -63,6 +63,10 @@ and pin shotgun shells to a separate box. Stash tries the shotgun shell
 pin first. Other ammunition goes straight to Ammo, even on the first
 deposit in Expand mode.
 
+![Stash rules route Ammunition and Armour to Armoury and Building to Materials](images/stash-rules.png)
+
+*Workshop v0.26.0. This box means Armoury. To send Books here too, click Route here beside Books.*
+
 One box can take several categories. Several boxes can share a category.
 The preview and receipt show which category directed each deposit.
 **Remove rule here** removes only that box's preference. Existing stacks
@@ -86,6 +90,10 @@ without moving tools.
    Workshop checks the boxes again before it moves anything. If storage
    changed, select **Refresh** and review the new preview.
 3. Review the receipt. Select **New preview** to check for remaining moves.
+
+![Three proposed moves combine Wood and route Glue and Wood to Materials](images/organize.png)
+
+*Workshop v0.26.0. Read the moves in order. Workshop combines 30 Wood with 80 in Supplies, then moves all 110 to Materials. The three moves free three slots.*
 
 **Combine** packs compatible partial stacks together in the same box.
 **Pinned** moves an item to a box you pinned for it. **Category** uses a Stash

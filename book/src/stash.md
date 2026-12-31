@@ -12,6 +12,10 @@ if Restock just emptied a different box. Click **New preview** to continue.
 
 *Workshop v0.26.0. Hunting keeps five of the eight First Aid Bandages. The pin sends the other three to Medical. The Resources rule sends Forged Iron to Materials.*
 
+![Restock preview for Hunting with 22 items coming from three boxes](images/restock.png)
+
+*Workshop v0.26.0. You have two stews and want five. Restock takes three from Kitchen. It also retrieves all ten Repair Kits even though you have none left.*
+
 Click a box, base, loadout or vehicle name in Inventory to open a searchable
 grid. The current choice is gold. Click an entry to select it or **Back** to
 leave it unchanged. Use the arrows beside a name or scroll over it to step

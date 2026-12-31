@@ -7,9 +7,9 @@
    its forges. Each saved base keeps its own reserve. Auto starts off each
    session. You can run it at several bases at once.
 
-![Locations showing Home with a 15 metre radius and idle shutdown on](images/bases.jpg)
+![Home, Outpost and Quarry with different radii and forge reserves](images/locations.png)
 
-*Workshop v0.24.0. The selected radius belongs to Home. Set the default for new bases in Settings.*
+*Workshop v0.26.0. Home covers 15 m. Select Outpost to change its radius without changing Home.*
 
 ## Choose where to craft
 
@@ -43,6 +43,10 @@ Auto before resizing or removing a base. Reassign any proposals before removal.
 ## Add a second base
 
 Stand at your outpost and save it under a different name. Choose a radius that covers its storage and stations. Open Plan and compare the same job at both locations. If the outpost has a workbench but lacks ingredients, assign the order to the base that has both. Workshop keeps each order and its intermediate steps at one location.
+
+![Six stations at Home, with a forge smelting and a workbench crafting](images/workstations.png)
+
+*Workshop v0.26.0. An empty queue can still mean a busy forge. Check Activity before you turn it off.*
 
 ## Idle stations
 

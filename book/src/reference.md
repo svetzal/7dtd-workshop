@@ -14,6 +14,10 @@ On macOS, use **Option** for every **Alt** shortcut.
 | Alt+Down | Refresh the current inventory preview or reload Workshop on other tabs |
 | Esc or Alt+J | Close Workshop |
 
+![Shortcut settings with Alt+K for Stash and Alt+L for Restock](images/settings-shortcuts.png)
+
+*Workshop v0.26.0. Click a preview shortcut to change its key or turn it off.*
+
 By default the scan uses a 15 m sphere around the player and checks block centres in loaded chunks.
 It reads player-placed storage owned by the local player. It skips busy boxes, world loot
 and drones. Only Inventory can use explicitly selected vehicle cargo.
@@ -31,9 +35,9 @@ row selects a panel within the section.
 
 ## Crafting settings
 
-![Settings with Backpack first and Remote selected](images/settings.jpg)
+![Crafting settings with a 15 m radius, Storage first, As selected and At base](images/settings-crafting.png)
 
-*Workshop v0.24.0. These are one player's choices. The defaults are Storage first and At base.*
+*Workshop v0.26.0. Storage first controls where ingredients come from. At base controls where you can receive finished items.*
 
 Workshop saves these choices on this computer across worlds and restarts.
 
@@ -57,5 +61,9 @@ Items with mods or custom metadata stay in the tray. Workshop saves pending
 deliveries with the order, including the loadout name and toolbelt slot targets.
 
 ## Inventory settings
+
+![Inventory settings with Expand selected and remote transfers off](images/settings-inventory.png)
+
+*Workshop v0.26.0. With Expand, Stash can start another stack in a matching box. Workshop remembers empty locations for seven game days here.*
 
 Choose a [stash mode](stash.md#choose-a-stash-mode), overflow box name and how long Workshop remembers empty boxes. Remote transfers default to off. Configure the Stash and Restock shortcuts under **Settings > Shortcuts**.

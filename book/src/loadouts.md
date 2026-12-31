@@ -25,6 +25,10 @@ and uses the same selection at every base.
   equipment is missing or displaced items cannot fit, Workshop blocks the
   exchange. Supply shortages appear in the preview and allow partial refills.
 
+![Hunting supplies with two Vegetable Stew in the backpack and a Keep target of five](images/loadouts.png)
+
+*Workshop v0.26.0. Keep is the total you want to carry. Restock fills the gap between Bag and Keep.*
+
 ## Pack for horde night
 
 1. Put your preferred weapons in their toolbelt slots. Put ammunition, food and first aid supplies in the backpack.
@@ -51,6 +55,10 @@ After automatic delivery, Workshop tops up the saved toolbelt slot if the
 same loadout is active, crafting is enabled and the slot can accept the item.
 Keep the backpack and toolbelt slots unlocked. With **Leave in tray**, collect
 the items and apply the loadout again.
+
+![Hunting toolbelt with a quality 4 rifle in slot 1 and five First Aid Bandages in slot 4](images/toolbelt.png)
+
+*Workshop v0.26.0. Use the quantity buttons on slot 4 to change the bandages on your belt. Your backpack target stays the same.*
 
 ## Upgrade and repair gear
 

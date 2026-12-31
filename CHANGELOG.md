@@ -17,6 +17,10 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The player guide now shows the same Repair Kit order before and after a
+  Water shortage, then follows it through Progress. New screenshots also
+  cover inventory, base management, forge reserves and settings.
+
 - Document installation paths and testing status for Windows, Linux and
   macOS. The guide uses Alt for shortcuts and explains the Mac Option key.
 

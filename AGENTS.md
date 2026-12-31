@@ -33,16 +33,28 @@ The integration checks use the game's Intel Mono runtime. Report any checks you 
 For inventory changes, test the preview and the transfer together. Check slot locks, loadout quantities and full boxes.
 If a source becomes unavailable, check that the player can refresh and retry without losing or duplicating items.
 
-## Install and check in the game
+## Keep both local mods current
 
-Quit the game before the first install or any change to the loader, XML, localization or manifest.
-The loader in `host/` builds into `Workshop.dll`. It owns game callbacks, keyboard controls and the view contract.
+After every development change, keep **Workshop** and **Workshop Observer** installed from the latest tested source on Stacey's Mac.
+This applies between releases, even when only one mod changed. Preserve Observer recordings and keep Observer out of the player ZIP.
 
-Run `./install.sh` to test, build and install. Start a solo world with Easy Anti-Cheat off.
-Press **Alt+J** to open Workshop. On macOS, use **Option** for **Alt**.
+1. With the game closed, run both `./install.sh` and `./observer/install.sh` at the repository root.
+   Use the same `GameDir` for both. The Observer installer runs its own checks.
+2. Compare the installed files in `Mods/Workshop` and `Mods/WorkshopObserver` with the builds and source files each installer copies.
+   Use `cmp` on both DLLs, WorkshopPlans.bytes, both manifests and the Workshop configuration files.
+   Version numbers alone cannot identify changes between releases.
+3. Report both installed versions and whether the next launch will use the latest builds.
 
-For changes confined to `src/`, run `./install.sh` during play. It replaces `WorkshopPlans.bytes` atomically.
+During play, run `./install.sh` for planner changes in `src/`. It replaces `WorkshopPlans.bytes` atomically.
 Open Workshop or press **Alt+Down** outside Inventory to reload the planner. In Inventory, that shortcut normally refreshes the preview.
+Run `./observer/check.sh` to build Observer. Compare it with the installed copy without replacing its loaded DLL.
+
+The first install, Observer updates and changes to the Workshop loader, XML or localization require the game to close.
+The game reads manifests at startup. If an update needs a restart, say which files are pending and ask Stacey to save and quit.
+Once the game closes, finish both installs and check the files before reporting that the game is ready.
+
+Start a solo world with Easy Anti-Cheat off. Check for **Observer recording**.
+Press **Alt+J** to open Workshop. On macOS, use **Option** for **Alt**.
 Check the version and session revision in the header. Exercise the changed panel in the game.
 
 ## Review the guide

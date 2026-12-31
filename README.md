@@ -13,6 +13,7 @@ but haven't verified either in-game.
 Quit the game and extract the release ZIP into the `Mods` folder for your
 platform. See [installation paths and update instructions](book/src/start.md#install-workshop).
 Check for `Mods/Workshop/ModInfo.xml`. GitHub source archives require a build.
+
 Play locally with Easy Anti-Cheat off and no other players connected.
 Close other windows and press **Alt+J** (**Option+J** on macOS). The game keeps running.
 
@@ -27,6 +28,15 @@ Close other windows and press **Alt+J** (**Option+J** on macOS). The game keeps 
 The guide in this repository follows `main`. Check the version on the published
 guide against the version in Workshop. See [Contributing](CONTRIBUTING.md)
 for source builds, local installation, testing and releases.
+
+## Workshop Observer (developers only)
+
+[Workshop Observer](observer/README.md) is a separate mod for developers who compare manual unloading with Workshop Stash.
+**The Workshop release ZIP does not include Observer.** Players only need Workshop.
+
+If you install Observer separately, it starts recording when you enter a solo world.
+It logs inventory counts, container visits and Workshop actions to `~/.workshop-observer/` on your computer.
+It sends no data over the network. Press **Alt+F9** (**Option+F9** on macOS) to stop recording.
 
 ## License
 

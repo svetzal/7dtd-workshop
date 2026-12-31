@@ -85,8 +85,9 @@ game's Mono runtime. Only an in-game capture checks the rendered result.
 
 ## Review a player journey
 
-For evidence from solo play, use [Workshop Observer](observer/README.md).
-It installs separately and automatically records local solo sessions.
+For solo play tests, developers can install [Workshop Observer](observer/README.md) separately.
+It starts recording local events when you enter a solo world. Press **Option+F9** to stop.
+Keep Observer and its recordings out of the Workshop release ZIP.
 
 1. Read the goal and the journey in ET. If a guide example works better, try it in play and update ET first.
    Keep one interaction for each player decision. Repeat an interaction when the player must check again.

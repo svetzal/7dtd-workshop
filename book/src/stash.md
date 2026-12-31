@@ -12,7 +12,8 @@ If you return with six, Restock looks for four more.
 If your first box is empty, Stash can show **No matching storage** for most of your backpack.
 You can give that loot a destination without a pin for each item.
 
-Lock the slots with supplies you need before you open Stash.
+Before you use Stash, lock the slots with supplies or spare gear you want to keep.
+For example, Quick Stash can put a new machine gun in your general storage box even if you have never stored one before.
 
 1. Open **Home > Stash loot**. Use **Change options** to select **Allow new stacks** if necessary.
 2. Check the box name at the bottom. Select **Use this box**. If several boxes have room, select **Choose a box...**. Select one box.
@@ -21,7 +22,6 @@ Lock the slots with supplies you need before you open Stash.
 
 If a box becomes unavailable, select **Refresh**. Check the new preview before you try again.
 If no box has room, free an unlocked slot in a regular box.
-Weapons, tools and armour still need a pin or category rule.
 
 To change this choice, go to **Manage > Storage**. Select the box and open **Accepted categories**.
 Select **Stop general storage** or **Use as general storage**. Items already in the box stay there.
@@ -78,17 +78,12 @@ in either direction. Scrolling over the grid changes pages.
   locked slots. Restock can add to a locked backpack stack. It leaves locked
   container and vehicle slots alone. You can pin loose mods from your backpack
   or a box. Use Allow new stacks to stash each in its own slot.
-- Engines and car batteries each need a free, unlocked slot. Choose **Allow new stacks**.
-  Workshop can use a matching box, a remembered box or a box with a pin or category rule.
-  **Overflow** can also
-  use the overflow box. Batteries keep their quality and condition.
-  Other single-slot items outside the game's Resources group need a pin
-  or category rule unless they are loose mods.
-- To stash spare weapons, tools or armour with quality, pin the item type or
-  assign its category in **Storage > Accepted categories**. Allow new stacks and Overflow modes
-  use one free, unlocked slot per piece in a designated box. Equipment never
-  goes to a general overflow box or a remembered location. Existing stacks only skips it.
-  Stash preserves durability, installed mods, dyes and loaded ammunition.
+- Spare weapons, tools, armour, engines and car batteries each need a free, unlocked slot.
+  Select **Allow new stacks**. Stash checks pins, categories, matching items,
+  remembered locations and general storage in that order. **Overflow** also
+  lets Stash use the overflow box as a last resort.
+  **Existing stacks only** skips these items.
+  Stash preserves quality, durability, installed mods, dyes and loaded ammunition.
 - The preview shows equipment quality and source slot. Stash keeps equipment
   matching the active loadout's saved toolbelt by type, quality and seed, even
   in vehicle cargo. Lock a slot to keep other gear. Use Loadouts to equip gear.

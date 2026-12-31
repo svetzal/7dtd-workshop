@@ -91,7 +91,7 @@ namespace Workshop
                 return;
             }
             if (inventoryMessage != null) return;
-            Text(new Rect(14, 515, 604, 49), "General storage takes unmatched loot. Equipment still needs a pin or category rule.", 15, Secondary, wrap: true);
+            Text(new Rect(14, 515, 604, 49), "General storage takes unmatched loot. Lock backpack slots to keep spare gear.", 15, Secondary, wrap: true);
             if (Button(new Rect(625, 515, 305, 49), box.General ? "Stop general storage" : "Use as general storage"))
             {
                 CheckBox(box, key);

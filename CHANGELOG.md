@@ -17,6 +17,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Stash now puts spare weapons, tools and armour away without a pin or category rule.
+  Lock a slot to keep gear outside your active loadout.
 - Workshop can queue a smaller batch when supplies run short. Your Carry target stays the same for the next trip.
 - Missing toolbelt items no longer prevent other refills. Workshop repairs saved gear and replacements at 50% wear or more.
 

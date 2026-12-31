@@ -1019,36 +1019,50 @@ class ForgeInventory
             var other = Slots(0, 0);
             other[0] = Tool(2);
             var pins = new Dictionary<string, Home>();
-            InventoryPlan DepositEquipment(bool route, StashMode mode = StashMode.Overflow) =>
+            InventoryPlan Preview(StorageGrid box, StashMode mode = StashMode.Expand) =>
+                new InventoryPlan(new StorageGrid(bag, "Bag"), new List<StorageGrid> { box }, false, mode, true, book.Active);
+            var regular = new StorageGrid(extra, "Box");
+            var unmatched = Preview(regular);
+            Check(unmatched.Total == 0 && unmatched.CanUseGeneral(regular), "Spare gear could not start general storage");
+            Check(Preview(new StorageGrid(other, "Matching")).Lines[1].Routes.Single().Contains("Matching item") &&
+                Preview(new StorageGrid(extra, "Learned", homes: new Dictionary<string, Home> { [names[4]] = new Home() }))
+                    .Lines[1].Routes.Single().Contains("Remembered"), "Equipment ignored matching or remembered boxes");
+            Check(Preview(new StorageGrid(extra, "Overflow", overflow: true)).Total == 0 &&
+                Preview(new StorageGrid(extra, "Overflow", overflow: true), StashMode.Overflow).Total == 1,
+                "Equipment ignored overflow mode");
+            StorageGrid General() => new StorageGrid(extra, "Box", general: true);
+            Check(Preview(General(), StashMode.TopUp).Total == 0 && Preview(General()).Total == 1,
+                "Equipment needs a new slot");
+            var loot = Slots(0);
+            loot[0] = bag[1].Clone();
+            Diagnostics.TransferBackpack(InventoryAction.Stash, new StorageGrid(loot, "Bag"),
+                new List<StorageGrid> { General() }, StashMode.Expand, book.Active, name => name, null, null);
+            Check(loot[0].IsEmpty() && extra[0].itemValue.Meta == 17 && extra[0].itemValue.GetModification(0).type == 1 &&
+                StorageRow.StoredNames(extra).Single() == names[4], "Quick Stash failed to store a loaded, modified weapon");
+            InventoryPlan DepositEquipment() =>
                 new InventoryPlan(new StorageGrid(bag, "Bag"), new List<StorageGrid> {
-                    new StorageGrid(other, "Learned", general: true, homes: new Dictionary<string, Home> { [names[4]] = new Home() }),
-                    new StorageGrid(extra, "Overflow", overflow: true),
-                    new StorageGrid(weapons, "Weaponry", stashCategory: _ => route ? "Weapons" : null),
+                    new StorageGrid(weapons, "Weaponry", stashCategory: _ => "Weapons"),
                     new StorageGrid(special, "Special", homes: pins)
-                }, false, mode, true, book.Active);
-            Check(StorageRow.StoredNames(bag).Distinct().Single() == names[4] && !StorageRow.StoredNames(bag, false).Any(),
-                "Equipment must be pinnable without learning a destination");
-            Check(DepositEquipment(false).Total == 0 && DepositEquipment(false).Lines[1].NeedsBox != null &&
-                DepositEquipment(true, StashMode.TopUp).Total == 0, "Equipment escaped explicit routing");
+                }, false, StashMode.Expand, true, book.Active);
             tool.IsQuestItem = true;
-            Check(DepositEquipment(true).Total == 0 && !StorageRow.StoredNames(bag).Any(), "Quest item became eligible");
+            Check(DepositEquipment().Total == 0 && !StorageRow.StoredNames(bag).Any(), "Quest item became eligible");
             tool.IsQuestItem = false;
-            var limited = DepositEquipment(true);
+            var limited = DepositEquipment();
             Check(limited.Total == 1 && limited.Lines[2].Note.Contains("No free") &&
                 limited.Lines[0].Note == "Carry for Tools" && limited.Lines[3].Note == "Locked slot",
                 "Did not respect loadout, locked slots or available equipment space");
             pins[names[4]] = new Home { Pinned = true };
-            var preview = DepositEquipment(true);
+            var preview = DepositEquipment();
             Check(preview.Total == 2 && preview.Lines[1].Routes.Single().Contains("Pinned") &&
                 preview.Lines[2].Routes.Single().Contains("Weapons"), "Item pin lost priority over category");
             bag[1].itemValue.Meta = 16;
-            Check(!preview.Matches(DepositEquipment(true)), "Accepted changed loaded ammunition");
+            Check(!preview.Matches(DepositEquipment()), "Accepted changed loaded ammunition");
             bag[1].itemValue.Meta = 17;
             preview.Apply();
             var saved = special[0].itemValue;
             Check(saved.Quality == 4 && saved.Seed == 123 && saved.UseTimes == 42.5f && saved.Meta == 17 &&
                 saved.SelectedAmmoTypeIndex == 2 && saved.GetModification(0).type == 1 && saved.GetCosmeticMod(0).type == 2 &&
-                weapons[0].IsEmpty() && weapons[1].itemValue.Quality == 3 && other[1].IsEmpty() && extra[0].IsEmpty() &&
+                weapons[0].IsEmpty() && weapons[1].itemValue.Quality == 3 &&
                 bag[1].IsEmpty() && bag[2].IsEmpty() && bag[0].itemValue.Seed == 4 && bag[3].itemValue.Quality == 6,
                 "Stashing lost equipment state or moved reserved gear");
             Console.WriteLine("Equipment stash passed exact loadout, pins, categories, locks, mods, dye and ammunition.");
@@ -1118,7 +1132,7 @@ class ForgeInventory
                     new StorageGrid(bin, "Workshop", homes: routes, stashCategory: _ => route ? "Resources" : null)
                 }, false, mode, true, book.Active);
             Check(StorageRow.StoredNames(haul).Distinct().Count() == 2 &&
-                StorageRow.StoredNames(parts, false).SequenceEqual(new[] { "smallEngine", "carBattery" }),
+                StorageRow.StoredNames(parts).SequenceEqual(new[] { "smallEngine", "carBattery" }),
                 "Single-slot resources missing from Storage");
             var top = StashPartsPlan(StashMode.TopUp);
             Check(top.Total == 0 && top.Lines.All(r => r.Note.Contains("Allow new stacks")), "Top up offered a single-slot move");

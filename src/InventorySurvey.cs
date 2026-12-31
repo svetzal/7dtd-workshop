@@ -32,9 +32,8 @@ namespace Workshop
         public string Status => Pins.Length > 0 ? "Pinned to " + Pins[Index] :
             Local == null ? "Backpack" : Local.EmptySince.HasValue ? "Remembered" : "In storage";
 
-        public static IEnumerable<string> StoredNames(ItemStackGrid grid, bool includeEquipment = true) =>
-            Enumerable.Range(0, grid.Length).Select(i => grid[i]).Where(s => includeEquipment
-                    ? StorageGrid.Pinnable(s) : StorageGrid.Storable(s) || StorageGrid.SingleResource(s))
+        public static IEnumerable<string> StoredNames(ItemStackGrid grid) =>
+            Enumerable.Range(0, grid.Length).Select(i => grid[i]).Where(StorageGrid.Pinnable)
                 .Select(s => s.itemValue.ItemClass.GetItemName());
 
         public static int PinContents(StorageMemory memory, string key, StorageGrid box, IEnumerable<StorageRow> rows)
@@ -122,7 +121,7 @@ namespace Workshop
                 string label = (string.IsNullOrWhiteSpace(sign) ? "Box" : sign) + $" ({coordinates})";
                 var memory = Memory;
                 Dictionary<string, Home> Observe() => memory.Observe(key,
-                    StorageRow.StoredNames(grid, includeEquipment: false),
+                    StorageRow.StoredNames(grid),
                     GameUtils.WorldTimeToTotalMinutes(world.GetWorldTime()), (ulong)options.Days * 1440);
                 if (overflow) memory.ForgetLearned(key);
                 Containers.Add(new BoxChoice(Boxes.Count, key, sign, coordinates));

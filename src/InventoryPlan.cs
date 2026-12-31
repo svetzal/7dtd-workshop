@@ -52,11 +52,6 @@ namespace Workshop
             stack != null && !stack.IsEmpty() && stack.count == 1 &&
             !stack.itemValue.IsMod && !stack.itemValue.ItemClass.IsQuestItem && stack.itemValue.ItemClass.MaxCount == 1;
 
-        // Use the game classification. A custom category must never make a weapon learn a destination.
-        public static bool SingleResource(ItemStack stack) => SingleSlot(stack) &&
-            stack.itemValue.ItemClass.Groups?.Contains("Resources", StringComparer.OrdinalIgnoreCase) == true &&
-            ItemCategories.Default(stack.itemValue.ItemClass) == "Resources";
-
         public static bool Pinnable(ItemStack stack) => Storable(stack) || SingleSlot(stack);
 
         static bool Eligible(ItemStack stack, bool allowLooseMods)
@@ -286,22 +281,21 @@ namespace Workshop
         static void Stash(StorageGrid cargo, int slot, List<StorageGrid> boxes, StashMode mode, InventoryLine line, int limit, bool single = false)
         {
             string name = line.Name;
-            bool designatedOnly = single && !StorageGrid.SingleResource(cargo.After[slot]);
             var targets = boxes.Select(box =>
             {
                 box.Homes.TryGetValue(name, out var home);
-                long held = designatedOnly ? 0 : single ?
-                    box.Before.Count(s => StorageGrid.SingleResource(s) && s.itemValue.type == cargo.After[slot].itemValue.type) :
+                long held = single ?
+                    box.Before.Count(s => StorageGrid.SingleSlot(s) && s.itemValue.type == cargo.After[slot].itemValue.type) :
                     box.Before.Where(s => StorageGrid.Storable(s) &&
                     (s.itemValue.IsMod ? s.itemValue.type == cargo.After[slot].itemValue.type :
                         s.itemValue.EqualsForMerging(cargo.After[slot].itemValue))).Sum(s => (long)s.count);
                 string category = box.StashCategory?.Invoke(name);
-                var group = box.Overflow ? (!designatedOnly && mode == StashMode.Overflow ? Destination.Overflow : Destination.Skip) :
+                var group = box.Overflow ? (mode == StashMode.Overflow ? Destination.Overflow : Destination.Skip) :
                     home?.Pinned == true ? Destination.Pinned :
                     category != null && (held > 0 || mode != StashMode.TopUp) ? Destination.Category :
-                    box.General && !designatedOnly && mode != StashMode.TopUp ? Destination.General :
+                    box.General && mode != StashMode.TopUp ? Destination.General :
                     held > 0 ? Destination.Existing :
-                    !designatedOnly && home != null && mode != StashMode.TopUp ? Destination.Remembered : Destination.Skip;
+                    home != null && mode != StashMode.TopUp ? Destination.Remembered : Destination.Skip;
                 return (Box: box, Group: group, Held: held, Category: category);
             }).Where(t => t.Group != Destination.Skip).OrderBy(t => t.Group)
                 .ThenByDescending(t => t.Held).GroupBy(t => t.Group);
@@ -340,13 +334,11 @@ namespace Workshop
                 if (mode != StashMode.TopUp) line.NeedsBox = cargo.Before[slot];
                 return;
             }
-            line.Note = designatedOnly ? "No free compatible slot in designated boxes" :
-                single ? "No free compatible slot in matching boxes" : $"No space for {limit - line.Moved:N0}";
+            line.Note = single ? "No free compatible slot in matching boxes" : $"No space for {limit - line.Moved:N0}";
         }
 
         public bool CanUseGeneral(StorageGrid box) => !box.General && Lines.Any(line =>
-            line.NeedsBox != null && (!StorageGrid.SingleSlot(line.NeedsBox) || StorageGrid.SingleResource(line.NeedsBox)) &&
-            box.HasRoomFor(line.NeedsBox));
+            line.NeedsBox != null && box.HasRoomFor(line.NeedsBox));
 
         public bool Matches(InventoryPlan other)
         {

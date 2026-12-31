@@ -18,7 +18,7 @@ namespace Workshop
         float nextPickup;
         public int Radius => Settings.Radius;
 
-        public bool HasWork => history.Jobs.Any(e => e.BeltOrder != null && e.Stations.Count > 0 && e.Stations.All(p => p.PickupFinished)) ||
+        public bool HasWork => history.Expedition != null || history.Jobs.Any(e => e.BeltOrder != null && e.Stations.Count > 0 && e.Stations.All(p => p.PickupFinished)) ||
             Bases.Locations.Any(site => site != Bases.Nearby && site.ShutDownIdle) ||
             (history.AwaitingPickup && Bases.Locations.Any(NeedsBase));
         public bool NeedsBase(WorkshopBase site) => history.NeedsBase(site) ||
@@ -81,6 +81,8 @@ namespace Workshop
                     Survey.Submit(world, player, recipe, count, tier, number, continuation.Root.Site, continuation), site);
             }
             if (history.Jobs.Any(j => j.BeltOrder != null)) FinishBeltDeliveries(player);
+            if (history.Expedition != null && player.bag?.ItemGrid != null && player.inventory?.ItemGrid != null)
+                CheckExpedition(player, now);
         }
 
         void RefreshPanel(int tab)
@@ -99,8 +101,7 @@ namespace Workshop
                     if (tab == WorkshopTabs.Home)
                     {
                         EnsureLoadouts();
-                        readiness = loadouts.Active == null ? null : new LoadoutReadiness(loadouts.Active,
-                            player.bag.ItemGrid.CloneItems(), player.inventory.ItemGrid.CloneItems(), ItemLabel);
+                        readiness = loadouts.Active == null ? null : Readiness(player, loadouts.Active);
                     }
                     loadingStations = !Bases.Selected.Ready(world);
                     stationRows.Clear();

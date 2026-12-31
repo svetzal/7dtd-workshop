@@ -31,6 +31,39 @@ Workshop saves loadouts in the world's `WorkshopLoadouts.bin` and uses the same 
 
 *Workshop v0.26.0. Keep is the total you want to carry. Restock fills the gap between Bag and Keep.*
 
+## Prepare with one shortcut
+
+**Prepare** uses your active loadout and selected base. It can rearrange your toolbelt, stash excess items and refill your backpack.
+If you lack a saved weapon or space for displaced gear, the exchange stops. A supply shortage still allows a partial refill.
+
+1. Close Workshop.
+2. Press **Alt+P** (**Option+P** on Mac). The default shortcut opens the preview.
+3. Check the loadout and base. To include cargo, click **Backpack only** and select a nearby vehicle.
+4. Check the proposed moves and costs. **Apply loadout** can spend materials if the loadout allows crafting or repairs.
+5. Click **Apply loadout**.
+
+To skip the preview, open **Settings > Shortcuts**. Select **Immediate** beside **Prepare**.
+Press **Alt+Shift+P** for a preview at any time while Workshop is closed.
+
+By default, Immediate Prepare skips vehicles and does not spend materials on crafting or repairs.
+You can enable each of these options separately.
+
+- **Allow crafting, upgrades and repairs** lets Prepare use the corresponding loadout settings.
+- **Unload one nearby vehicle** includes an eligible vehicle you own. If several qualify, nothing moves. Choose one in the preview.
+
+## Follow a preparation
+
+When Prepare queues supplies, **Home** shows how much crafting time remains.
+Workshop sends an initial estimate, then updates at five-minute intervals and at one minute.
+Short jobs can finish before the first estimate. The time excludes pickup delays.
+
+If a station stops, check **Crafting > Progress**. For a pickup warning, check your delivery setting and free backpack space.
+Workshop announces **Ready** when you have the supplies and the toolbelt matches the loadout.
+
+Workshop tracks the latest preparation with queued orders. It restores tracking with unfinished orders when you reopen the world.
+Switching loadouts or selecting **Stop tracking** on Home ends the updates. Queued orders keep running.
+To silence the messages, turn off **Prepare progress and ready messages** in **Settings > Shortcuts**.
+
 ## Pack for horde night
 
 If **Craft missing** is on, applying a loadout can spend ingredients. **Upgrade + repair** can exchange gear and use repair materials.

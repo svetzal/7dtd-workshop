@@ -7,6 +7,13 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Press **Alt+P** to prepare the active loadout. Choose Preview or Immediate
+  in Settings > Shortcuts. Vehicle unloading and permission to spend
+  materials during Immediate Prepare are separate options.
+- Home tracks the latest preparation that queued supplies. Workshop reports
+  estimated time, station problems, pickup delays and readiness.
+  **Stop tracking** leaves the orders running.
+
 - Choose **Backpack + vehicle** in the Stash source picker to unload both
   in one transfer. The preview identifies each source and shares box space
   between them. Backpack items get first use of available space.

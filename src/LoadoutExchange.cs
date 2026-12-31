@@ -12,6 +12,7 @@ namespace Workshop
         readonly List<StorageGrid> boxes;
         readonly Func<string, string> label;
         readonly Loadout target;
+        readonly bool spend;
         readonly BeltItem[] assignments;
         public readonly Dictionary<string, int> Missing = new Dictionary<string, int>();
         public readonly Dictionary<int, int> BeltNeeds = new Dictionary<int, int>();
@@ -27,10 +28,12 @@ namespace Workshop
         public readonly List<string> Preview = new List<string>();
         public string Blocker;
         public int Changes { get; private set; }
+        public string TransferSummary { get; }
 
         public LoadoutExchange(Loadout target, StorageGrid belt, StorageGrid bag, List<StorageGrid> boxes,
-            StashMode mode, Func<string, string> label)
+            StashMode mode, Func<string, string> label, bool spend = true, StorageGrid vehicle = null)
         {
+            this.spend = spend;
             this.belt = belt;
             this.bag = bag;
             this.boxes = boxes;
@@ -45,10 +48,19 @@ namespace Workshop
             if (Blocker == null) Arrange();
             if (Blocker != null) return;
             var stash = new InventoryPlan(bag, boxes, false, mode, true, target);
+            int stashed = stash.Total;
+            // Cargo can supply the backpack via storage, but never receives displaced gear.
+            if (vehicle != null)
+            {
+                if (grids.Any(g => g.Grid == vehicle.Grid)) throw new InvalidOperationException("Duplicate vehicle inventory.");
+                grids = grids.Append(vehicle).ToArray();
+                stashed += new InventoryPlan(vehicle, boxes, false, mode, false, target).Total;
+            }
             var refill = new InventoryPlan(bag, boxes, true, mode, true, target);
+            TransferSummary = $"Stashed {stashed:N0}. Restocked {refill.Total:N0}.";
             foreach (var line in refill.Lines.Where(l => l.Held + l.Moved < target.Keep[l.Name]))
             {
-                if (line.Missing > 0 && target.CraftMissing)
+                if (line.Missing > 0 && spend && target.CraftMissing)
                 {
                     Missing.TryGetValue(line.Name, out int previous);
                     Missing[line.Name] = previous + line.Missing;
@@ -118,7 +130,7 @@ namespace Workshop
                         Fits(s.Grid.After[s.Slot], belt, i) && Fits(current, s.Grid, s.Slot));
                     if (source.Grid == null)
                     {
-                        if (target.CraftMissing && wanted.Quality == 0)
+                        if (spend && target.CraftMissing && wanted.Quality == 0)
                         {
                             Short(i, wanted.Count);
                             continue;
@@ -145,7 +157,7 @@ namespace Workshop
                     }
                     if (belt.After[i].count < wanted.Count)
                     {
-                        if (!target.CraftMissing)
+                        if (!spend || !target.CraftMissing)
                         { Blocker = $"Toolbelt #{i + 1} needs {wanted.Count} {label(wanted.Name)}"; return; }
                         Short(i, wanted.Count - belt.After[i].count);
                     }
@@ -172,7 +184,7 @@ namespace Workshop
                 }
                 if (excess > 0) { Blocker = $"Make room for {Describe(stack)}."; return; }
             }
-            if (!target.Upgrades) return;
+            if (!spend || !target.Upgrades) return;
             for (int i = 0; i < assignments.Length; i++)
                 if (assignments[i] != null && !belt.Locked[i] && !belt.After[i].IsEmpty() && belt.After[i].itemValue.HasQuality &&
                     !belt.After[i].itemValue.ItemClass.IsQuestItem) Upgrade(i);

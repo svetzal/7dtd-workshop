@@ -676,6 +676,28 @@ class ForgeInventory
             new List<StorageGrid> { new StorageGrid(Slots(7),"Box") }, true, StashMode.Expand, true, builder);
         Check(refillPlan.Lines.Single().Missing == 3, "Restock did not subtract available supplies");
 
+        var suppliesBag = Slots(3);
+        var suppliesBox = Slots(1);
+        var cargoGrid = Slots(8, 2);
+        cargoGrid.SetLocked(1, true);
+        var noBelt = Slots(0);
+        var hunt = new Loadout { Name = "Hunting", Keep = { [names[1]] = 15 } };
+        LoadoutExchange Pack(bool spend) => new LoadoutExchange(hunt, new StorageGrid(noBelt, "Belt"),
+            new StorageGrid(suppliesBag, "Bag"), new List<StorageGrid> { new StorageGrid(suppliesBox, "Box") },
+            StashMode.Expand, n => n, spend, new StorageGrid(cargoGrid, "Truck"));
+        Check(Pack(true).Missing[names[1]] == 3 && Pack(false).Missing.Count == 0,
+            "Prepare must use vehicle supplies before deciding whether to craft");
+        var trip = Pack(false);
+        Check(trip.TransferSummary == "Stashed 8. Restocked 9.", "Incorrect cargo or supply count in Prepare receipt");
+        cargoGrid.SetLocked(0, true);
+        try { trip.Apply(Pack(false), () => {}); throw new Exception("Stale vehicle accepted"); }
+        catch (InvalidOperationException) {}
+        Check(suppliesBag[0].count == 3 && suppliesBox[0].count == 1 && cargoGrid[0].count == 8, "Partial vehicle transfer");
+        cargoGrid.SetLocked(0, false);
+        Pack(false).Apply(Pack(false), () => {});
+        Check(suppliesBag[0].count == 12 && suppliesBox[0].IsEmpty() && cargoGrid[0].IsEmpty() && cargoGrid[1].count == 2,
+            "Prepare failed to unload, respect locks and refill together");
+
         var belt = Slots(5, 0);
         belt[1] = Stack(2, 1);
         var gear = Slots(10, 20, 0);
@@ -789,6 +811,11 @@ class ForgeInventory
         locker[0].itemValue.UseTimes = 50.5f;
         locker[1] = Stack(3, 1);
         book.Name(Capture(false), "Tools");
+        LoadoutExchange WithoutSpend() => new LoadoutExchange(book.Active, new StorageGrid(belt, "Belt"),
+            new StorageGrid(gear, "Bag"), new List<StorageGrid> { new StorageGrid(locker, "Box") },
+            StashMode.Expand, n => n, false);
+        WithoutSpend().Apply(WithoutSpend(), () => {});
+        Check(belt[0].itemValue.Quality == 4 && locker[1].count == 1, "Prepared an upgrade without permission");
         void StashEquipment()
         {
             var bag = Slots(0, 0, 0, 0);

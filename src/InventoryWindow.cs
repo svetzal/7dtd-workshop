@@ -30,12 +30,13 @@ namespace Workshop
         public bool CanLoadStorage(EntityPlayerLocal player) =>
             navigation.Inventory != InventoryPage.Find && InventorySurvey.InReach(player.position, Bases.Selected, inventoryOptions.Remote);
 
-        public void PreviewInventory(bool restock)
+        public void PreviewInventory(bool restock, bool prepare)
         {
             picker = null;
             cargoVehicle = null;
             withBackpack = false;
-            navigation.Inventory = restock ? InventoryPage.Restock : InventoryPage.Stash;
+            navigation.Inventory = prepare ? InventoryPage.Loadouts : restock ? InventoryPage.Restock : InventoryPage.Stash;
+            if (prepare) loadoutView = LoadoutView.Preview;
             filters.Remove(navigation.Inventory);
             inventoryNeedsScan = true;
         }
@@ -47,6 +48,8 @@ namespace Workshop
             CheckInventoryAccess(player);
             EnsureLoadouts();
             inventorySite = Bases.Selected;
+            if (action == InventoryAction.Prepare || action == InventoryAction.PrepareAndSpend)
+                return PrepareExpedition(world, player, action == InventoryAction.PrepareAndSpend);
             var survey = new InventorySurvey(world, player, inventorySite, inventoryOptions, categories);
             supplyCrafts.Clear();
             return TransferBackpack(action, survey.Bag, survey.Boxes, inventoryOptions.Mode, loadouts.Active,
@@ -57,7 +60,8 @@ namespace Workshop
             StashMode mode, Loadout active, Func<string, string> label, Action<string, int> prepare,
             Func<string, string> queue)
         {
-            if (action == InventoryAction.Preview) throw new InvalidOperationException("Review the preview first.");
+            if (action != InventoryAction.Stash && action != InventoryAction.Restock && action != InventoryAction.RestockAndCraft)
+                throw new InvalidOperationException("Review the preview first.");
             bool restock = action != InventoryAction.Stash;
             var move = new InventoryPlan(bag, boxes, restock, mode, true, active);
             move.Apply();
@@ -124,7 +128,7 @@ namespace Workshop
             ResetInventory();
         }
 
-        void ScanInventory(bool apply)
+        void ScanInventory(bool apply, bool spend = true)
         {
             inventoryNeedsScan = false;
             loadingStorage = showingReceipt = false;
@@ -174,7 +178,7 @@ namespace Workshop
             }
             if (navigation.Inventory == InventoryPage.Loadouts)
             {
-                ScanLoadout(player);
+                ScanLoadout(player, spend);
                 return;
             }
             if (navigation.Inventory == InventoryPage.Homes)
@@ -303,14 +307,14 @@ namespace Workshop
             bool restock = navigation.Inventory == InventoryPage.Restock;
             var world = GameManager.Instance.World;
             var player = world.GetPrimaryPlayer();
-            string VehicleName(EntityVehicle v) => $"{v.LocalizedEntityName} #{v.entityId}";
+
             string cargo = ReferenceEquals(cargoVehicle, null) ? "Backpack" :
-                cargoVehicle == null ? "Unavailable" : (withBackpack ? "Backpack + " : "") + VehicleName(cargoVehicle);
+                cargoVehicle == null ? "Unavailable" : (withBackpack ? "Backpack + " : "") + VehicleLabel(cargoVehicle);
             if (Selector(new Rect(320, 100, 323, 41), (restock ? "To   " : "From   ") + cargo, () =>
             {
                 var vehicles = InventorySurvey.Vehicles(world, player, Radius).ToList();
                 int selectedVehicle = vehicles.FindIndex(v => ReferenceEquals(v, cargoVehicle));
-                return InventoryPicker.Cargo(restock, vehicles.Select(VehicleName), selectedVehicle,
+                return InventoryPicker.Cargo(restock, vehicles.Select(VehicleLabel), selectedVehicle,
                     withBackpack, (index, both) =>
                     {
                         cargoVehicle = index < 0 ? null : vehicles[index];
@@ -495,7 +499,7 @@ namespace Workshop
             Text(new Rect(478, 337, 438, 44), Bases.Locations.Count == 1 ?
                 "Pin a base near your crates first. Nearby follows you." :
                 "Choose a saved base in Stash or Restock to use its storage while away.", 15, wrap: true);
-            Text(new Rect(22, 430, 882, 82), "Restock fills locked backpack stacks. Stash leaves all locked slots alone. Only Apply loadout rearranges the toolbelt.", 16, wrap: true);
+            Text(new Rect(22, 430, 882, 82), "Restock fills locked backpack stacks. Stash leaves all locked slots alone. Prepare can rearrange the toolbelt.", 16, wrap: true);
         }
 
         void DrawShortcuts()
@@ -512,17 +516,25 @@ namespace Workshop
             }
             Shortcut(108, false);
             Shortcut(157, true);
-            Text(new Rect(22, 201, 897, 30), "Click a key to change it or turn it off. Hold Shift to preview. On Mac, use Option for Alt.", 16);
-            Text(new Rect(22, 231, 897, 30), "Immediate uses your backpack and all categories at the selected base.", 16);
-            Text(new Rect(22, 270, 616, 40), "Craft missing supplies on immediate Restock", 17, Color.white, bold: true);
-            bool craft = InventoryKeys.CraftShortage;
-            if (Button(new Rect(670, 270, 244, 40), craft ? "On" : "Off", craft)) InventoryKeys.ToggleCraft();
-            Text(new Rect(22, 314, 897, 32), "Uses ingredients only if Craft missing is also on in the active loadout.", 16);
-            Text(new Rect(22, 352, 882, 36), "Workshop controls", 18, Color.white, bold: true);
-            Text(new Rect(22, 390, 882, 38), "Alt+J    Open or close Workshop                         Esc    Close Workshop", 17);
-            Text(new Rect(22, 431, 882, 38), "Left / Right    Change section                              Up / Down    Change page", 17);
-            Text(new Rect(22, 472, 882, 38), "Alt+Down    Refresh Inventory or reload Workshop on other panels", 17);
-            Text(new Rect(22, 513, 882, 38), @"Forges     Alt+Up    Cycle reserve                       Alt+\    Toggle Auto", 17);
+            Text(new Rect(22, 206, 162, 42), "Prepare", 18, Color.white, bold: true);
+            if (Button(new Rect(190, 206, 214, 42), InventoryKeys.PrepareLabel)) InventoryKeys.Cycle(null);
+            bool immediate = InventoryKeys.ImmediatePrepare;
+            bool preview = Button(new Rect(416, 206, 244, 42), "Preview", !immediate);
+            bool apply = Button(new Rect(670, 206, 244, 42), "Immediate", immediate);
+            if (immediate ? preview : apply) InventoryKeys.TogglePrepare();
+            Text(new Rect(22, 250, 897, 30), "Click a key to change it or turn it off. Hold Shift to preview. On Mac, use Option for Alt.", 16);
+            Text(new Rect(22, 280, 897, 30), "Shortcuts use all categories at the selected base. Prepare uses your active loadout.", 16);
+            void Option(int y, string title, bool enabled, Action toggle)
+            {
+                Text(new Rect(22, y, 633, 40), title, 17, Color.white, bold: true);
+                if (Button(new Rect(670, y, 244, 40), enabled ? "On" : "Off", enabled)) toggle();
+            }
+            Option(315, "Craft missing supplies on immediate Restock", InventoryKeys.CraftShortage, InventoryKeys.ToggleCraft);
+            Option(362, "Immediate Prepare: allow crafting, upgrades and repairs", InventoryKeys.Spend, InventoryKeys.ToggleSpend);
+            Option(409, "Immediate Prepare: unload one nearby vehicle", InventoryKeys.Vehicle, InventoryKeys.ToggleVehicle);
+            Option(456, "Prepare progress and ready messages", InventoryKeys.Notify, InventoryKeys.ToggleNotify);
+            Text(new Rect(22, 498, 895, 30), "Crafting and repairs also require permission in your loadout.", 16);
+            Text(new Rect(22, 529, 895, 30), @"Alt+J   Workshop      Esc   Close      Alt+Down   Refresh      Alt+Up   Reserve      Alt+\   Auto", 15);
         }
     }
 }

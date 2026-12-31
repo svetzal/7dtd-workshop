@@ -8,6 +8,7 @@ namespace Workshop
     internal sealed partial class CraftHistory
     {
         string path;
+        public Expedition Expedition;
         public string Warning { get; private set; }
         public bool Unreadable { get; private set; }
 
@@ -37,11 +38,18 @@ namespace Workshop
                     }
                     for (int n = PlanFiles.Count(input); n > 0; n--)
                         deliveries.Add((Jobs[input.ReadInt32()].Site, parts[input.ReadInt32()]));
+                    // Earlier order files end after the tray claims.
+                    if (input.BaseStream.Position < input.BaseStream.Length)
+                    {
+                        if (input.ReadString() != "Expedition") throw new InvalidDataException("Unknown order data");
+                        Expedition = new Expedition(input.ReadString(), input.ReadInt32());
+                    }
                 });
                 path = file;
             }
             catch (Exception error)
             {
+                Expedition = null;
                 Jobs.Clear();
                 waiting.Clear();
                 deliveries.Clear();
@@ -90,6 +98,12 @@ namespace Workshop
                     {
                         output.Write(owners[claim.Part]);
                         output.Write(parts[claim.Part]);
+                    }
+                    if (Expedition != null && roots.Any(job => job.Plan == Expedition.Plan))
+                    {
+                        output.Write("Expedition");
+                        output.Write(Expedition.Loadout);
+                        output.Write(Expedition.Plan);
                     }
                 });
                 Warning = null;

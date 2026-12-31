@@ -2,7 +2,7 @@ using System;
 
 namespace Workshop
 {
-    public enum InventoryAction { Preview, Stash, Restock, RestockAndCraft }
+    public enum InventoryAction { Preview, Stash, Restock, RestockAndCraft, Prepare, PrepareAndSpend }
 
     internal sealed class InventoryShortcut
     {
@@ -29,6 +29,10 @@ namespace Workshop
             finished = false;
             return null;
         }
+
+        internal static InventoryAction ChoosePrepare(bool shift, bool immediate, bool spend) =>
+            shift || !immediate ? InventoryAction.Preview :
+            spend ? InventoryAction.PrepareAndSpend : InventoryAction.Prepare;
 
         internal static InventoryAction Choose(bool restock, bool shift, bool immediateStash,
             bool immediateRestock, bool craft)

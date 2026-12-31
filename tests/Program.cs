@@ -21,6 +21,11 @@ Check(InventoryShortcut.Choose(false, false, true, false, true) == InventoryActi
     InventoryShortcut.Choose(true, false, false, true, true) == InventoryAction.RestockAndCraft,
     "Immediate Restock needs separate crafting permission");
 
+Check(InventoryShortcut.ChoosePrepare(false, false, true) == InventoryAction.Preview &&
+    InventoryShortcut.ChoosePrepare(true, true, true) == InventoryAction.Preview &&
+    InventoryShortcut.ChoosePrepare(false, true, false) == InventoryAction.Prepare &&
+    InventoryShortcut.ChoosePrepare(false, true, true) == InventoryAction.PrepareAndSpend,
+    "Prepare must honour preview and spending permissions");
 var delayed = new InventoryShortcut(InventoryAction.Stash, 20);
 int transfers = 0;
 string ApplyShortcut(InventoryAction action) { transfers++; return action.ToString(); }

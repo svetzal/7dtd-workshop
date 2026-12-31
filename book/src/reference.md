@@ -12,10 +12,14 @@ On macOS, use **Option** for every **Alt** shortcut.
 | Alt+Backslash | On the forge plan, start or stop automatic loading, fuelling and ignition |
 | Alt+K / Alt+L | Stash or Restock when Workshop is closed (Preview by default) |
 | Alt+Shift+K / Alt+Shift+L | Always preview Stash or Restock |
+| Alt+P | Prepare the active loadout while Workshop is closed (Preview by default) |
+| Alt+Shift+P | Always preview Prepare |
 | Alt+Down | Refresh the current inventory preview or reload Workshop on other tabs |
 | Esc or Alt+J | Close Workshop |
 
 ## Backpack shortcuts
+
+For toolbelt changes and expedition updates, see [Prepare with one shortcut](loadouts.md#prepare-with-one-shortcut).
 
 In **Settings > Shortcuts**, click the key beside each action to cycle
 through the choices or turn it off. Choose a mode for each action separately.
@@ -25,7 +29,7 @@ through the choices or turn it off. Choose a mode for each action separately.
 - **Immediate** moves items and shows a short message. Hold **Shift** with
   the shortcut to open a preview instead, even after changing the key.
 
-Both shortcuts start with your backpack, all categories and the selected
+Stash and Restock start with your backpack, all categories and the selected
 base. They follow the same slot locks, storage rules and loadout targets
 as the Inventory panel. If the base is out of range, move closer, choose
 Nearby or enable remote transfers in **Settings > Inventory**.

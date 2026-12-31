@@ -504,6 +504,11 @@ class Jobs : ICraftSubmission
         Tick();
         Check(history.StoppedOrders == 1 && root.Stopped && history.CanResume(root) && !history.AwaitingPickup && bag[0].count == 434,
             "Stock failure should wait for manual resume");
+        var blockedTrip = new Expedition("Building", root.Plan);
+        var needsKit = new LoadoutReadiness(new Loadout { Belt = new BeltItem[] { null } },
+            bag.items, Array.Empty<ItemStack>(), n => n);
+        Check(blockedTrip.Update(0, history, needsKit)?.Contains("stopped") == true &&
+            blockedTrip.Update(1, history, needsKit) == null, "Stopped order warning missing or repeated");
         Reload();
         root = history.Jobs.Single();
         bag.SetLocked(1, false);
@@ -519,6 +524,7 @@ class Jobs : ICraftSubmission
         Check(bag[0].count == 414 && bag[1].IsEmpty() && history.Jobs.Single().Components.Count == 3, "Kit costs or progress wrong");
         Check(history.Jobs.Single() == root && root.FinishedWork == 86 && root.Stations.Single().Name == "Bench",
             "Assembly replaced the submitted root");
+        history.Expedition = new Expedition("Building", root.Plan);
         root.LoadoutName = "Building";
         root.BeltOrder = new SupplyCraft { Name = "Kit", Slots = { [0] = 5 } };
         history.Save();
@@ -527,8 +533,12 @@ class Jobs : ICraftSubmission
         for (int i = 2; i < bag.Length; i++) bag.SetLocked(i, true);
         Reload();
         Tick();
+        Check(history.Expedition?.Loadout == "Building" && history.Expedition.Plan == history.Jobs.Single().Plan,
+            "Lost preparation after loading a saved order");
         Check(history.OrdersInTray == 1 && history.StoppedOrders == 0 && bag[1].count == 1000 && bench.output[0].count == 13 && history.AwaitingPickup,
             "Partial pickup did not respect locked slots");
+        Check(history.Expedition.Update(10, history, needsKit)?.Contains("pickup") == true &&
+            history.Expedition.Update(12, history, needsKit) == null, "Partial pickup announced readiness or repeated");
         bag[1] = Stack(1, 7);
         for (int i = 2; i < bag.Length; i++) bag.SetLocked(i, false);
         Reload();
@@ -544,6 +554,10 @@ class Jobs : ICraftSubmission
         root.DeliverToBelt(new Loadout { Name = "Building", Belt = new[] { new BeltItem { Name = "Kit", Count = 10 } } }, bag, belt);
         Check(belt[0].count == 5 && bag.items.Any(s => s.itemValue.type == 1 && s.count == 15),
             "Restored toolbelt delivery missed its slot or exceeded the saved deficit");
+        var carried = new LoadoutReadiness(new Loadout { Belt = new[] { BeltItem.Capture(belt[0]) } },
+            bag.items, belt.items, n => n);
+        Check(history.Expedition.Update(30, history, carried) == "Building ready.",
+            "Missing expedition notification after belt delivery");
         history.Save();
         bag[2] = Stack(4, 20);
         bag[3] = Stack(5, 140);
@@ -965,21 +979,40 @@ class Jobs : ICraftSubmission
         Check(history.Jobs[0] == later && sand.Total == 1000 && head.Total == 167 &&
             sand.Stations.Last().Total == 166 && head.State == "Crafting" && head.Seconds == 333.5 &&
             next.State == "Queued" && next.Seconds == 339.5, "Lost split, queue position or time ahead");
+        var prep = new Expedition("Hunting", 3);
+        var needsBelt = new Loadout { Belt = new BeltItem[] { null } };
+        var missing = new LoadoutReadiness(needsBelt, Array.Empty<ItemStack>(), Array.Empty<ItemStack>(), n => n);
+        var ready = new LoadoutReadiness(needsBelt, Array.Empty<ItemStack>(), new[] { ItemStack.Empty }, n => n);
+        Check(prep.Update(0, history, missing) == null && prep.Update(6, history, missing).Contains("6m") &&
+            prep.Update(7, history, missing) == null, "Expected a single first estimate for Hunting");
         first.queue[3].Multiplier -= 10;
         first.output[0].count += 10;
         history.Update(local);
         Check(sand.Done == 10 && later.Done == 0, "Repeated recipe counted twice");
+        first.queue[3].Multiplier -= 10;
+        first.output[0].count += 10;
+        history.Update(local);
+        Check(prep.Update(46, history, missing).Contains("5m") && prep.Update(90, history, missing) == null,
+            "Missing or repeated five minute update");
         local.Remove(first);
         history.Update(local);
-        Check(head.State == "Unavailable" && sand.Done == 10 && head.Seconds == null, "Lost offline count");
+        Check(prep.Update(120, history, missing) == null && prep.Status.Contains("waiting"),
+            "Offline station reported an estimate");
+        Check(head.State == "Unavailable" && sand.Done == 20 && head.Seconds == null, "Lost offline count");
+        local.Add(first);
+        first.queue[3].Multiplier -= 125;
+        first.output[0].count += 125;
+        history.Update(local);
+        Check(prep.Update(296, history, missing).Contains("1m"), "Missing final minute after station returned");
         first.queue[3].Multiplier = 0;
         first.cycleRecipeQueue();
-        first.output[0].count += 157;
-        local.Add(first);
+        first.output[0].count += 22;
         first.isModuleUsed[(int)TileEntityWorkstation.Module.Fuel] = true;
         history.Update(local);
         Check(head.State == "Complete" && sand.Done == 167 && next.State == "Fire off" &&
             next.Seconds == null, "Did not follow queue shift or fire");
+        Check(prep.Update(343, history, missing)?.Contains("Fire off") == true &&
+            prep.Update(344, history, missing) == null, "Repeated or absent fire warning");
         first.isBurning = true;
         history.Update(local);
         Check(next.State == "Crafting" && next.Seconds == 6, "No progress after ignition");
@@ -988,6 +1021,10 @@ class Jobs : ICraftSubmission
         first.output[0].count += 4;
         history.Update(local);
         Check(next.State == "Unconfirmed" && later.Done == 0, "Credited cancelled work");
+        Check(prep.Update(350, history, missing)?.Contains("Unconfirmed") == true && prep.Update(351, history, missing) == null,
+            "A stopped expedition needs one warning");
+        Check(prep.Update(352, history, ready) == "Hunting ready." && prep.Update(353, history, ready) == null,
+            "Actual readiness should finish tracking once");
         foreach (var mixer in mixers.Skip(1))
         {
             mixer.Tile.output[0].count += split[mixer];

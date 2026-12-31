@@ -27,10 +27,16 @@ namespace Workshop
 
             HomeRow(97, "Loadout    /    " + (loadouts?.Active?.Name ?? "None selected"),
                 readiness?.Summary ?? "Save what you carry to set backpack quantities and toolbelt slots.",
-                readiness?.Gaps.FirstOrDefault() ?? (readiness == null ? "Open Loadouts to get started." :
-                    "Prepare previews changes before you apply them."), readiness != null && !readiness.Ready);
-            if (Button(new Rect(731, 149, 194, 45), readiness == null ? "Loadouts" : "Prepare"))
+                history.Expedition?.Status ?? readiness?.Gaps.FirstOrDefault() ?? (readiness == null ? "Open Loadouts to get started." :
+                    "Prepare previews changes before you apply them."), history.Expedition == null && readiness != null && !readiness.Ready);
+            if (Button(new Rect(731, history.Expedition == null ? 149 : 120, 194, 45), readiness == null ? "Loadouts" : "Prepare"))
                 OpenInventory(InventoryPage.Loadouts);
+
+            if (history.Expedition != null && Button(new Rect(731, 174, 194, 45), "Stop tracking"))
+            {
+                history.Expedition = null;
+                history.Save();
+            }
 
             var stopped = history.Jobs.FirstOrDefault(j => j.Stopped);
             int trays = history.OrdersInTray;
@@ -56,7 +62,7 @@ namespace Workshop
             }
             if (Button(new Rect(731, 487, 194, 45), "Forges")) RequestedTab = WorkshopTabs.Forges;
             if (warning != null) Fill(new Rect(2, 562, 805, 50), Blocked);
-            Text(new Rect(16, 562, 785, 50), warning ?? $"Stash   {InventoryKeys.Label(false)}       Restock   {InventoryKeys.Label(true)}",
+            Text(new Rect(16, 562, 785, 50), warning ?? $"Stash   {InventoryKeys.Label(false)}       Restock   {InventoryKeys.Label(true)}       Prepare   {InventoryKeys.PrepareLabel}",
                 15, warning == null ? Secondary : Color.white, wrap: true);
             Text(new Rect(810, 574, 114, 32), "Esc close", 16, Secondary, TextAnchor.MiddleRight);
         }

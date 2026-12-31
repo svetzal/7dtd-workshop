@@ -17,6 +17,7 @@ Play locally with Easy Anti-Cheat off and no other players connected.
 Close other windows and press **Alt+J** (**Option+J** on macOS). The game keeps running.
 
 - [Get started](book/src/start.md) and [set up a base](book/src/bases.md).
+- [Prepare an expedition](book/src/loadouts.md#prepare-with-one-shortcut) with Alt+P.
 - [Set up backpack shortcuts](book/src/reference.md#backpack-shortcuts) for Stash and Restock.
 - [Organize storage](book/src/storage.md) and [prepare a loadout](book/src/loadouts.md).
 - [Submit crafting jobs](book/src/crafting.md) and [run forges](book/src/forges.md).

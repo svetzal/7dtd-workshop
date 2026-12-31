@@ -106,7 +106,8 @@ namespace Workshop
             int? selection = selectedButton;
             selectedButton = null;
             bool alt = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
-            bool shortcut = alt && !open && (InventoryKeys.Pressed(false) || InventoryKeys.Pressed(true));
+            bool prepare = alt && !open && InventoryKeys.PreparePressed;
+            bool shortcut = prepare || (alt && !open && (InventoryKeys.Pressed(false) || InventoryKeys.Pressed(true)));
             bool toggle = shortcut || (alt && Input.GetKeyDown(KeyCode.J)) || (open && Input.GetKeyDown(KeyCode.Escape));
             var activity = view.Current as IWorkshopActivity;
             bool background = !stale && activity?.HasWork == true;
@@ -191,9 +192,10 @@ namespace Workshop
                     if (shortcut && view.Current is IInventoryView storage)
                     {
                         bool restock = InventoryKeys.Pressed(true);
-                        var action = InventoryKeys.ActionFor(restock);
-                        if (action == InventoryAction.Preview) storage.PreviewInventory(restock);
-                        else
+                        var action = prepare ? InventoryKeys.PrepareAction : InventoryKeys.ActionFor(restock);
+                        // Select the source before checking range, even if the last inventory view was Find.
+                        storage.PreviewInventory(restock, prepare);
+                        if (action != InventoryAction.Preview)
                         {
                             open = false;
                             if (!suspended)

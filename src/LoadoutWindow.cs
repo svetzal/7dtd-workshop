@@ -18,7 +18,74 @@ namespace Workshop
             loadoutView == LoadoutView.Belt ? loadouts?.Active?.Belt.Length ?? 0 :
             loadoutView == LoadoutView.Supplies && loadouts?.Active != null ? supplies.Count : 0;
 
-        void ScanLoadout(EntityPlayerLocal player)
+        static string VehicleLabel(EntityVehicle vehicle) => $"{vehicle.LocalizedEntityName} #{vehicle.entityId}";
+
+        string PrepareExpedition(World world, EntityPlayerLocal player, bool spend)
+        {
+            var active = loadouts.Active;
+            if (active == null || (active.Keep.Count == 0 && active.Belt.Length == 0))
+                return "Choose a loadout with supplies or a toolbelt in Inventory > Loadouts.";
+            if (player.inventory.IsHoldingItemActionRunning()) return "Finish using your held item first.";
+            var vehicles = InventoryKeys.Vehicle ? InventorySurvey.Vehicles(world, player, Radius).Take(2).ToArray() :
+                Array.Empty<EntityVehicle>();
+            if (vehicles.Length > 1) return "Multiple vehicles nearby. Choose one in Home > Prepare.";
+            cargoVehicle = vehicles.FirstOrDefault();
+            try
+            {
+                ScanInventory(false, spend);
+                if (exchange == null) return "Storage unavailable. Try Prepare again.";
+                if (exchange.Blocker != null) return active.Name + ": " + exchange.Blocker;
+                return ApplyPreparation(player, spend);
+            }
+            finally
+            {
+                cargoVehicle = null;
+                RefreshInventory();
+            }
+        }
+
+        string ApplyPreparation(EntityPlayerLocal player, bool spend)
+        {
+            var preview = exchange;
+            if (player.inventory.IsHoldingItemActionRunning())
+                throw new InvalidOperationException("Finish using your held item first.");
+            ScanInventory(false, spend);
+            if (exchange == null) return "Storage unavailable. Try Prepare again.";
+            try { preview.Apply(exchange, () => loadouts.Save(loadoutDirectory)); }
+            catch
+            {
+                exchange = null;
+                throw;
+            }
+            var active = loadouts.Active;
+            int number = history.NextPlan;
+            inventoryWarning = false;
+            string receipt = QueueSupplies("");
+            if (history.NextPlan != number)
+            {
+                history.Expedition = new Expedition(active.Name, number);
+                if (!history.Save()) return receipt + " " + history.Warning;
+                return active.Name + ": " + receipt;
+            }
+            var current = Readiness(player, active);
+            if (current.Ready && history.Expedition != null)
+            {
+                history.Expedition = null;
+                history.Save();
+            }
+            if (inventoryWarning && receipt.Length > 0) return active.Name + ": " + receipt.TrimStart(' ', '/');
+            if (!current.Ready && history.Expedition?.Loadout == active.Name) return history.Expedition.Status;
+            var shortage = supplyCrafts.FirstOrDefault(order => order.Recipe == null);
+            if (!current.Ready && shortage != null) return $"{active.Name}: {ItemLabel(shortage.Name)}   /   {shortage.Summary}";
+            return current.Ready && (active.Belt.Length != 0 || active.Keep.Count != 0)
+                ? $"{active.Name} ready. {exchange.TransferSummary}"
+                : active.Name + ": " + (current.Gaps.FirstOrDefault() ?? current.Summary);
+        }
+
+        static LoadoutReadiness Readiness(EntityPlayerLocal player, Loadout active) =>
+            new LoadoutReadiness(active, player.bag.ItemGrid.CloneItems(), player.inventory.ItemGrid.CloneItems(), ItemLabel);
+
+        void ScanLoadout(EntityPlayerLocal player, bool spend)
         {
             toolbelt = new StorageGrid(player.inventory.ItemGrid, "Toolbelt");
             var active = loadouts.Active;
@@ -31,7 +98,14 @@ namespace Workshop
                 supplies.AddRange(active.Keep.Keys.Concat(carried).Concat(stored).Distinct()
                     .Where(filter.Include).OrderBy(categories.For).ThenBy(ItemLabel));
             if (loadoutView != LoadoutView.Preview) return;
-            exchange = new LoadoutExchange(active, toolbelt, inventory.Bag, inventory.Boxes, inventoryOptions.Mode, ItemLabel);
+            StorageGrid cargo = null;
+            if (!ReferenceEquals(cargoVehicle, null))
+            {
+                if (!InventorySurvey.Vehicles(GameManager.Instance.World, player, Radius).Any(v => ReferenceEquals(v, cargoVehicle)))
+                    throw new InvalidOperationException("Vehicle unavailable. Open Prepare again.");
+                cargo = new StorageGrid(cargoVehicle.bag.ItemGrid, VehicleLabel(cargoVehicle), cargoVehicle.SetBagModified);
+            }
+            exchange = new LoadoutExchange(active, toolbelt, inventory.Bag, inventory.Boxes, inventoryOptions.Mode, ItemLabel, spend, cargo);
             var current = new LoadoutReadiness(active, inventory.Bag.Before, toolbelt.Before, ItemLabel);
             exchange.Preview.Insert(0, "Carrying now   /   " + current.Summary);
             exchange.Preview.InsertRange(1, current.Gaps);
@@ -81,8 +155,24 @@ namespace Workshop
                         loadouts.Active = index == 0 ? null : loadouts.All[index - 1];
                         SaveLoadout(loadouts.Active == null ? LoadoutView.Manage : LoadoutView.Preview);
                     }))) return;
-            if (active != null && Button(new Rect(635, 100, 295, 41), "Preview loadout"))
+            if (active != null && loadoutView == LoadoutView.Preview)
             {
+                string source = ReferenceEquals(cargoVehicle, null) ? "Backpack only" : "With " + VehicleLabel(cargoVehicle);
+                if (Selector(new Rect(635, 100, 295, 41), source, () =>
+                {
+                    var world = GameManager.Instance.World;
+                    var vehicles = InventorySurvey.Vehicles(world, world.GetPrimaryPlayer(), Radius).ToList();
+                    return new InventoryPicker("Also unload a vehicle", new[] { "Backpack only" }.Concat(vehicles.Select(VehicleLabel)),
+                        vehicles.FindIndex(v => ReferenceEquals(v, cargoVehicle)) + 1, index =>
+                        {
+                            cargoVehicle = index == 0 ? null : vehicles[index - 1];
+                            ResetInventory();
+                        });
+                })) return;
+            }
+            else if (active != null && Button(new Rect(635, 100, 295, 41), "Preview loadout"))
+            {
+                cargoVehicle = null;
                 loadoutView = LoadoutView.Preview;
                 ResetInventory();
                 return;
@@ -165,23 +255,13 @@ namespace Workshop
                         $"{exchange.Changes} slot changes   /   Apply to move items and pay repair costs.", 16);
                     if ((CanCraft || exchange.Changes > 0) && Button(new Rect(707, 515, 223, 49), "Apply loadout"))
                     {
-                        var preview = exchange;
-                        var player = GameManager.Instance.World.GetPrimaryPlayer();
-                        if (player.inventory.IsHoldingItemActionRunning())
-                            throw new InvalidOperationException("Finish using your held item first.");
-                        ScanInventory(false);
-                        if (exchange == null) return;
-                        try { preview.Apply(exchange, () => loadouts.Save(loadoutDirectory)); }
-                        catch
-                        {
-                            exchange = null;
-                            throw;
-                        }
+                        string result = ApplyPreparation(GameManager.Instance.World.GetPrimaryPlayer(), true);
                         loadoutView = LoadoutView.Supplies;
+                        cargoVehicle = null;
+                        bool warning = inventoryWarning;
                         ResetInventory();
-                        var current = new LoadoutReadiness(active, player.bag.ItemGrid.CloneItems(),
-                            player.inventory.ItemGrid.CloneItems(), ItemLabel);
-                        inventoryMessage = QueueSupplies(current.Summary);
+                        inventoryMessage = result;
+                        inventoryWarning = warning;
                     }
                 }
             }

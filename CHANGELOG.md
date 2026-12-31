@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-31
+
 ### Added
 
 - Select **Pin my first base** on Home to save your first location.

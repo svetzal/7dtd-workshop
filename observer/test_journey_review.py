@@ -22,7 +22,7 @@ class JourneyReview(unittest.TestCase):
     def test_order_and_boundaries(self):
         steps = [preview(unmatched=1), click("Pin to box..."), click("Selection"), preview(), receipt()]
         self.assertEqual(evidence(steps)[0]["place_engine"], [0, 2, 3, 4])
-        for interruption in ("workshop.close", "stash.warning", "planner", "panel.find"):
+        for interruption in ("workshop.close", "stash.warning", "planner", "observer.gap", "panel.find"):
             self.assertEqual(evidence([preview(), event(interruption), receipt()])[0]["first_haul"], [0])
         self.assertEqual(evidence([preview(), receipt("vehicle")])[0], {"first_haul": [0]})
         self.assertEqual(evidence([preview("both"), receipt("both")])[0], {"unload_vehicle": [0, 1]})
@@ -38,6 +38,8 @@ class JourneyReview(unittest.TestCase):
         actions = [event("panel.craft"), click("Submit plan"), event("craft.queued", item="resourceRepairKit"),
                    event("panel.progress"), click("Resume"), click("Workshop order")]
         self.assertEqual(evidence(actions)[0], {"repair_kits": [0, 2, 3], "recover_order": [3, 4, 5]})
+        actions[4] = click("Craft extra + resume")
+        self.assertEqual(evidence(actions)[0]["recover_order"], [3, 4, 5])
         actions[2] = event("craft.failed", item="resourceRepairKit")
         self.assertEqual(evidence(actions)[0]["repair_kits"], [0])
 

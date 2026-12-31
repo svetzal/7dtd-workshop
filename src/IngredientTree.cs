@@ -9,6 +9,7 @@ namespace Workshop
         public string Name, Icon, Action;
         public long Have, Need;
         public int Depth;
+        public ItemStack Ingredient;
         public bool Blocked, WaitForStation;
         public RecipeOption Step;
     }
@@ -71,7 +72,7 @@ namespace Workshop
                     long missing = Math.Max(0, need - have);
                     stock[key] = Math.Max(0, have - need);
                     var row = new IngredientRow { Name = SupplyNames.Display(item), Icon = item.GetIconName(),
-                        Depth = depth, Have = have, Need = need, Action = "In stock" };
+                        Depth = depth, Ingredient = ingredient, Have = have, Need = need, Action = "In stock" };
                     rows.Add(row);
                     if (missing == 0) continue;
                     row.Blocked = true;
@@ -142,7 +143,7 @@ namespace Workshop
                         }
                         rows.RemoveRange(start - 1, rows.Count - start + 1);
                         row = new IngredientRow { Name = SupplyNames.Display(item), Icon = item.GetIconName(),
-                            Depth = depth, Have = have, Need = need, Blocked = true };
+                            Depth = depth, Ingredient = ingredient, Have = have, Need = need, Blocked = true };
                         rows.Add(row);
                     }
                     if (fallback != null)

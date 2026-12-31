@@ -85,7 +85,11 @@ namespace WorkshopObserver
         internal void Sample(float now, ItemStackGrid bag, ItemStackGrid storage, object overlay)
         {
             elapsed = (int)((now - start) * 1000);
-            if (ActionFailed) throw new InvalidOperationException("Workshop action recording failed.");
+            if (ActionFailure != null)
+            {
+                Emit("observer.gap", ",\"error\":\"" + ActionFailure + "\"");
+                ActionFailure = null;
+            }
             if (pack == null)
                 Emit("start", $",\"observer\":\"{typeof(Session).Assembly.GetName().Version}\",\"game\":\"{Constants.cVersionMajor}.{Constants.cVersionMinor}.{Constants.cVersionBuild}\"");
             Inventory("backpack", bag, ref pack);
@@ -98,6 +102,18 @@ namespace WorkshopObserver
             }
             if (box != null) Inventory("container", box, ref contents);
             if (overlay == null) return;
+            try { SampleWorkshop(overlay); inGap = false; }
+            catch (Exception error) when (!(error is IOException))
+            {
+                // A planner revision can temporarily invalidate reflection and patch targets.
+                if (!inGap) Emit("observer.gap", ",\"error\":\"" + error.GetType().Name + "\"");
+                inGap = true;
+            }
+        }
+
+        bool inGap;
+        void SampleWorkshop(object overlay)
+        {
             var loader = Read(overlay, "view");
             var current = Read(loader, "Current");
             int build = (int)Read(loader, "Revision");

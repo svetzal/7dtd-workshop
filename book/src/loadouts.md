@@ -160,6 +160,12 @@ Workshop tries a workstation first. For recipes you can make by hand, it can use
 Hand crafts use the game's normal delivery. Apply the loadout again to move those items to saved toolbelt slots.
 If the queue is full or already contains that item, wait for it to finish before you retry.
 
+Concrete Mix and Cobblestone Rocks both need Small Stones. Workshop counts the
+stones for earlier supplies before it offers the next batch. Concrete Mix needs
+a Cement Mixer. For Cobblestone Rocks, check your Clay Soil and Small Stones.
+If Workshop can make some of a supply, it can start a smaller batch even
+when it needs to craft an ingredient first.
+
 Workshop keeps the target between trips. Stash alone does not start another batch.
 
 **Craft missing** starts on for each loadout, including existing ones.

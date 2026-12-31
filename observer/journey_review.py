@@ -92,7 +92,7 @@ def evidence(events):
         name = event["event"]
         d = event.get("details", {})
         button = d.get("control")
-        if event["ms"] - previous > 300000 or name in ("workshop.close", "planner", "stop"):
+        if event["ms"] - previous > 300000 or name in ("workshop.close", "planner", "observer.gap", "stop"):
             pending.clear()
             source = None
             trace.clear()
@@ -145,7 +145,7 @@ def evidence(events):
             else:
                 pending["progress"] = i
             step("repair_kits", 2, i)
-        elif button == "Resume" and "progress" in pending:
+        elif button in ("Resume", "Craft extra + resume") and "progress" in pending:
             step("recover_order", 0, pending["progress"])
             step("recover_order", 1, i)
         elif name == "panel.craft":

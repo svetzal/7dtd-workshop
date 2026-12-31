@@ -60,7 +60,7 @@ namespace WorkshopObserver
             var session = active;
             if (session == null) return;
             try { write(session); }
-            catch (Exception) { session.ActionFailed = true; active = null; }
+            catch (Exception error) { session.ActionFailure = error.GetType().Name; }
         }
 
         static void Refresh(object __instance) =>
@@ -135,7 +135,7 @@ namespace WorkshopObserver
 
     internal sealed partial class Session
     {
-        internal bool ActionFailed;
+        internal string ActionFailure;
 
         internal void Action(string name, object details)
         {

@@ -139,8 +139,20 @@ class Checks
         try { apply.Invoke(view, new object[] { null, true }); throw new Exception("Swallowed game failure"); }
         catch (TargetInvocationException e) when (e.InnerException is InvalidOperationException) {}
         record.Sample(17, bag, null, host);
+        // Load a second copy with the same type names, as the game does on planner reload.
+        var replacement = Assembly.Load(File.ReadAllBytes(typeof(Diagnostics).Assembly.Location)).GetType("Workshop.Diagnostics", true);
+        Actions.Attach(record, replacement, loader.GetType(), host.GetType());
+        var fresh = FormatterServices.GetUninitializedObject(replacement);
+        var nextButton = AccessTools.DeclaredMethod(replacement, "Button");
+        game.Patch(nextButton, prefix: new HarmonyMethod(typeof(Checks), nameof(Input)));
+        nextButton.Invoke(fresh, new object[] { new Rect(), "Apply loadout", false });
+        // An incompatible callback and a missing overlay field must not end the session.
+        AccessTools.Method(typeof(Actions), "Edited").Invoke(null, new object[] { new object() });
+        record.Sample(17, bag, null, new object());
+        record.Sample(17, bag, null, host);
+        nextButton.Invoke(fresh, new object[] { new Rect(), "Apply loadout", false });
         record.Finish(17);
         Click("Apply loadout");
-        if (record.ActionFailed) throw new Exception("Action capture failed");
+        if (record.ActionFailure != null) throw new Exception("Action capture failed");
     }
 }

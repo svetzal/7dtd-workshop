@@ -27,7 +27,7 @@ namespace Workshop
         }
 
         public static string Plan(XUiC_CraftingQueue queue, Recipe recipe, int requested,
-            IEnumerable<StorageGrid> sources, Action<int> preview)
+            IEnumerable<StorageGrid> sources, Action<int> preview, Dictionary<int, long> held = null)
         {
             if (queue == null) return "Player crafting unavailable";
             if (Pending(queue, recipe)) return "Already in player queue";
@@ -42,7 +42,8 @@ namespace Workshop
             foreach (var cost in costs)
             {
                 long needed = (long)requested * cost.Count;
-                long available = 0;
+                long available = 0, reserved = 0;
+                if (held != null) held.TryGetValue(cost.Item.type, out reserved);
                 foreach (var grid in grids)
                 for (int i = 0; i < grid.After.Length && available < needed; i++)
                 {
@@ -50,13 +51,16 @@ namespace Workshop
                     if (grid.Locked[i] || stack == null || stack.IsEmpty() || stack.itemValue.HasQuality ||
                         stack.itemValue.HasMods() || stack.itemValue.Metadata?.Count > 0 ||
                         !cost.Item.EqualsForMerging(stack.itemValue)) continue;
-                    int take = (int)Math.Min(stack.count, needed - available);
+                    long keep = Math.Min(stack.count, reserved);
+                    reserved -= keep;
+                    int take = (int)Math.Min(stack.count - keep, needed - available);
+                    if (take == 0) continue;
                     withdrawals.Add((grid, i, take));
                     available += take;
                 }
+                if (available < cost.Count) return $"Short of {SupplyNames.Display(cost.Item.ItemClass)} for hand crafting";
                 crafts = Math.Min(crafts, (int)(available / cost.Count));
             }
-            if (crafts == 0) return "Short of ingredients for hand crafting";
             if (preview != null) { preview(crafts); return null; }
             if (crafts != requested) return "Ingredients changed. Preview again.";
 

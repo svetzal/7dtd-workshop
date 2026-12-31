@@ -8,6 +8,7 @@ namespace Workshop
     public sealed partial class Diagnostics
     {
         int watched = -1, stationPage, treePage;
+        Vector2 costScroll;
         readonly HashSet<int> collapsed = new HashSet<int>();
         ProgressBranch detail;
         bool showStations;
@@ -16,6 +17,7 @@ namespace Workshop
         void Watch(int index)
         {
             watched = index;
+            costScroll = Vector2.zero;
             stationPage = treePage = 0;
             collapsed.Clear();
             detail = null;
@@ -95,6 +97,20 @@ namespace Workshop
                 Text(new Rect(350, 130, resume ? 458 : 575, 42), selectedJob.Status, 14, Color.white, bold: true, wrap: true);
                 if (resume && Button(new Rect(816, 134, 111, 34), "Resume"))
                     history.Resume(selectedJob);
+                if (selectedJob.ExtraCost != null)
+                {
+                    Fill(new Rect(342, 174, 590, 328), Ink);
+                    Text(new Rect(352, 180, 564, 34), "Missing item   /   Extra ingredients to spend", 17, Gold);
+                    var style = new GUIStyle(GUI.skin.label) { fontSize = 16, wordWrap = true, richText = false };
+                    var costs = new GUIContent(selectedJob.ExtraCost);
+                    var content = new Rect(0, 0, 536, style.CalcHeight(costs, 536));
+                    costScroll = GUI.BeginScrollView(new Rect(352, 218, 564, 218), costScroll, content);
+                    GUI.Label(content, costs, style);
+                    GUI.EndScrollView();
+                    if (Button(new Rect(352, 448, 280, 44), "Craft extra + resume"))
+                        history.Resume(selectedJob, true);
+                    return;
+                }
             }
             else
             {

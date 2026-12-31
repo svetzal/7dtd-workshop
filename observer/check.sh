@@ -35,10 +35,10 @@ def one(name):
 assert [e["event"] for e in events if "details" not in e] == [
     "start", "backpack", "planner", "panel.stash", "stash.preview", "stash.warning",
     "backpack", "stash.receipt", "container.open", "container", "planner", "workshop.close",
-    "bookmark", "container.close", "panel.loadouts", "backpack", "stop"]
+    "bookmark", "container.close", "panel.loadouts", "backpack", "observer.gap", "observer.gap", "stop"]
 assert events[7]["slots"] == 0 and one("stash.receipt")["items"] == 20 and one("container")["units"] == 23
 assert events[11]["revision"] == 2 and one("bookmark")["ms"] == 5000
-assert [e["details"]["control"] for e in events if e["event"] == "button"] == ["Switch Carry / Up to", "Apply loadout"]
+assert [e["details"]["control"] for e in events if e["event"] == "button"] == ["Switch Carry / Up to", "Apply loadout", "Apply loadout", "Apply loadout"]
 assert one("inventory.applied")["details"]["changes"][0]["before"]["quantity"] == 20
 assert one("loadout.saved")["details"]["craftMissing"]
 scan = one("loadout.scan")["details"]
@@ -55,6 +55,7 @@ assert one("loadout.applied")["details"]["changes"][0]["after"]["quantity"] == 2
 assert one("loadout.apply")["details"]["spend"]
 assert "Inventory changed" in one("loadout.failed")["details"]["error"]
 html = path.with_suffix(".html").read_text()
+assert "Workshop observation gap" in html
 assert "Possible first_haul" in html and "Base &lt;Repair&gt;" in html and "Up to · 20000 casinoCoin" in html
 assert "resourceWood · Missing station" in html and "empty → 23 resourceWood" in html
 print("Observer transfer, reload, bookmark, clicks, loadout, craft decisions and timeline passed.")

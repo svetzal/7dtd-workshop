@@ -29,7 +29,7 @@ namespace Workshop
         public static SupplyCraft Preview(string name, int shortage, IEnumerable<Recipe> recipes,
             CraftHistory history, WorkshopBase site, Func<Recipe, int> yield,
             Func<Recipe, int, Action<RecipeOption>, string> check, Func<string, string> label,
-            XUiC_CraftingQueue queue = null, Func<Recipe, Recipe> prepare = null, IEnumerable<StorageGrid> sources = null)
+            XUiC_CraftingQueue queue = null, Func<Recipe, Recipe> prepare = null, IEnumerable<StorageGrid> sources = null, Dictionary<int, long> earlierInputs = null)
         {
             var result = new SupplyCraft { Name = name, Summary = $"Short {shortage}   /   No stackable recipe" };
             foreach (var recipe in recipes)
@@ -63,14 +63,29 @@ namespace Workshop
                     var prepared = prepare(recipe);
                     if (prepared != null)
                     {
+                        string stationError = error;
+                        var held = history.Held(site);
+                        if (earlierInputs != null)
+                            foreach (var pair in earlierInputs)
+                            {
+                                held.TryGetValue(pair.Key, out long countHeld);
+                                held[pair.Key] = countHeld + pair.Value;
+                            }
                         error = HandCraft.Plan(queue, prepared, count, sources, crafts =>
-                            chosen = new RecipeOption(recipe, prepared, crafts));
+                            chosen = new RecipeOption(recipe, prepared, crafts), held);
+                        if (error != null) error = stationError + "   /   " + error;
                         if (error == null) result.HandRecipe = prepared;
                     }
                 }
                 if (error != null || chosen == null) { result.Summary = error ?? "Cannot craft here"; continue; }
                 result.Recipe = recipe;
                 result.Crafts = chosen.Original == recipe ? chosen.Crafts : count;
+                if (earlierInputs != null && !chosen.Original.materialBasedRecipe)
+                    foreach (var stack in chosen.Prepared.ingredients)
+                    {
+                        earlierInputs.TryGetValue(stack.itemValue.type, out long used);
+                        earlierInputs[stack.itemValue.type] = used + (long)stack.count * chosen.Crafts;
+                    }
                 string inputs = string.Join(", ", chosen.Prepared.ingredients.Select(stack =>
                     $"{(long)stack.count * chosen.Crafts:N0} {label(stack.itemValue.ItemClass.GetItemName())}"));
                 long made = (long)chosen.Crafts * chosen.Prepared.count;
@@ -118,6 +133,7 @@ namespace Workshop
 
     public sealed partial class Diagnostics
     {
+        readonly Dictionary<int, long> supplyInputs = new Dictionary<int, long>();
         readonly List<SupplyCraft> supplyCrafts = new List<SupplyCraft>();
         bool CanCraft => supplyCrafts.Any(order => order.Recipe != null);
 
@@ -128,9 +144,9 @@ namespace Workshop
             var order = SupplyCraft.Preview(name, shortage, CraftingManager.GetAllRecipes(), history, inventorySite,
                 recipe => XUiM_Recipes.GetRecipeCraftOutputCount(ui, recipe),
                 (recipe, count, show) => Survey.Submit(GameManager.Instance.World, player, recipe, count, 1,
-                    history.NextPlan, inventorySite, preview: show), ItemLabel, PlayerQueue,
+                    history.NextPlan, inventorySite, preview: show, earlierInputs: supplyInputs), ItemLabel, PlayerQueue,
                 recipe => CraftRequest.Restriction(recipe, player, 1) == null ? Survey.Prepare(recipe, player, 1) : null,
-                HandCraft.Sources(inventory.Bag, inventory.Boxes, Settings.Sources));
+                HandCraft.Sources(inventory.Bag, inventory.Boxes, Settings.Sources), supplyInputs);
             supplyCrafts.Add(order);
             return order;
         }
@@ -152,7 +168,7 @@ namespace Workshop
                     {
                         var fresh = new InventorySurvey(world, player, inventorySite, inventoryOptions, categories);
                         problem = HandCraft.Plan(PlayerQueue, order.HandRecipe, order.Crafts,
-                            HandCraft.Sources(fresh.Bag, fresh.Boxes, Settings.Sources), null);
+                            HandCraft.Sources(fresh.Bag, fresh.Boxes, Settings.Sources), null, history.Held(inventorySite));
                     }
                     if (problem == null) hand.Add($"{order.Crafts * order.HandRecipe.count} {ItemLabel(order.Name)}");
                     else failures.Add(ItemLabel(order.Name) + "   /   " + problem);

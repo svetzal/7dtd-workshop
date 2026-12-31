@@ -57,6 +57,7 @@ namespace Workshop
             if (action == InventoryAction.Prepare || action == InventoryAction.PrepareAndSpend)
                 return PrepareExpedition(world, player, action == InventoryAction.PrepareAndSpend);
             inventory = new InventorySurvey(world, player, inventorySite, inventoryOptions, categories);
+            supplyInputs.Clear();
             supplyCrafts.Clear();
             return TransferBackpack(action, inventory.Bag, inventory.Boxes, inventoryOptions.Mode, loadouts.Active,
                 ItemLabel, (name, count) => PreviewSupply(player, name, count), QueueSupplies);
@@ -150,6 +151,7 @@ namespace Workshop
             organization = null;
             var previous = transfer;
             var earlierOrders = supplyCrafts.Select(o => (o.Name, o.Recipe, o.Crafts, o.Summary)).ToList();
+            supplyInputs.Clear();
             supplyCrafts.Clear();
             exchange = null;
             inventory = null;

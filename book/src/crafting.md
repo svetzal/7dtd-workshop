@@ -78,7 +78,9 @@ alternatives when an ingredient, tool or station is missing.
 
 Follow the submitted jobs in Progress. Workshop checks fuel,
 space in **Output**, queue slots and live supplies again before each stage. Later
-stages do not reserve stock.
+stages reserve ingredients for that order at the same base. Other Workshop
+orders can use the surplus. You can still move or use those items yourself.
+If you do, [check the order in Progress](progress.md#when-an-order-stops).
 
 Forge recipes use existing smelted units. Use Forges to replenish those units.
 Workshop stops a branch if it encounters a cycle, reaches 32 levels or exhausts

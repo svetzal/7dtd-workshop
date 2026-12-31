@@ -30,6 +30,9 @@ def review(events):
     preview = receipt = None
     for index, event in enumerate(events):
         name = event["event"]
+        if name == "observer.gap":
+            preview = receipt = None
+            yield index, "Workshop observation gap. Recording continued."
         if name == "bookmark":
             yield index, "Bookmark"
         details = event.get("details", {})

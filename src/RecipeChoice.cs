@@ -220,8 +220,8 @@ namespace Workshop
             return error ?? HandCraft.Commit(queue, option.Prepared, option.Crafts, reserved.StorageChanges());
         }
 
-        // Supply targets can use a smaller direct batch. Explicit craft orders stay exact.
-        public RecipeOption PartialSupply(RecipeOption target)
+        // Supply targets can use a smaller batch, including intermediate crafts. Explicit craft orders stay exact.
+        public RecipeOption PartialSupply(RecipeOption target, IngredientTree tree)
         {
             if (StationBlocker(target.Original) != null) return null;
             int low = 1, high = target.Crafts - 1;
@@ -230,7 +230,16 @@ namespace Workshop
             {
                 int count = low + (high - low) / 2;
                 var trial = new RecipeOption(target.Original, target.Prepared, count);
-                if (Evaluate(trial, out _, out _, out _) == null)
+                string error = Evaluate(trial, out _, out bool shortage, out _);
+                bool possible = error == null;
+                if (!possible && shortage && tree != null && !trial.Original.materialBasedRecipe)
+                {
+                    var probe = (CraftPlanner)MemberwiseClone();
+                    probe.missingInputs = true;
+                    var rows = tree.Describe(trial, probe);
+                    possible = probe.Components(trial, rows, ref error, null, out _) != null;
+                }
+                if (possible)
                 {
                     best = trial;
                     low = count + 1;
@@ -238,6 +247,23 @@ namespace Workshop
                 else high = count - 1;
             }
             return best;
+        }
+
+        // Only draft previews carry these holds forward. Never add them to a queue write.
+        public void HoldLaterInputs(List<IngredientRow> rows, Dictionary<int, long> remaining)
+        {
+            reserved = reserved.Copy();
+            var parents = new Stack<IngredientRow>();
+            foreach (var row in rows)
+            {
+                while (parents.Count > row.Depth) parents.Pop();
+                if (row.Depth == 0 || remaining.ContainsKey(parents.Peek().Ingredient.itemValue.type))
+                {
+                    int count = (int)Math.Min(int.MaxValue, Math.Min(row.Have, row.Need));
+                    if (count > 0) reserved.Take(new ItemStack(row.Ingredient.itemValue, count), 1);
+                }
+                parents.Push(row);
+            }
         }
 
         public string StationBlocker(Recipe recipe)
@@ -265,7 +291,7 @@ namespace Workshop
         // Recheck the live tree after each pickup. Never replace lost inputs by silently
         // expanding the remaining work beyond the quantities the player submitted.
         public List<CraftQuote> Components(RecipeOption root, List<IngredientRow> rows, ref string reason,
-            Dictionary<int, long> allowed, out Dictionary<int, long> remaining)
+            CraftContinuation continuation, out Dictionary<int, long> remaining)
         {
             remaining = null;
             if (!missingInputs || root.Original.materialBasedRecipe) return null;
@@ -285,15 +311,28 @@ namespace Workshop
             }
             var amounts = missing.GroupBy(r => r.Step.Original.itemValueType)
                 .ToDictionary(g => g.Key, g => g.Sum(r => r.Need - r.Have));
-            if (allowed != null)
+            if (continuation != null)
             {
-                foreach (var row in missing)
+                var extra = new List<string>();
+                foreach (var group in missing.GroupBy(r => r.Step.Original.itemValueType))
                 {
-                    int type = row.Step.Original.itemValueType;
-                    allowed.TryGetValue(type, out long limit);
-                    long gap = amounts[type] - limit;
+                    continuation.Remaining.TryGetValue(group.Key, out long limit);
+                    long gap = amounts[group.Key] - limit;
                     if (gap <= 0) continue;
-                    reason = $"Restore {gap:N0} {row.Name} before resuming.";
+                    var row = group.First();
+                    var recipe = row.Step.Prepared;
+                    long batches = group.Sum(r => (long)r.Step.Crafts) - (limit + recipe.count - 1) / recipe.count;
+                    if (batches <= 0) continue;
+                    var costs = recipe.ingredients.Select(i =>
+                        $"{i.count * batches:N0} {SupplyNames.Display(i.itemValue.ItemClass)}");
+                    extra.Add($"{gap:N0} {row.Name}   /   " + string.Join(", ", costs));
+                }
+                var job = continuation.Root;
+                string cost = string.Join("\n", extra);
+                if (extra.Count > 0 && job.ApprovedCost != cost)
+                {
+                    job.ExtraCost = cost;
+                    reason = CraftHistory.ReplacementPrompt;
                     return null;
                 }
             }

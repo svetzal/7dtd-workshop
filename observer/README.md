@@ -24,6 +24,10 @@ For a comparison, start with a similar number of occupied slots and use the same
 Check the time to the last relevant change and the number of container visits. Check what
 was left after Stash. A visit after a receipt is a reason to look closer, not proof of a problem.
 
+If a Workshop callback fails during a planner reload, **observer.gap** marks the
+gap in the timeline. Recording continues. Check later actions before you infer
+what the player did during the gap.
+
 ## Compare sessions with ET
 
 Run `python3 -B observer/report.py --stage mid` to label the latest recording.

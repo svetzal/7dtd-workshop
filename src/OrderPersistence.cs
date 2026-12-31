@@ -32,6 +32,9 @@ namespace Workshop
                         foreach (var part in Claims(root))
                             if (root.Status == $"Check {part.Name} queue and tray. Resume checks again without reordering.")
                                 root.Status = CheckStation(part.Name);
+                        if (root.Stopped && root.Status != null &&
+                            (root.Status.StartsWith("Restore ") || root.Status == CraftHistory.ReplacementPrompt))
+                            root.Status = "Select Resume to check stock and review extra crafting costs.";
                         Jobs.Add(root);
                         if (!input.ReadBoolean()) continue;
                         var recipe = PlanFiles.ReadRecipe(input, recipes);

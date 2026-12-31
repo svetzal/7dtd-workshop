@@ -153,7 +153,30 @@ class ForgeInventory
             var quote = Quote();
             Check(quote.Crafts == 8 && quote.HandRecipe == recipe && quote.Summary.Contains("Still short 12") &&
                 !slot.HasRecipe() && chest[1].count == 8, "Unsafe partial preview: " + quote.Summary);
+            var used = new Dictionary<int,long>();
+            // Concrete mix and cobblestone share small stones. The mixer gets five first.
+            var concrete = Empty<Recipe>();
+            concrete.itemValueType = 4;
+            concrete.count = 1;
+            concrete.craftingArea = "cementMixer";
+            concrete.ingredients = recipe.ingredients;
+            var cobble = Empty<Recipe>();
+            cobble.itemValueType = 3;
+            cobble.count = 1;
+            cobble.craftingArea = "";
+            cobble.ingredients = new List<ItemStack> { Stack(1, 1), Stack(2, 1) };
+            var mixer = SupplyCraft.Preview(names[4], 5, new[] { concrete }, history, null,
+                r => 1, (r, n, show) => { show(new RecipeOption(r, r, n)); return null; }, n => n, earlierInputs: used);
+            var player = SupplyCraft.Preview(names[3], 8, new[] { cobble }, history, null,
+                r => 1, (r, n, show) => "No workbench", n => n, queue, r => r, Inputs(), used);
+            Check(mixer.Crafts == 5 && player.Crafts == 3 && chest[1].count == 8,
+                "Two loadout supplies promised the same stock: " + player.Summary);
+            int free = 0;
+            Check(HandCraft.Plan(queue, recipe, 8, Inputs(), n => free = n, new Dictionary<int,long>{{2,3}}) == null &&
+                free == 5, "Player preview included held inputs");
             chest.SetLocked(1, true);
+            Check(Quote().Summary.Contains("No workbench") && Quote().Summary.Contains("hand crafting"),
+                "Player fallback hid the workstation blocker");
             Check(HandCraft.Plan(queue, recipe, 8, Inputs(), null) != null && !slot.HasRecipe() &&
                 chest[0].count == 20, "Locked supplies spent");
             chest.SetLocked(1, false);

@@ -46,7 +46,17 @@ waiting. Return within range or free a queue slot or make room in **Output**. Wo
 checks again during active play when pickup is allowed.
 
 For a stopped order, Workshop checks the remaining work against current stock.
-It does not automatically remake ingredients from a completed stage.
+If you reopen a stopped order, select **Resume** to check stock again.
+
+For example, a Steel Pickaxe needs 15 Duct Tape. You had one when you
+submitted the order, so Workshop planned to make 14. If that one goes missing,
+Workshop shows the cost of making one more.
+
+- To use your own Duct Tape, put one in your backpack and select **Resume**.
+- To spend more materials, check the extra ingredients first. Select **Craft extra + resume**.
+  Workshop checks the cost again and continues the same order.
+
+If a raw material is missing, supply it and select **Resume**. You do not need to submit another pickaxe.
 
 ### Finish a stopped Repair Kit order
 

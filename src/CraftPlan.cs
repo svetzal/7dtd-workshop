@@ -120,6 +120,7 @@ namespace Workshop
                 var steps = planner.Components(option, row.Tree, ref row.Warning, null, out var remaining);
                 if (steps != null)
                 {
+                    planner.HoldLaterInputs(row.Tree, remaining);
                     foreach (var part in row.Tree.Where(r => r.Step != null))
                     {
                         string when = remaining.ContainsKey(part.Step.Original.itemValueType) ? "Later" : "First";

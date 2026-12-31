@@ -7,6 +7,10 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Craft extra + resume** shows the extra ingredients a stopped order needs before you spend them.
+- Workshop protects stock for later crafting stages from other orders at the same base.
+- Loadout supplies share ingredients in preview. Smaller batches can include ingredient jobs.
+  If hand crafting fails, you can also see why the workstation could not start.
 - **Loadouts > Supplies** shows only saved items. Select **Remove** to clear a target or
   **Find / add...** to search saved items, your backpack and storage.
 - Select **Pin to box...** in Stash to change a proposed destination before you apply the transfer.

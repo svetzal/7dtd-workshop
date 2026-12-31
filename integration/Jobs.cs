@@ -429,7 +429,12 @@ class Jobs : ICraftSubmission
                 stock.Stations.AddRange(stations);
                 foreach (var pair in bins) stock.Bins.Add(pair.Key, pair.Value);
                 var empty = new BaseStock(new WorkshopBase("Empty", default, 10));
-                var row = CraftPlan.Preview(new List<BaseStock>{ empty, stock }, new List<CraftRequest>{order}, tree).Single();
+                XUiC_WorkshopPlan.Edit(true, false, tape, 1, 1);
+                var later = new CraftRequest { Options = { new RecipeOption(tape, tape, 1) } };
+                var draftRows = CraftPlan.Preview(new List<BaseStock>{ empty, stock }, new List<CraftRequest>{order, later}, tree);
+                var row = draftRows.First();
+                Check(draftRows.Last().Warning != null, "Draft offered glue already needed for tape");
+                XUiC_WorkshopPlan.Remove(1, 2);
                 Check(row.Site == stock.Site && row.Choices[0].Warning != null, "Recursive plan chose an empty site");
                 XUiC_WorkshopPlan.Edit(true, true, null, 0, 0);
                 Check(row.Warning == null && row.Tree.Single(i => i.Name == "Tape").Action.StartsWith("Later") &&
@@ -453,6 +458,9 @@ class Jobs : ICraftSubmission
         string error = Submit(null);
         Check(error != null && error.Contains("Cotton") && error.Contains("Short 1") &&
             bag[4].count == 772 && !history.Jobs.Any(), "Missing leaf spent resources or wrong message: " + error);
+        RecipeOption partial = null;
+        Check(Submit(null, supplyPreview: choice => partial = choice) == null && partial?.Crafts == 19 &&
+            !history.Jobs.Any() && bag[6].count == 43, "Partial recursive loadout quote spent stock or missed 19 kits");
         bag[6].count = 44;
         RecipeOption proposed = null;
         Check(Submit(null, supplyPreview: choice => proposed = choice) == null && proposed?.Prepared == kit &&
@@ -464,6 +472,15 @@ class Jobs : ICraftSubmission
         Reload();
         var root = history.Jobs.Single();
         Check(root.Site == site && site.Name == "Workshop", "Lost named base");
+        var competing = new Dictionary<string, List<Survey.Source>>();
+        Survey.IncludeBackpack(competing, bag, new HashSet<string>(names));
+        var rival = Product(1, "", Stack(3, 1));
+        Check(Survey.Dispatch(world, 42, new CraftRequest { Options = { new RecipeOption(rival, rival, 1) } },
+            new List<CraftStation> { new CraftStation { Tile = bench, Name = "Bench", FreeSlots = 3, Accepts = r => true } },
+            competing, 2, site: site)?.Contains("Short") == true && bag[1].count == 2,
+            "Another order spent the saved tape during glue production");
+        Check(history.Held(site)[4] == 6 && history.Held(site)[5] == 82 && history.Held(site)[2] == 20,
+            "Reservation counted undelivered output or lost stocked ingredients");
         history.Collect(new HashSet<TileEntityWorkstation>(), bag, site);
         Check(history.NeedsBase(site) && !root.Stopped, "Unloaded station lost tracking");
         lab.queue.Last().StartingEntityId = 99;
@@ -594,6 +611,8 @@ class Jobs : ICraftSubmission
         bag[3] = Stack(5, 140);
         Check(Submit(new CraftContinuation(history.Jobs.Single(), new Dictionary<int,long>())) != null && bag[2].count == 20 && bench.queue.Last() == null,
             "Lost intermediate triggered replacement");
+        Check(root.ExtraCost != null && root.ExtraCost.Contains("20 Tape") && root.ExtraCost.Contains("140 Cloth"),
+            "No replacement costs before extra work: " + root.ExtraCost);
         Check(root.FinishedWork == root.PlannedWork && root.Estimate == 0 && root.Branches.Count == 7,
             "Completed tree missing or total incorrect");
         var fresh = CraftHistory.For((World)FormatterServices.GetUninitializedObject(typeof(World)));
@@ -639,6 +658,30 @@ class Jobs : ICraftSubmission
         Reload();
         Check(history.Jobs.Single().Branches.Count(b => b.Jobs.Contains(history.Jobs.Single().Components.Single())) == 2,
             "Recovery lost the shared dependency");
+        world = (World)FormatterServices.GetUninitializedObject(typeof(World));
+        history = CraftHistory.For(world);
+        bench.queue = new RecipeQueueItem[4];
+        tree = new IngredientTree(new List<Recipe>{kit}, new[]{tape, glue, cloth}, r => r, r => null);
+        order.Options[0] = new RecipeOption(kit, kit, 20);
+        bag[0] = Stack(2,20);
+        bag[1] = Stack(3,1);
+        bag[2] = Stack(4,18);
+        bag[3] = Stack(5,140);
+        Check(Submit(null) == null, "Cannot start replacement scenario");
+        root = history.Jobs.Single();
+        bag[1] = ItemStack.Empty;
+        Complete(lab, glue, 1);
+        bag[2].count++;
+        Tick();
+        Check(root.Stopped && root.ExtraCost == "1 Tape   /   1 Glue, 7 Cloth" && bench.queue.Last() == null,
+            "Missing tape spent before approval: " + root.ExtraCost + root.Status);
+        history.Resume(root, true);
+        Tick();
+        Check(bench.queue.Last()?.Recipe == tape && bench.queue.Last().Multiplier == 20 && bag[3].IsEmpty(),
+            "Approved tape did not resume with the existing glue");
+        Complete(bench, tape, 20);
+        Tick();
+        Check(bench.queue.Last()?.Recipe == kit && history.Jobs.Single() == root, "Replacement lost root order");
         Console.WriteLine("Progress passed stable roots, branch collapse, station links, weighted work and parallel ETA.");
         Console.WriteLine("Repair kits passed raw shortage, chemistry, parallel cloth, tape, assembly and pickup.");
     }

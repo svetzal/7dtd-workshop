@@ -58,6 +58,7 @@ namespace Workshop
                 var snapshot = new BaseStock(site) { Loading = !site.Ready(world) };
                 if (preview) snapshots.Add(snapshot);
                 var current = ReadSite(world, player, requested, names, snapshot, ref skipped);
+                if (preview) CraftHistory.For(world).Protect(site, snapshot.Bins);
                 if (site == Bases.Selected) board = current;
             }
             return (includeCraftPlan ? CraftPlan.Preview(snapshots, requests, tree,

@@ -20,6 +20,7 @@ namespace Workshop
 
     internal sealed partial class CraftHistory
     {
+        internal const string ReplacementPrompt = "Supply the missing items and Resume, or approve extra crafting.";
         internal const string PickupWarning = "Ingredient pickup unconfirmed. Check Output before resuming.";
         internal static string CheckStation(string name) => $"Check the queue and Output at {name}. Then select Resume.";
 
@@ -46,9 +47,11 @@ namespace Workshop
         public bool CanResume(SubmittedJob job) => job.Stopped &&
             (Claims(job).Any(p => p.CheckTray) || waiting.Any(w => w.Final == job));
 
-        public void Resume(SubmittedJob job)
+        public void Resume(SubmittedJob job, bool approve = false)
         {
             if (!CanResume(job)) return;
+            job.ApprovedCost = approve ? job.ExtraCost : null;
+            job.ExtraCost = null;
             // Only a deliberate retry may use stock the player recovered from an unconfirmed tray.
             foreach (var part in Claims(job)) part.Retry();
             var pending = waiting.SingleOrDefault(w => w.Final == job);
@@ -95,12 +98,66 @@ namespace Workshop
                 final.Status = "Check station queues before resuming.";
                 var continuation = new CraftContinuation(final, pending.Remaining);
                 string error = submit(pending.Recipe, final.Total, pending.Tier, final.Plan, continuation);
+                final.ApprovedCost = null;
                 if (error == null) continue;
                 final.Stopped = !continuation.WaitForStation;
                 final.Status = continuation.WaitForStation ? "Auto retry   /   " + error : error;
                 if (final.Stopped || prior != final.Status) Save();
             }
         }
+        // Protect only inputs still needed by an unqueued parent. Outputs in a station
+        // and work still to be made are not stock. The original order can use its own share.
+        public Dictionary<int, long> Held(WorkshopBase site, SubmittedJob owner = null)
+        {
+            var held = new Dictionary<int, long>();
+            foreach (var stage in waiting.Where(w => w.Final != owner && w.Final.Site == site))
+            {
+                var needed = new Dictionary<int, long>();
+                var parents = new Stack<ProgressBranch>();
+                foreach (var branch in stage.Final.Branches)
+                {
+                    while (parents.Count > branch.Depth) parents.Pop();
+                    if (branch.Product != 0 && (parents.Count == 0 || parents.Peek().Waiting))
+                    {
+                        needed.TryGetValue(branch.Product, out long count);
+                        needed[branch.Product] = count + branch.Need;
+                    }
+                    parents.Push(branch);
+                }
+                foreach (var pair in needed)
+                {
+                    stage.Remaining.TryGetValue(pair.Key, out long future);
+                    long queued = stage.Final.Components.Where(j => j.Product == pair.Key)
+                        .SelectMany(j => j.Stations).Where(s => !s.Delivered).Sum(s => (long)s.Uncollected);
+                    held.TryGetValue(pair.Key, out long count);
+                    held[pair.Key] = count + Math.Max(0, pair.Value - future - queued);
+                }
+            }
+            return held;
+        }
+
+        public void Protect(WorkshopBase site, Dictionary<string, List<Survey.Source>> bins, SubmittedJob owner = null)
+        {
+            Protect(bins, Held(site, owner));
+        }
+
+        public static void Protect(Dictionary<string, List<Survey.Source>> bins, Dictionary<int, long> held)
+        {
+            foreach (var pair in held)
+            {
+                if (!bins.TryGetValue(ItemClass.list[pair.Key].GetItemName(), out var sources)) continue;
+                long left = pair.Value;
+                var protectedSlots = new List<Survey.Source>();
+                foreach (var source in sources)
+                {
+                    int keep = (int)Math.Min(left, source.Available);
+                    left -= keep;
+                    protectedSlots.Add(new Survey.Source(source.Box, source.Grid, source.Index, source.Keep + keep, source.IngredientOnly));
+                }
+                bins[ItemClass.list[pair.Key].GetItemName()] = protectedSlots;
+            }
+        }
+
         public int StoppedOrders => Jobs.Count(j => j.Stopped);
         public int OrdersInTray => Jobs.Count(j => !j.Stopped && j.InTray);
         public int ActiveOrders => Jobs.Count(j => !j.Stopped && j.Done < j.Total);
@@ -198,10 +255,10 @@ namespace Workshop
         public void Attach(List<SubmittedJob> jobs, Dictionary<int, long> remaining)
         {
             Components.AddRange(jobs);
-            foreach (var branch in Branches.Where(b => b.Waiting))
+            foreach (var branch in Branches)
             {
                 branch.Jobs.AddRange(jobs.Where(j => j.Product == branch.Product));
-                if (!remaining.ContainsKey(branch.Product)) branch.Waiting = false;
+                branch.Waiting = remaining.ContainsKey(branch.Product);
             }
         }
 
@@ -216,6 +273,8 @@ namespace Workshop
         }
         public readonly string Name, Icon;
         public string Status;
+        // Approval lasts one stock check. Reloading a save always requires a fresh quote.
+        public string ExtraCost, ApprovedCost;
         public readonly List<StationProgress> Stations;
         public int Done => Stations.Sum(s => s.Done);
 
@@ -250,6 +309,7 @@ namespace Workshop
             Icon = row.Icon;
             Depth = row.Depth;
             Need = row.Need;
+            Product = row.Ingredient?.itemValue.type ?? 0;
             if (row.Step == null) return;
             Product = row.Step.Prepared.itemValueType;
             planned = Math.Max(.01, row.Step.Prepared.craftingTime) * row.Step.Crafts;
@@ -265,6 +325,7 @@ namespace Workshop
         long? expectedOutput;
         readonly int[] protectedCounts;
         int remaining;
+        public int Uncollected => remaining;
         public int Product => recipe.itemValueType;
         public bool Delivered { get; private set; }
         public bool PickupFinished => remaining == 0 || !expectedOutput.HasValue || (!position.HasValue && !station.TryGetTarget(out _));

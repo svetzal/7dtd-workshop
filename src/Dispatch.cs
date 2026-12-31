@@ -98,7 +98,7 @@ namespace Workshop
             return capacity;
         }
 
-        internal static string Submit(World world, EntityPlayerLocal player, Recipe original, int count, int tier, int plan, WorkshopBase site, CraftContinuation continuation = null, Action<RecipeOption> preview = null, bool byHand = false)
+        internal static string Submit(World world, EntityPlayerLocal player, Recipe original, int count, int tier, int plan, WorkshopBase site, CraftContinuation continuation = null, Action<RecipeOption> preview = null, bool byHand = false, Dictionary<int, long> earlierInputs = null)
         {
             if (!ConnectionManager.Instance.IsSinglePlayer || player == null || player.IsDead() ||
                 GameManager.Instance.IsPaused() || LocalPlayerUI.AnyCursorWindowOpen()) return "Unavailable";
@@ -136,6 +136,8 @@ namespace Workshop
             }
             if (names.Count > 0 && player.bag?.ItemGrid is ItemStackGrid backpack)
                 IncludeBackpack(bins, backpack, names);
+            if (preview != null && earlierInputs != null) CraftHistory.Protect(bins, earlierInputs);
+            if (byHand) CraftHistory.For(world).Protect(site, bins);
             if (byHand)
                 return new CraftPlanner(stations, bins).SubmitPlayer(
                     HandCraft.Queue(LocalPlayerUI.GetUIForPlayer(player).xui), request.Options[0]);
@@ -183,13 +185,15 @@ namespace Workshop
             List<CraftStation> stations, Dictionary<string, List<Source>> bins, int plan, IngredientTree tree = null, int tier = 1,
             CraftContinuation continuation = null, WorkshopBase site = null, Action<RecipeOption> preview = null)
         {
+            bins = new Dictionary<string, List<Source>>(bins);
+            CraftHistory.For(world).Protect(site, bins, continuation?.Root);
             var planner = new CraftPlanner(stations, bins);
             var quote = planner.Choose(request, out string reason);
             if (quote == null && !planner.WaitForStation && request.Error == null && tree != null && request.Options.Count > 0)
             {
                 var root = request.Options[0];
                 var rows = tree.Describe(root, planner);
-                var steps = planner.Components(root, rows, ref reason, continuation?.Remaining, out var remaining);
+                var steps = planner.Components(root, rows, ref reason, continuation, out var remaining);
                 if (steps != null && preview != null) { preview(root); return null; }
                 if (steps != null) return Enqueue(world, owner, steps, plan, continuation, site, root, tier, remaining, rows);
             }
@@ -197,7 +201,7 @@ namespace Workshop
             if (quote != null) return Enqueue(world, owner, new List<CraftQuote> { quote }, plan, continuation, site);
             if (preview != null && request.Error == null && request.Options.Count > 0)
             {
-                var partial = new CraftPlanner(stations, bins).PartialSupply(request.Options[0]);
+                var partial = new CraftPlanner(stations, bins).PartialSupply(request.Options[0], tree);
                 if (partial != null) { preview(partial); return null; }
             }
             if (continuation != null) continuation.WaitForStation = planner.WaitForStation;

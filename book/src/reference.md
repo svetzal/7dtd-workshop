@@ -19,7 +19,7 @@ On macOS, use **Option** for every **Alt** shortcut.
 | Alt+P | Prepare the active loadout while Workshop is closed (Preview by default) |
 | Alt+Shift+P | Always preview Prepare |
 | Alt+Down | Refresh the current inventory preview or reload Workshop on other tabs |
-| Esc or Alt+J | Close Workshop |
+| Esc or Alt+J | Close Workshop, even while typing in a text field |
 
 ## Backpack shortcuts
 

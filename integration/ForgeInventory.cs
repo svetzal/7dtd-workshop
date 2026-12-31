@@ -19,7 +19,11 @@ class ForgeInventory
         var menu = new InControl.OneAxisInputControl();
         menu.CommitWithState(true, 1, .016f);
         Check(menu.WasPressed, "Menu binding did not fire");
-        MenuInput.ConsumeEscape(menu, true);
+        Check(!MenuInput.CloseOnKey(menu, UnityEngine.EventType.KeyDown, UnityEngine.KeyCode.A) &&
+            !MenuInput.CloseOnKey(menu, UnityEngine.EventType.KeyUp, UnityEngine.KeyCode.Escape) &&
+            menu.WasPressed, "Typing or releasing Escape stole menu input");
+        Check(MenuInput.CloseOnKey(menu, UnityEngine.EventType.KeyDown, UnityEngine.KeyCode.Escape),
+            "Escape delivered to a text field did not close Workshop");
         Check(!menu.WasPressed && !menu.IsPressed, "Workshop Escape also paused the game");
         menu.CommitWithState(true, 2, .016f);
         Check(!menu.WasPressed, "Holding Escape reopened the pause menu");

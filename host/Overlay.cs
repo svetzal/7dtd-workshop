@@ -92,7 +92,7 @@ namespace Workshop
             GameManager.ShowTooltip(player, message, false, false, 3f);
         }
 
-        bool open;
+        bool open, clearTextFocus;
         bool stale, submit;
         int tab, offset;
         const int Rows = WorkshopLayout.Rows;
@@ -166,6 +166,7 @@ namespace Workshop
             }
             if (blocked || (toggle && open))
             {
+                clearTextFocus = open && !blocked && editor?.Typing == true;
                 open = false;
                 return;
             }
@@ -265,7 +266,25 @@ namespace Workshop
 
         void OnGUI()
         {
+            // Update can close the overlay before IMGUI receives its keyboard event.
+            if (clearTextFocus)
+            {
+                clearTextFocus = false;
+                GUI.FocusControl(null);
+                GUIUtility.keyboardControl = 0;
+            }
             if (!open) return;
+            // A focused IMGUI text field can receive Escape without a matching Input edge.
+            var key = Event.current;
+            if (MenuInput.CloseOnKey(captured?.playerInput?.Menu, key.rawType, key.keyCode))
+            {
+                GUI.FocusControl(null);
+                GUIUtility.keyboardControl = 0;
+                if (key.type != EventType.Used) key.Use();
+                open = false;
+                ReleasePointer();
+                return;
+            }
             if (view.Count == 0)
             {
                 GUI.Box(new Rect(30, 60, 490, 36), "Workshop failed to load. Check the log and press Alt+Down to retry.");

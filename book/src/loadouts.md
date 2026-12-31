@@ -36,13 +36,25 @@ Leave five spare bandages in storage.
 
 ## Choose what to carry
 
-- **Supplies** shows stackable items and loose mods you carry or can access. Set **Carry** to
+### Add a supply
+
+1. Open **Manage > Loadouts**. Select your loadout. Select **Supplies**.
+2. Find the item in the list. Workshop shows stackable items and loose mods from your backpack
+   and unlocked slots in boxes at the selected base.
+   If the item is missing, put one in your backpack and select **Refresh**.
+3. Select **+ Add** to start at **Carry 1**. You can also start with **+10** or **+100**.
+4. Adjust the quantity with the plus and minus buttons. Workshop saves each change immediately.
+   Reduce the quantity to zero to remove the item from the loadout.
+
+### Set a target or a limit
+
+- Set **Carry** to
   the quantity you want in your backpack, separate from toolbelt assignments.
   For example, with Carry at 300 rounds, Stash deposits 50 of 350 and Restock
   retrieves 150 if you have 150. Stash combines partial stacks of Carry items
   in unlocked backpack slots, even when nothing goes to storage.
   Locked backpack stacks count toward both settings.
-- To keep fewer items without a shortage, select the **Carry** quantity in **Supplies**.
+- To keep fewer items without a shortage, click **Carry** above **Click to switch**.
   It changes to **Up to**. Select it again to switch back.
   For example, set **Up to 20,000** for tokens. If you have 16,265, Workshop leaves them alone.
   If you have 20,265, Stash or **Apply loadout** puts 265 in storage when space permits.

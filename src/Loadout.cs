@@ -44,9 +44,10 @@ namespace Workshop
 
         public HashSet<string> Limits = new HashSet<string>();
 
-        public void ToggleLimit(string name)
+        public void SelectSupply(string name)
         {
-            if (!Limits.Remove(name) && Keep.ContainsKey(name)) Limits.Add(name);
+            if (!Keep.ContainsKey(name)) Keep.Add(name, 1);
+            else if (!Limits.Remove(name)) Limits.Add(name);
         }
 
         public static Loadout Capture(StorageGrid bag, StorageGrid belt, bool lockedOnly)

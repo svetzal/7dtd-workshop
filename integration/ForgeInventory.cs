@@ -911,7 +911,10 @@ class ForgeInventory
         {
             var limits = new Loadouts();
             string item = names[1];
-            var target = new Loadout { Keep = { [item] = 20000 } };
+            var target = new Loadout();
+            target.SelectSupply(item);
+            Check(target.Keep[item] == 1 && !target.Limits.Contains(item), "Add should start a refill target of one");
+            target.Keep[item] = 20000;
             limits.Name(target, "Money");
             limits.Save(".");
             limits = Loadouts.Read(".");
@@ -922,12 +925,12 @@ class ForgeInventory
             LoadoutExchange Prepare() => new LoadoutExchange(limits.Active, new StorageGrid(bar, "Belt"),
                 new StorageGrid(bag, "Bag"), new List<StorageGrid> { new StorageGrid(box, "Box", general: true) }, StashMode.Expand, n => n);
             Check(!Ready().Ready && Prepare().Changes > 0, "Existing Carry target lost its refill");
-            limits.Active.ToggleLimit(item);
+            limits.Active.SelectSupply(item);
             limits.Name(limits.Active.Copy(), "Trade");
-            limits.All[0].ToggleLimit(item);
+            limits.All[0].SelectSupply(item);
             limits.Save(".");
             limits = Loadouts.Read(".");
-            Check(Ready().Ready && Prepare().Changes == 0 && !limits.All[0].Limits.Contains(item),
+            Check(Ready().Ready && Prepare().Changes == 0 && !limits.All[0].Limits.Contains(item) && limits.All[0].Keep[item] == 20000,
                 "Saved cap requested a refill or changed original loadout");
             box[0] = ItemStack.Empty;
             Check(Prepare().Missing.Count == 0, "Cap requested crafting");

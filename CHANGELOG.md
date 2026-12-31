@@ -7,6 +7,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- In **Loadouts > Supplies**, select **+ Add** to start at one item.
+  **Click to switch** marks the button that changes between **Carry** and **Up to**.
 - Select **Pin to box...** in Stash to change a proposed destination before you apply the transfer.
   Your choice replaces the pins for that item type in accessible regular boxes.
 - Select a **Carry** quantity in **Loadouts > Supplies** to switch to **Up to**.

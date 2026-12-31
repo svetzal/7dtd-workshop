@@ -201,7 +201,7 @@ namespace Workshop
             if (loadoutView == LoadoutView.Manage || loadoutView == LoadoutView.Delete)
             { ManageLoadouts(active); return; }
             if (loadoutView == LoadoutView.Supplies && supplies.Count == 0)
-                Text(new Rect(16, 200, 900, 40), "No matching supplies.", 17, Secondary);
+                Text(new Rect(16, 200, 900, 40), "No matching supplies. Put a stackable item in your backpack and select Refresh.", 17, Secondary);
             for (int i = offset; i < Math.Min(offset + rows, LoadoutCount); i++)
             {
                 int y = 187 + (i - offset) * 54;
@@ -239,10 +239,18 @@ namespace Workshop
                     int held = inventory.Bag.Before.Where(s => StorageGrid.Storable(s) && s.itemValue.ItemClass.GetItemName() == name).Sum(s => s.count);
                     Text(new Rect(316, y, 112, 51), $"Bag {held:N0}", 15, Secondary);
                     bool limited = active.Limits.Contains(name);
-                    if (keep == 0) Text(new Rect(428, y, 127, 51), "Carry 0", 16, Color.white, bold: true);
-                    else if (Button(new Rect(424, y + 4, 128, 43), (limited ? "Up to " : "Carry ") + keep.ToString("N0"), limited))
+                    var control = new Rect(424, y + 2, 128, 47);
+                    bool clicked = Button(control, keep == 0 ? "+ Add" : "", limited);
+                    if (keep > 0)
                     {
-                        active.ToggleLimit(name);
+                        Text(new Rect(control.x, control.y + 1, control.width, 24), (limited ? "Up to " : "Carry ") + keep.ToString("N0"),
+                            16, limited ? Ink : Color.white, TextAnchor.MiddleCenter, true);
+                        Text(new Rect(control.x, control.y + 22, control.width, 23), "Click to switch",
+                            14, limited ? Ink : Gold, TextAnchor.MiddleCenter);
+                    }
+                    if (clicked)
+                    {
+                        active.SelectSupply(name);
                         SaveLoadout(loadoutView, false);
                         return;
                     }
@@ -288,7 +296,7 @@ namespace Workshop
                 Text(new Rect(16, 515, 911, 49), loadoutView == LoadoutView.Belt ?
                     (active.Belt.Length == 0 ? "Capture your current toolbelt in Manage. Empty loadouts leave it alone." :
                     "Carry sets the saved quantity for each slot, up to one stack. Apply loadout to refill.") :
-                    "Select Carry to switch to Up to. Both stash excess. Only Carry refills shortages.", 16);
+                    "+ Add starts at 1. Carry refills shortages. Up to only stashes excess.", 16);
         }
 
         void ManageLoadouts(Loadout active)

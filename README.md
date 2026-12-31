@@ -35,7 +35,8 @@ for source builds, local installation, testing and releases.
 **The Workshop release ZIP does not include Observer.** Players only need Workshop.
 
 If you install Observer separately, it starts recording when you enter a solo world.
-It logs inventory counts, container visits and Workshop actions to `~/.workshop-observer/` on your computer.
+It saves inventory counts, container visits, Workshop clicks, loadout names, item IDs,
+crafting decisions and receipts to `~/.workshop-observer/` on your computer.
 It sends no data over the network. Press **Alt+F9** (**Option+F9** on macOS) to stop recording.
 
 ## License

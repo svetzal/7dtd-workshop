@@ -4,12 +4,25 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.Serialization;
 using Workshop;
+using HarmonyLib;
+using UnityEngine;
 using WorkshopObserver;
 
 class Checks
 {
     static void Set(object target, string name, object value) =>
         target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(target, value);
+
+    // Stand in for Unity input while exercising the patched button helper.
+    static bool Input(string value, ref bool __result)
+    {
+        __result = value == "Apply loadout" || value == "";
+        return false;
+    }
+
+    // The integration runner has no world. Supply the game boundary's responses.
+    static bool Accepted() => false;
+    static bool Rejected() => throw new InvalidOperationException("Inventory changed. Preview again.");
 
     static void Main()
     {
@@ -41,7 +54,7 @@ class Checks
         Expect(false, solo: false);
         Expect(false);
         var item = (ItemClass)FormatterServices.GetUninitializedObject(typeof(ItemClass));
-        item.pName = "private-item";
+        item.pName = "resourceWood";
         item.Stacknumber = new DataItem<int>(6000);
         ItemClass.list = new[] { null, item };
         ItemClass.MaxStackSizeModifier = 1;
@@ -64,7 +77,7 @@ class Checks
         Set(view, "inventoryNeedsScan", false);
         InventoryPlan Plan() => new InventoryPlan(new StorageGrid(bag, "Bag"),
             new List<StorageGrid> { new StorageGrid(box, "private-box") }, false, StashMode.TopUp, true);
-        var record = new Session(Console.Out, 10);
+        var record = new Session(new StreamWriter("session.jsonl"), 10);
         Set(view, "transfer", Plan());
         record.Sample(10, bag, null, host);
         record.Sample(11, bag, null, host);
@@ -82,6 +95,52 @@ class Checks
         record.Sample(14, bag, box, host);
         record.Bookmark(15);
         record.Sample(16, bag, null, null);
+        var button = AccessTools.Method(typeof(Diagnostics), "Button");
+        var game = new Harmony("Observer.Checks");
+        game.Patch(button, prefix: new HarmonyMethod(typeof(Checks), nameof(Input)));
+        void Click(string label) => button.Invoke(view, new object[] { new Rect(424, 189, 128, 47), label, false });
+        Set(host, "open", true);
+        Set(view, "navigation", new Navigation { Inventory = InventoryPage.Loadouts });
+        record.Sample(16, bag, null, host);
+        Click("private-hover");
+        Click("");
+        Click("Apply loadout");
+        var book = new Loadouts();
+        var target = new Loadout { Keep = { ["resourceWood"] = 25, ["casinoCoin"] = 20000 }, Limits = { "casinoCoin" } };
+        book.Name(target, "Base <Repair>");
+        Set(view, "loadouts", book);
+        Set(view, "loadoutDirectory", ".");
+        var save = AccessTools.Method(typeof(Diagnostics), "SaveLoadout");
+        save.Invoke(view, new object[] { Enum.Parse(save.GetParameters()[0].ParameterType, "Supplies"), false });
+        var belt = Grid(0);
+        LoadoutExchange Exchange() => new LoadoutExchange(target, new StorageGrid(belt, "belt"),
+            new StorageGrid(bag, "bag"), new List<StorageGrid> { new StorageGrid(box, "private-box") },
+            StashMode.Expand, n => n);
+        var move = Exchange();
+        Set(view, "exchange", move);
+        var scan = AccessTools.Method(typeof(Diagnostics), "ScanLoadout");
+        game.Patch(scan, prefix: new HarmonyMethod(typeof(Checks), nameof(Accepted)));
+        scan.Invoke(view, new object[] { null, true });
+        var recipe = (Recipe)FormatterServices.GetUninitializedObject(typeof(Recipe));
+        recipe.itemValueType = 1;
+        recipe.count = 1;
+        recipe.ingredients = new List<ItemStack> { Grid(1)[0] };
+        SupplyCraft.Preview("resourceWood", 2, new[] { recipe }, new CraftHistory(), null, r => 1,
+            (r, count, show) => "Missing station", n => n);
+        SupplyCraft.Preview("resourceWood", 2, new[] { recipe }, new CraftHistory(), null, r => 1,
+            (r, count, show) => { show(new RecipeOption(r, r, 1)); return null; }, n => n);
+        HandCraft.Plan(null, recipe, 2, null, null);
+        move.Apply(Exchange(), () => {});
+        game.Patch(AccessTools.Method(typeof(Survey), "Submit"), prefix: new HarmonyMethod(typeof(Checks), nameof(Accepted)));
+        Survey.Submit(null, null, recipe, 1, 1, 42, null, preview: _ => {});
+        Survey.Submit(null, null, recipe, 1, 1, 42, null);
+        var apply = AccessTools.Method(typeof(Diagnostics), "ApplyPreparation");
+        game.Patch(apply, prefix: new HarmonyMethod(typeof(Checks), nameof(Rejected)) { priority = Priority.Last });
+        try { apply.Invoke(view, new object[] { null, true }); throw new Exception("Swallowed game failure"); }
+        catch (TargetInvocationException e) when (e.InnerException is InvalidOperationException) {}
+        record.Sample(17, bag, null, host);
         record.Finish(17);
+        Click("Apply loadout");
+        if (record.ActionFailed) throw new Exception("Action capture failed");
     }
 }

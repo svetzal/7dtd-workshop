@@ -2,10 +2,11 @@
   <Import Project="../Game.props"/>
   <PropertyGroup>
     <AssemblyName>WorkshopObserver</AssemblyName>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="Observer.cs;Session.cs"/>
-    <Reference Include="$(Managed)/NGUI.dll" Private="false"/>
+    <Compile Include="Observer.cs;Session.cs;Actions.cs"/>
+    <Reference Include="$(GameDir)/Mods/0_TFP_Harmony/0Harmony.dll" Private="false"/>
+    <Reference Include="$(Managed)/NGUI.dll;$(Managed)/Newtonsoft.Json.dll" Private="false"/>
   </ItemGroup>
 </Project>

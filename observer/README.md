@@ -1,6 +1,7 @@
 # Workshop Observer
 
-Use this developer add-on to compare a normal solo haul with one you unload through Workshop.
+Use this developer add-on to investigate a solo loadout or compare manual transfers with Workshop.
+Leave the game's **0_TFP_Harmony** mod installed. Observer uses it to watch Workshop actions.
 You can run Observer without Workshop for the manual session. The player ZIP contains neither
 Observer nor its recordings.
 
@@ -30,11 +31,28 @@ pauses. Backpack and open loot container totals can miss swaps of equal quantiti
 Container events follow the game's active loot container, which can include world loot.
 The recorder cannot tell which items moved or who initiated a change.
 
-Observer reads the running Workshop view without patching it. It tracks panels, planner
-revisions, Stash and Restock previews, warnings and receipts. Unmatched counts include
-only stacks marked **No matching storage**. Immediate shortcuts can skip the visible
-receipt. Very short states can fall between samples. Other panels supply navigation
-context only.
+Observer uses Harmony to observe Workshop methods during a recording. A **button** event
+means Workshop accepted a click. The panel is the last sampled panel. Unlabelled selectors
+use a generic label and the control position within Workshop. Keyboard shortcuts can run
+actions without a button event.
+
+## Investigate a missing craft
+
+1. Select the loadout and open **Preview loadout**. Bookmark the moment and select **Apply loadout**.
+2. In the local report, find **loadout.apply**. Check **spend**. An immediate shortcut can
+   disallow spending even with **Craft missing** on.
+3. Expand **loadout.scan** to see the saved supply targets, toolbelt, settings and preview.
+   **loadout.saved** shows edits. **Up to** targets do not request refills.
+4. Check **craft.checked** for attempts and their errors. A station check can fail before a
+   player craft succeeds. Ingredient quantities here describe the recipe passed to the check.
+   **craft.proposed** shows the proposed batch. **craft.skipped** gives the planner's reason.
+5. Check **loadout.applied** for committed slot changes. Grid numbers identify inventories within
+   that transfer only. **craft.queued** confirms submission, not completion. **craft.failed** or
+   **loadout.failed** shows a failure. **loadout.result** contains Workshop's receipt.
+
+A preview can repeat when Workshop checks the inventory again on Apply. A skipped craft can
+mean an existing job is already queued. The report links skipped crafts and failures at the top.
+Earlier recordings cannot provide these details.
 
 The report compares Stash previews and positive receipts with the two-step haul paths
 in [the capture map](../capture/journeys.json). It cannot establish intent, confirm the
@@ -43,12 +61,14 @@ guide's exact items or recognize every detour. It does not contact Epilogue Trac
 ## Privacy and recovery
 
 Leaving the world stops recording. Observer writes only to `~/.workshop-observer/` and has no network
-client. It omits names, positions, item identifiers, text input, images and audio.
+client. Recordings and reports contain loadout names, item identifiers, quantities, settings, button
+labels and Workshop messages. Those messages can include names you chose. Treat the files as
+private. Observer does not capture raw keystrokes, screenshots or audio.
 Delete the JSONL and HTML files there to discard a session. To uninstall, quit the game
 and remove `Mods/WorkshopObserver`. Recordings remain until you delete them.
 
 If the error indicator appears, check disk access and run `./observer/check.sh` against
-the matching Workshop checkout. Changes to private Workshop fields can break observation.
+the matching Workshop checkout. Changes to Workshop methods or fields can break observation.
 The report can read complete events from an interrupted recording. After fixing the issue,
 press **Option+F9** to start a fresh recording.
 

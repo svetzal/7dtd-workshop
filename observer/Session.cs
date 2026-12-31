@@ -27,8 +27,7 @@ namespace WorkshopObserver
         internal void Leave() => entered = requested = false;
     }
 
-    // Only fixed event names, numeric measurements and assembly versions reach disk.
-    internal sealed class Session
+    internal sealed partial class Session
     {
         readonly TextWriter output;
         readonly float start;
@@ -62,6 +61,7 @@ namespace WorkshopObserver
         internal void Finish(float now)
         {
             elapsed = (int)((now - start) * 1000);
+            Actions.Detach(this);
             try { Emit("stop"); }
             finally { output.Dispose(); }
         }
@@ -85,6 +85,7 @@ namespace WorkshopObserver
         internal void Sample(float now, ItemStackGrid bag, ItemStackGrid storage, object overlay)
         {
             elapsed = (int)((now - start) * 1000);
+            if (ActionFailed) throw new InvalidOperationException("Workshop action recording failed.");
             if (pack == null)
                 Emit("start", $",\"observer\":\"{typeof(Session).Assembly.GetName().Version}\",\"game\":\"{Constants.cVersionMajor}.{Constants.cVersionMinor}.{Constants.cVersionBuild}\"");
             Inventory("backpack", bag, ref pack);
@@ -105,6 +106,7 @@ namespace WorkshopObserver
                 revision = build;
                 Emit("planner", $",\"revision\":{build},\"version\":\"{current.GetType().Assembly.GetName().Version}\"");
             }
+            if (current != null) Actions.Attach(this, current.GetType(), loader.GetType(), overlay.GetType());
             string panel = (bool)Read(overlay, "open") ? Tabs[(int)Read(overlay, "tab")] : null;
             if (panel == "inventory" && current != null)
                 panel = Pages[Convert.ToInt32(Read(Read(current, "navigation"), "Inventory"))];

@@ -5,24 +5,24 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-30
+
 ### Added
 
-- Developers can press F8 to capture 18 examples across all five Workshop
-  sections and compare them with the guide before a release. The capture add-on stays out
-  of the player ZIP.
-
-- Preview and apply storage moves under Inventory > Organize. Combine
-  partial stacks within each box and route stored items by pin or category.
-  Filter by category and review source and destination slots before applying.
+- Open **Inventory > Organize** to preview moves between boxes at a base.
+  Workshop combines partial stacks and routes items by pin or category.
+  Filter by category and review the source and destination slots before
+  applying the moves.
+- Developers can use the separate F8 capture add-on to compare 18 examples
+  across all five Workshop sections. The player ZIP excludes the add-on.
 
 ### Changed
 
-- The player guide now shows the same Repair Kit order before and after a
-  Water shortage, then follows it through Progress. New screenshots also
-  cover inventory, base management, forge reserves and settings.
-
-- Document installation paths and testing status for Windows, Linux and
-  macOS. The guide uses Alt for shortcuts and explains the Mac Option key.
+- The [player guide](https://vetzal.ca/7dtd-workshop/) now follows a Repair
+  Kit order through a Water shortage, a ready plan and crafting progress.
+  New screenshots also cover inventory, base management, forges and settings.
+- The guide lists installation paths and testing status for Windows, Linux
+  and macOS. It explains how to use the Option key for Alt shortcuts on Mac.
 
 ## [0.25.2] - 2026-12-30
 

@@ -27,6 +27,25 @@ To change this choice, go to **Manage > Storage**. Select the box and open **Acc
 Select **Stop general storage** or **Use as general storage**. Items already in the box stay there.
 Stash can still use matching stacks and remembered locations in that box.
 
+## Change a destination in Stash
+
+Suppose **Moving** shows both arrows and Commando Gloves going to Ammo.
+You can send the gloves to Armour without changing where the arrows go.
+
+Choosing a box saves a pin for every item of that type, including future trips.
+It replaces the pins for that item in accessible regular boxes.
+
+1. Select **Pin to box...** beside Commando Gloves.
+2. Select Armour. To leave the pins unchanged, select **Back** instead.
+3. Check the new destinations on every page. If Armour fills up, Stash can send the rest elsewhere.
+4. Select **Apply stash** to move the items.
+
+If no box has room, free a compatible unlocked slot and select **Refresh**.
+In **Existing stacks only** mode, the picker lists only boxes with room in a matching stack.
+
+To send all armour to one box, [route the Armour category](storage.md#route-a-category).
+Item pins take priority over category rules.
+
 ## Preview a transfer
 
 On **Home**, choose **Stash loot** to put items away. Choose **Restock supplies** to fill existing stacks or meet your loadout's Carry quantities.
@@ -109,7 +128,7 @@ You can pin Engines to a box without leaving Stash.
    This saves a destination for Engines. The Engine stays in your backpack.
    Select **Back** instead to leave the destination unchanged.
 
-The picker lists regular boxes with a free, unlocked slot for the item.
+For an Engine, the picker lists regular boxes with a free, unlocked slot.
 If none qualify, free a slot and select **Refresh**.
 
 <!-- journey place_engine review_haul -->

@@ -7,6 +7,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Select **Pin to box...** in Stash to change a proposed destination before you apply the transfer.
+  Your choice replaces the pins for that item type in accessible regular boxes.
 - Select a **Carry** quantity in **Loadouts > Supplies** to switch to **Up to**.
   Stash deposits the excess. Workshop leaves smaller amounts alone.
 

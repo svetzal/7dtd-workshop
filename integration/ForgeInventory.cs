@@ -426,7 +426,7 @@ class ForgeInventory
             catalog = new ItemCategories(dir);
             Check(catalog.RouteFor("Warehouse", grip.pName) == "Mods" &&
                 new ItemCategories(".").RouteFor("Warehouse", grip.pName) == null, "Rule lost or leaked between worlds");
-            void FirstChest()
+            void FirstChest(bool redirect)
             {
                 var pack = Slots(14, 0, 0);
                 pack[1] = Stack(2, 8);
@@ -462,6 +462,34 @@ class ForgeInventory
                     stashCategory: name => catalog.RouteFor("Warehouse", name)), new StorageGrid(coal, "Coal"));
                 Check(routed.Lines[0].Routes.Single().StartsWith("Metal") &&
                     routed.Lines[1].Routes.Single().StartsWith("Coal"), "General storage displaced specific boxes");
+                if (redirect)
+                {
+                    var memory = new StorageMemory(dir);
+                    var first = preview.Lines[0];
+                    var spare = Slots(0);
+                    var target = new StorageGrid(spare, "Spare");
+                    Check(target.CanPin(first) && !target.CanPin(preview.Lines[2]) && !preview.CanUseGeneral(target),
+                        "Only eligible stacks should offer pins and routed loot must not prompt for general storage");
+                    target.PinForStash(memory, "Spare", first);
+                    StorageGrid Saved(ItemStackGrid grid, string key) => new StorageGrid(grid, key,
+                        homes: new StorageMemory(dir).Observe(key, Array.Empty<string>(), 1, 100));
+                    var pinned = Stash(StashMode.Expand, Saved(spare, "Spare"));
+                    Check(pinned.Lines[0].Routes.Single().StartsWith("Spare") && pinned.Lines[1].Routes.Single().StartsWith("Chest")
+                        && spare[0].IsEmpty() && pack[0].count == 14, "Changing one destination changed other loot or moved items");
+                    var partial = Slots(1);
+                    var existing = new StorageGrid(partial, "Existing");
+                    var topUp = Stash(StashMode.TopUp, existing).Lines[0];
+                    Check(!target.CanPin(topUp) && existing.CanPin(topUp), "Top up must only offer compatible stacks");
+                    new StorageGrid(partial, "Existing").PinForStash(memory, "Existing", pinned.Lines[0], new[] { "Spare" });
+                    var changed = Stash(StashMode.Expand, Saved(spare, "Spare"), Saved(partial, "Existing"));
+                    Check(!Saved(spare, "Spare").Homes.ContainsKey(first.Name) && changed.Lines[0].Routes.Single().Contains("Pinned"),
+                        "Changing an existing pin left the old destination active");
+                    changed.Apply();
+                    Check(partial[0].count == 5 && pack[0].count == 10 && pack[2].count == 3 && chest[0].count == 8 &&
+                        chest[1].IsEmpty() && spare[0].IsEmpty(), "Rerouted stash lost items or ignored Carry or locks");
+                    catalog.SetGeneral("Chest", false);
+                    return;
+                }
                 var retry = Stash();
                 Check(preview.Matches(retry), "Fresh chest preview differs");
                 retry.Apply();
@@ -471,7 +499,8 @@ class ForgeInventory
                 catalog.SetGeneral("Chest", false);
                 Check(!new ItemCategories(dir).IsGeneral("Chest"), "General storage removal did not persist");
             }
-            FirstChest();
+            FirstChest(false);
+            FirstChest(true);
             void UnloadVehicle()
             {
                 var bag = Slots(14, 2, 0);
@@ -1137,9 +1166,9 @@ class ForgeInventory
             InventoryPlan CargoPlan() => new InventoryPlan(new StorageGrid(cargo, "Bike"),
                 new List<StorageGrid> { new StorageGrid(crate, "Parts", homes: PartsPins()) }, false, StashMode.Expand, false);
             var pending = CargoPlan().Lines[0];
-            var missing = pending.NeedsBox;
-            Check(missing != null && new StorageGrid(crate, "Parts").HasRoomFor(missing) &&
-                !new StorageGrid(crate, "Drop", overflow: true).HasRoomFor(missing), "Check available pin destinations");
+            var missing = pending.PinItem;
+            Check(missing != null && new StorageGrid(crate, "Parts").CanPin(pending) &&
+                !new StorageGrid(crate, "Drop", overflow: true).CanPin(pending), "Check available pin destinations");
             crate.SetLocked(0, true);
             crate.SetLocked(1, true);
             try

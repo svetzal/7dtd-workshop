@@ -35,10 +35,16 @@ namespace Workshop
         public bool HasRoomFor(ItemStack item) => !Overflow && After.Where((stack, i) =>
             stack.IsEmpty() && !Locked[i] && item.CanMoveTo(Grid.StackLocation, i)).Any();
 
-        public void PinForStash(StorageMemory memory, string key, InventoryLine line)
+        public bool CanPin(InventoryLine line) => line.PinItem != null && !Overflow &&
+            After.Where((stack, i) => !Locked[i] && (!line.TopUp || !stack.IsEmpty()) &&
+                InventoryPlan.Capacity(line.PinItem, this, i) > 0).Any();
+
+        public void PinForStash(StorageMemory memory, string key, InventoryLine line, string[] previous = null)
         {
-            if (!HasRoomFor(line.NeedsBox))
+            if (!CanPin(line))
                 throw new InvalidOperationException("Box unavailable. Refresh to review.");
+            if (previous != null)
+                foreach (string old in previous) memory.Forget(old, line.Name);
             memory.Pin(key, line.Name);
             memory.Save();
         }
@@ -94,7 +100,8 @@ namespace Workshop
         }
         public int Moved, Combined, Missing;
         public string Note, SlotDetail;
-        public ItemStack NeedsBox;
+        public ItemStack PinItem;
+        public bool TopUp, NeedsBox;
         public readonly List<string> Routes = new List<string>();
     }
 
@@ -233,15 +240,21 @@ namespace Workshop
 
         internal static int Available(ItemStack[] bag, string name) => bag.Where(s => MatchesSupply(s, name)).Sum(s => s.count);
 
-        internal static int Move(StorageGrid from, int source, StorageGrid to, int target, int limit)
+        internal static int Capacity(ItemStack item, StorageGrid to, int target)
         {
-            var item = from.After[source];
             var dest = to.After[target];
             if (item.IsEmpty() || !item.CanMoveTo(to.Grid.StackLocation, target)) return 0;
             int count = Math.Min(item.count, item.itemValue.ItemClass.MaxCount);
             if (!dest.IsEmpty() && (!StorageGrid.Plain(dest) || !dest.itemValue.EqualsForMerging(item.itemValue) ||
                 !dest.CanStackPartlyWith(item, out count))) return 0;
-            count = Math.Min(count, limit);
+            return count;
+        }
+
+        internal static int Move(StorageGrid from, int source, StorageGrid to, int target, int limit)
+        {
+            var item = from.After[source];
+            var dest = to.After[target];
+            int count = Math.Min(Capacity(item, to, target), limit);
             if (count <= 0) return 0;
             if (dest.IsEmpty())
             {
@@ -281,6 +294,8 @@ namespace Workshop
         static void Stash(StorageGrid cargo, int slot, List<StorageGrid> boxes, StashMode mode, InventoryLine line, int limit, bool single = false)
         {
             string name = line.Name;
+            line.PinItem = cargo.Before[slot];
+            line.TopUp = mode == StashMode.TopUp;
             var targets = boxes.Select(box =>
             {
                 box.Homes.TryGetValue(name, out var home);
@@ -331,14 +346,14 @@ namespace Workshop
             if (!matched)
             {
                 line.Note = "No matching storage";
-                if (mode != StashMode.TopUp) line.NeedsBox = cargo.Before[slot];
+                line.NeedsBox = !line.TopUp;
                 return;
             }
             line.Note = single ? "No free compatible slot in matching boxes" : $"No space for {limit - line.Moved:N0}";
         }
 
         public bool CanUseGeneral(StorageGrid box) => !box.General && Lines.Any(line =>
-            line.NeedsBox != null && box.HasRoomFor(line.NeedsBox));
+            line.NeedsBox && box.HasRoomFor(line.PinItem));
 
         public bool Matches(InventoryPlan other)
         {

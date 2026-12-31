@@ -407,25 +407,22 @@ namespace Workshop
                     Text(new Rect(280, y + 28, 79, 22), line.FromVehicle ? "Vehicle" : "Backpack", 13, Secondary, TextAnchor.MiddleRight);
                 int moving = line.Moved + line.Combined;
                 Text(new Rect(368, y, 88, 52), $"{moving:N0}", 17, moving > 0 ? Complete : Color.white, TextAnchor.MiddleRight, true);
-                if (!showingReceipt && line.NeedsBox != null && moving == 0)
+                bool canPin = !showingReceipt && line.PinItem != null && inventory.Boxes.Any(box => box.CanPin(line));
+                if (canPin && Button(new Rect(744, y + 5, 124, 42), "Pin to box..."))
                 {
-                    if (inventory.Containers.Any(c => inventory.Boxes[c.Index].HasRoomFor(line.NeedsBox)))
-                    {
-                        Text(new Rect(490, y, 245, 52), line.Note, 15, Warn);
-                        if (Button(new Rect(735, y + 5, 193, 42), "Pin to box..."))
-                        {
-                            picker = PinDestination(line);
-                            GUI.FocusControl(null);
-                            focusSearch = Typing = true;
-                            return;
-                        }
-                    }
-                    else Text(new Rect(490, y, 430, 52), inventory.Containers.Count == 0 ?
+                    picker = PinDestination(line);
+                    GUI.FocusControl(null);
+                    focusSearch = Typing = true;
+                    return;
+                }
+                if (!showingReceipt && line.NeedsBox && !canPin && moving == 0)
+                {
+                    Text(new Rect(490, y, 430, 52), inventory.Containers.Count == 0 ?
                         "No boxes in range. Check the base or move closer." :
                         "Free a compatible slot in a regular box, then refresh.", 15, Warn, wrap: true);
                     continue;
                 }
-                Text(new Rect(490, y, 380, 52), line.Routes.Count == 0 ? line.Note :
+                Text(new Rect(490, y, canPin ? 250 : 380, 52), line.Routes.Count == 0 ? line.Note :
                     line.Routes[0] + (line.Note == null ? "" : "   /   " + line.Note), 15, line.Note == null ? Color.white : Warn, wrap: true);
                 if (line.Routes.Count > 1 && Button(new Rect(874, y + 5, 54, 42), $"{line.Routes.Count} >"))
                 {
@@ -496,15 +493,22 @@ namespace Workshop
         InventoryPicker PinDestination(InventoryLine line)
         {
             var choices = BoxChoice.Sorted(inventory.Containers)
-                .Where(c => inventory.Boxes[c.Index].HasRoomFor(line.NeedsBox)).ToArray();
+                .Where(c => inventory.Boxes[c.Index].CanPin(line)).ToArray();
+            var previous = inventory.Containers.Where(c =>
+                inventory.Boxes[c.Index].Homes.TryGetValue(line.Name, out var home) && home.Pinned)
+                .Select(c => c.Key).ToArray();
             return new InventoryPicker("Pin " + ItemLabel(line.Name) + " to a box", choices.Select(c => c.Label), -1, i =>
             {
                 var choice = choices[i];
                 var box = CheckBox(inventory.Boxes[choice.Index], choice.Key);
-                box.PinForStash(inventory.Memory, choice.Key, line);
+                box.PinForStash(inventory.Memory, choice.Key, line, previous);
                 preview.Reset();
                 ResetInventory();
-            });
+            })
+            {
+                Hint = previous.Length == 0 ? "Saves this box for all items of this type. Review the preview before applying." :
+                    $"Choosing a box replaces {previous.Length} accessible pin(s) for this item type."
+            };
         }
 
         void DrawOrganization(int offset, int rows)

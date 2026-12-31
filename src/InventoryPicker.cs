@@ -43,6 +43,7 @@ namespace Workshop
         public int Rows => Labels.Length > 18 ? 8 : 6;
         public int PageSize => Columns * Rows;
         public readonly string Title;
+        public string Hint { get; set; }
         public readonly string[] Labels;
         public readonly int Selected;
         readonly Action<int> select;

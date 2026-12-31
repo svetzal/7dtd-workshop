@@ -68,9 +68,9 @@ Stash counts a slot as free only when the whole stack leaves it. Combining two p
 
 A pin takes priority even if Restock just emptied a different box.
 
-![Stash shows four moving stacks and two collapsed entries under Keeping](images/stash.png)
+![Stash shows Pin to box beside four proposed moves and two collapsed stacks under Keeping](images/stash.png)
 
-*Workshop v0.30.0+r1. Hunting keeps five of the eight First Aid Bandages. The pin sends the other three to Medical. Expand Keeping to see which two stacks stay in your backpack.*
+*Workshop v0.33.0+r1. Hunting keeps five First Aid Bandages. The pin sends the other three to Medical. Select **Pin to box...** to change the destination.*
 
 ![Restock preview for Hunting with 22 items coming from three boxes](images/restock.png)
 
@@ -118,9 +118,9 @@ You can pin Engines to a box without leaving Stash.
 1. Open **Home > Stash loot**. Find the Engine under **Needs attention**.
 2. If you use **Existing stacks only**, open **Change options** and select **Allow new stacks**.
 
-![Engine under Needs attention with Pin to box beside No matching storage](images/engine-missing.png)
+![Engine under Needs attention with No matching storage and a Pin to box button](images/engine-missing.png)
 
-*Workshop v0.30.0+r1. The zero under Moving means the Engine will stay in your backpack until you choose a box and apply the stash.*
+*Workshop v0.33.0+r1. Select **Pin to box...** to choose a destination. The Engine stays in your backpack until you apply the stash.*
 
 <!-- journey place_engine choose_box -->
 
@@ -160,9 +160,9 @@ To unload only the vehicle, select its name without **Backpack +**.
 7. Check the source below each held quantity. The category filter applies to both sources.
 8. Review the totals on all pages.
 
-![Combined Stash preview with 30 Wood in the backpack and 70 on a Minibike](images/vehicle-stash.png)
+![Combined Stash with Pin to box beside 30 Wood from the backpack and 70 from a Minibike](images/vehicle-stash.png)
 
-*Workshop v0.30.0+r1. Both stacks go to Materials. The five Vegetable Stew stay in your backpack for Hunting.*
+*Workshop v0.33.0+r1. Both stacks go to Materials. Expand **Keeping** to see what stays in your backpack.*
 
 <!-- journey unload_vehicle stash -->
 

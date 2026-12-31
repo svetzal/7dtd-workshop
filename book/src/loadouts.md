@@ -79,9 +79,9 @@ Supplies accepts stackable items and loose mods. Use **Toolbelt** for equipment.
   is missing, Workshop keeps the current item in that slot and continues with other supplies.
   Protected slots and insufficient space for displaced items can still block the exchange.
 
-![Hunting supplies with two Vegetable Stew in the backpack and a Carry target of five](images/loadouts.png)
+![Hunting supplies with Find / add, a Remove button for each item and Carry 5 for Vegetable Stew](images/loadouts.png)
 
-*Workshop v0.30.0. Bag shows what you have. Carry sets your target. Restock can take three more Vegetable Stew to reach five.*
+*Workshop v0.33.0+r1. You have two Vegetable Stew. Restock can take three more to reach five. Select **Remove** below the bag count to clear the target.*
 
 ## Prepare with one shortcut
 

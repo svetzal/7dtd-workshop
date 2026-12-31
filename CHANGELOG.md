@@ -5,9 +5,11 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-31
+
 ### Added
 
-- **Craft extra + resume** shows the extra ingredients a stopped order needs before you spend them.
+- In **Progress**, review the extra ingredients a stopped order needs. Select **Craft extra + resume** to continue the same order.
 - Workshop protects stock for later crafting stages from other orders at the same base.
 - Loadout supplies share ingredients in preview. Smaller batches can include ingredient jobs.
   If hand crafting fails, you can also see why the workstation could not start.
@@ -17,6 +19,10 @@ and [Semantic Versioning](https://semver.org/).
   Your choice replaces the pins for that item type in accessible regular boxes.
 - Select a **Carry** quantity in **Loadouts > Supplies** to switch to **Up to**.
   Stash deposits the excess. Workshop leaves smaller amounts alone.
+
+### Fixed
+
+- Press **Esc** once to close Workshop while typing in a search, name or quantity field.
 
 ## [0.32.0] - 2026-12-31
 

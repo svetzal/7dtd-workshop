@@ -90,6 +90,7 @@ namespace Workshop
         public readonly List<InventoryLine> Lines = new List<InventoryLine>();
         readonly StorageGrid[] grids;
         public int Total => Lines.Sum(l => l.Moved);
+        public string CombinedVehicle { get; }
         public int Combined => Lines.Sum(l => l.Combined);
 
         InventoryPlan(List<StorageGrid> boxes, params StorageGrid[] sources)
@@ -108,6 +109,7 @@ namespace Workshop
         public InventoryPlan(StorageGrid bag, StorageGrid vehicle, List<StorageGrid> boxes, StashMode mode,
             Loadout loadout, CategoryFilter filter) : this(boxes, bag, vehicle)
         {
+            CombinedVehicle = vehicle.Label;
             // Both sources reserve space in the same projected boxes before any grid is written.
             PlanSource(bag, boxes, false, mode, true, loadout, filter);
             PlanSource(vehicle, boxes, false, mode, false, loadout, filter);

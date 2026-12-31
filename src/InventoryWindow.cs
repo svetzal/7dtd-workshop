@@ -308,8 +308,9 @@ namespace Workshop
             var world = GameManager.Instance.World;
             var player = world.GetPrimaryPlayer();
 
-            string cargo = ReferenceEquals(cargoVehicle, null) ? "Backpack" :
-                cargoVehicle == null ? "Unavailable" : (withBackpack ? "Backpack + " : "") + VehicleLabel(cargoVehicle);
+            string cargo = withBackpack && transfer?.CombinedVehicle != null ? "Backpack + " + transfer.CombinedVehicle :
+                ReferenceEquals(cargoVehicle, null) ? "Backpack" :
+                cargoVehicle == null ? "Unavailable" : VehicleLabel(cargoVehicle);
             if (Selector(new Rect(320, 100, 323, 41), (restock ? "To   " : "From   ") + cargo, () =>
             {
                 var vehicles = InventorySurvey.Vehicles(world, player, Radius).ToList();
@@ -323,7 +324,7 @@ namespace Workshop
                         if (vehicles.Count == 0) inventoryMessage = "No available owned vehicles nearby.";
                     });
             })) return;
-            if (loadouts?.Active != null && ReferenceEquals(cargoVehicle, null))
+            if (loadouts?.Active != null && !withBackpack && ReferenceEquals(cargoVehicle, null))
             {
                 if (Button(new Rect(650, 100, 280, 41), "Prepare   /   " + loadouts.Active.Name))
                 { OpenInventory(InventoryPage.Loadouts); return; }

@@ -18,7 +18,7 @@ namespace Workshop
             loadoutView == LoadoutView.Belt ? loadouts?.Active?.Belt.Length ?? 0 :
             loadoutView == LoadoutView.Supplies && loadouts?.Active != null ? supplies.Count : 0;
 
-        static string VehicleLabel(EntityVehicle vehicle) => $"{vehicle.LocalizedEntityName} #{vehicle.entityId}";
+        internal static string VehicleLabel(EntityVehicle vehicle) => $"{vehicle.LocalizedEntityName} #{vehicle.entityId}";
 
         string PrepareExpedition(World world, EntityPlayerLocal player, bool spend)
         {
@@ -106,12 +106,8 @@ namespace Workshop
                 cargo = new StorageGrid(cargoVehicle.bag.ItemGrid, VehicleLabel(cargoVehicle), cargoVehicle.SetBagModified);
             }
             exchange = new LoadoutExchange(active, toolbelt, inventory.Bag, inventory.Boxes, inventoryOptions.Mode, ItemLabel, spend, cargo);
-            var current = new LoadoutReadiness(active, inventory.Bag.Before, toolbelt.Before, ItemLabel);
-            exchange.Preview.Insert(0, "Carrying now   /   " + current.Summary);
-            exchange.Preview.InsertRange(1, current.Gaps);
+            DescribePreparation(new LoadoutReadiness(active, inventory.Bag.Before, toolbelt.Before, ItemLabel));
             if (exchange.Blocker != null) return;
-            if (exchange.Preview.Count > 1 + current.Gaps.Count || exchange.Missing.Count > 0)
-                exchange.Preview.Insert(1 + current.Gaps.Count, "ON APPLY");
             foreach (var need in exchange.Missing)
             {
                 var order = PreviewSupply(player, need.Key, need.Value);
@@ -124,6 +120,14 @@ namespace Workshop
                 { exchange.Blocker = detail; return; }
                 exchange.Preview.Add(detail);
             }
+        }
+
+        void DescribePreparation(LoadoutReadiness current)
+        {
+            exchange.Preview.Insert(0, "Carrying now   /   " + current.Summary);
+            exchange.Preview.InsertRange(1, current.Gaps);
+            if (exchange.Blocker == null && (exchange.Preview.Count > 1 + current.Gaps.Count || exchange.Missing.Count > 0))
+                exchange.Preview.Insert(1 + current.Gaps.Count, "ON APPLY");
         }
 
         void SaveLoadout(LoadoutView view, bool reset = true)

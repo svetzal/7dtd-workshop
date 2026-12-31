@@ -1,5 +1,11 @@
 # Prepare for an expedition
 
+A mining trip calls for different tools and supplies than horde night.
+A loadout saves the quantities you want in your backpack and the position of each item on your toolbelt.
+Select the loadout for your next trip. Use **Prepare** to put that gear in place.
+
+## Save a loadout
+
 Open **Inventory > Loadouts**. Enter a name. Choose **From backpack**, **From locked slots** or **Empty**.
 Both capture options record your toolbelt positions, including empty slots.
 An empty loadout leaves your toolbelt alone until you capture it in **Manage**.
@@ -29,9 +35,11 @@ Workshop saves loadouts in the world's `WorkshopLoadouts.bin` and uses the same 
 
 ![Hunting supplies with two Vegetable Stew in the backpack and a Keep target of five](images/loadouts.png)
 
-*Workshop v0.26.0. Keep is the total you want to carry. Restock fills the gap between Bag and Keep.*
+*Workshop v0.29.0. Keep is the total you want to carry. Restock fills the gap between Bag and Keep.*
 
 ## Prepare with one shortcut
+
+Use **Prepare** after a loot run to unload and pack for the next trip in one action.
 
 **Prepare** uses your active loadout and selected base. It can rearrange your toolbelt, stash excess items and refill your backpack.
 If you lack a saved weapon or space for displaced gear, the exchange stops. A supply shortage still allows a partial refill.
@@ -41,6 +49,10 @@ If you lack a saved weapon or space for displaced gear, the exchange stops. A su
 3. Check the loadout and base. To include cargo, click **Backpack only** and select a nearby vehicle.
 4. Check the proposed moves and costs. **Apply loadout** can spend materials if the loadout allows crafting or repairs.
 5. Click **Apply loadout**.
+
+![Hunting preview with two Vegetable Stew in the backpack and a target of five](images/prepare.png)
+
+*Workshop v0.29.0. Prepare will take three Vegetable Stew from Kitchen. The backpack will have five and Kitchen will have five left.*
 
 To skip the preview, open **Settings > Shortcuts**. Select **Immediate** beside **Prepare**.
 Press **Alt+Shift+P** for a preview at any time while Workshop is closed.
@@ -53,9 +65,15 @@ You can enable each of these options separately.
 
 ## Follow a preparation
 
+You can leave the panel while Workshop makes your supplies.
+
 When Prepare queues supplies, **Home** shows how much crafting time remains.
 Workshop sends an initial estimate, then updates at five-minute intervals and at one minute.
 Short jobs can finish before the first estimate. The time excludes pickup delays.
+
+![Home showing about five minutes of crafting left for Hunting](images/expedition.png)
+
+*Workshop v0.29.0. The countdown estimates crafting time. Stop tracking hides the countdown and leaves the order running.*
 
 If a station stops, check **Crafting > Progress**. For a pickup warning, check your delivery setting and free backpack space.
 Workshop announces **Ready** when you have the supplies and the toolbelt matches the loadout.
@@ -83,6 +101,8 @@ Check both options before you apply the loadout.
 
 ## Craft a shortfall
 
+If you run out of bandages, Workshop can make the missing bandages from available ingredients.
+
 **Craft missing** starts on for each loadout, including existing ones.
 Workshop checks available stacks first. Preview shows the proposed craft
 quantity and direct ingredient costs. Apply loadout can queue missing
@@ -105,9 +125,11 @@ the items and apply the loadout again.
 
 ![Hunting toolbelt with a quality 4 rifle in slot 1 and five First Aid Bandages in slot 4](images/toolbelt.png)
 
-*Workshop v0.26.0. Use the quantity buttons on slot 4 to change the bandages on your belt. Your backpack target stays the same.*
+*Workshop v0.29.0. Use the quantity buttons on slot 4 to change the bandages on your belt. Your backpack target stays the same.*
 
 ## Upgrade and repair gear
+
+If you find a better version of your tool, Workshop can put it in the same slot and move your mods across.
 
 **Upgrade + repair** starts on for each new loadout. Workshop looks for
 the saved item by type, quality and seed. It can exchange it for a higher

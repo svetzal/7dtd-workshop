@@ -1,6 +1,10 @@
 # Getting started
 
-Workshop organizes storage, prepares loadouts, distributes crafting jobs and runs player-placed forges in 7 Days to Die 3.5 (b16).
+You get back to base with a full backpack, no bandages and several boxes to search.
+Workshop uses your storage rules and saved loadout to put loot away and pack for the next trip.
+If supplies run short, it can make missing ingredients and share work across your stations.
+
+This guide covers solo play in 7 Days to Die 3.5 (b16).
 
 ## Install Workshop
 
@@ -49,9 +53,12 @@ Carry some Wood in an unlocked backpack slot.
 
 ## Read the Home panel
 
+Before you leave base, check **Home** for missing gear, stopped orders and stations that need attention.
+Select **Prepare** to fill gaps in your loadout or **Progress** to investigate a delay.
+
 ![Home showing the Hunting loadout ready, one planned job and one active order](images/home.png)
 
-*Workshop v0.26.0. Hunting has both supplies ready. Select Plan to review the draft or Progress to follow the active order.*
+*Workshop v0.29.0. Hunting has both supplies ready. Select Plan to review the draft or Progress to follow the active order.*
 
 Workshop opens on **Home** unless you have a draft, in which case it opens
 **Crafting > Plan**. Home refreshes once per second. It counts submitted
@@ -70,7 +77,8 @@ off. Stations in use hide their queue details.
 
 ## What do you want to do?
 
+- [Prepare for your next trip](loadouts.md#prepare-with-one-shortcut) with **Alt+P**.
 - [Unload loot and restock](stash.md) or [find an item](find.md).
-- [Organize boxes](storage.md) and [prepare for a trip](loadouts.md).
+- [Organize boxes](storage.md) or [save a base](bases.md).
 - [Craft a batch](crafting.md), [check its progress](progress.md) or [run your forges](forges.md).
 - [Diagnose a warning](help.md) or [look up a shortcut](reference.md).

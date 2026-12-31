@@ -1,5 +1,11 @@
 # Track and recover orders
 
+Your Repair Kit order can be halfway through its work before the first kit appears.
+**Progress** groups the Glue, Duct Tape and final assembly under the order you submitted.
+You can see which step is running, what it needs next and which station to check if it stops.
+
+## Follow an order
+
 Workshop opens **Crafting > Progress** when every order queues. If any
 order fails, Plan stays open with the results. Click **Progress** to check
 the orders that started. Its count excludes ingredient jobs and stopped or
@@ -14,7 +20,7 @@ the assembly queues. Orders without intermediate steps open on their stations.
 
 ![One order for 20 Repair Kits with Duct Tape waiting and 8 of 12 Glue crafts complete](images/progress.png)
 
-*Workshop v0.26.0. Six Glue were already in stock. Workshop needs to craft 12 more. The progress bar counts that work before the first kit is ready.*
+*Workshop v0.29.0. Six Glue were already in stock. Workshop needs to craft 12 more. The progress bar counts that work before the first kit is ready.*
 
 Percentages weight completed crafts by recipe time. A shared ingredient job
 counts once. Estimates use the longest active station queue, including work

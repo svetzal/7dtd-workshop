@@ -1,5 +1,13 @@
 # Plan a crafting job
 
+You need 20 Repair Kits, but your Duct Tape is running low and one workbench is busy.
+A craft plan checks what you can make with the supplies and stations at each location.
+Workshop can make missing ingredients first and split a batch across available stations.
+
+Add the finished item to your plan. You can check shortages and change the quantity before Workshop uses any materials.
+
+## Add a recipe
+
 Start in the game's Crafting window. Each click on the hammer adds a separate job to this world's plan.
 
 1. Select a recipe.
@@ -33,6 +41,10 @@ Leave space in unlocked backpack slots.
 
 ## Compare recipes
 
+Two recipes for the same item can use different amounts of material or take different amounts of time.
+In **Settings > Crafting**, choose **Fewer inputs** to save materials or **Fastest** to finish sooner.
+Choose **As selected** to keep the recipe you picked.
+
 The number you enter counts crafts of the recipe you selected. Workshop compares
 unlocked recipes that produce the exact same quantity and tier in whole crafts.
 For example, two campfire paint batches yield 500 paint. A chemistry station
@@ -47,8 +59,8 @@ can change.
 
 ## Craft ingredients automatically
 
-When a job needs ingredients, Submit starts each ready branch of the
-recipe tree. Workshop checks stock again after each stage reaches the backpack.
+You only need to order the Repair Kits once. Workshop follows the ingredient tree and starts each step that has what it needs. Workshop checks stock again after each stage reaches the backpack.
+
 For example, it can make Glue at a chemistry station while a workbench makes
 Cloth Fragments. After pickup it makes Duct Tape, then Repair Kits. Each stage
 uses finished ingredients first. If a recipe has several routes, Workshop tries
@@ -64,13 +76,16 @@ the search budget of 512 recipe choices per tree.
 
 ## Check requirements
 
+If a job cannot start, the first missing ingredient may be something Workshop can make.
+Follow its branches until you find the red warning. That row tells you what to supply or unlock.
+
 ![Plan for 20 Repair Kits showing a shortage of four Water under Duct Tape and Glue](images/plan.png)
 
-*Workshop v0.26.0. Follow the red Water row up the tree. Workshop needs 12 Water to make the missing Glue for Duct Tape. With eight in stock, add four more Water before submitting the order.*
+*Workshop v0.29.0. Follow the red Water row up the tree. Workshop needs 12 Water to make the missing Glue for Duct Tape. With eight in stock, add four more Water before submitting the order.*
 
 ![The same Repair Kit plan with 24 Water available and 12 required](images/plan-ready.png)
 
-*Workshop v0.26.0. With enough Water, the warning clears. Submit the plan once. Workshop makes 12 Glue and 18 Duct Tape before it assembles the kits.*
+*Workshop v0.29.0. With enough Water, the warning clears. Submit the plan once. Workshop makes 12 Glue and 18 Duct Tape before it assembles the kits.*
 
 Select a job that cannot run to see its ingredient tree. **Have / Need** counts
 usable stock after earlier jobs and other branches of the tree. **Make** shows

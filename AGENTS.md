@@ -47,6 +47,9 @@ Check the version and session revision in the header. Exercise the changed panel
 
 ## Review the guide
 
+Start each feature with a problem the player recognises. Explain how Workshop solves it and what the player still needs to do.
+Then show the controls and steps. Use a concrete example when the result is hard to predict.
+
 Use both skills in the technical-writing plugin on the changed chapters and their surrounding tasks.
 
 1. Use `remove-agent-ornamentation` to cut repetition and vague claims. Keep concrete examples, game terms and recovery steps.
@@ -55,7 +58,7 @@ Use both skills in the technical-writing plugin on the changed chapters and thei
 3. Build with Python 3.9 or later and mdBook 0.5.4. Run `python3 book/build.py`.
    Serve the result with `python3 -m http.server 8000 --directory book/book`. Follow the changed tasks at <http://localhost:8000/>.
 
-For each release candidate, follow the [capture procedure](CONTRIBUTING.md#capture-18-guide-examples-for-a-release).
+For each release candidate, follow the [capture procedure](CONTRIBUTING.md#capture-21-guide-examples-for-a-release).
 Quit the game before installing the separate developer add-on from `./capture/build.sh`.
 In a solo world, close all menus and Workshop. Press **F8** once. Run `python3 capture/review.py` after capture.
 

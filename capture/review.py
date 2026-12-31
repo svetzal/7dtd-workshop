@@ -8,11 +8,11 @@ import re
 import subprocess
 
 PANELS = (
-    "home",
+    "home", "expedition",
     "plan", "plan-ready",
     "progress",
     "forges",
-    "stash", "restock", "storage", "stash-rules", "loadouts", "toolbelt", "find", "organize",
+    "stash", "vehicle-stash", "prepare", "restock", "storage", "stash-rules", "loadouts", "toolbelt", "find", "organize",
     "locations", "workstations",
     "settings-crafting", "settings-inventory", "settings-shortcuts",
 )

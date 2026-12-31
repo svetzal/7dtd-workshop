@@ -1,5 +1,17 @@
 # Run your forges
 
+You have plenty of Iron in storage, but you need Forged Iron for Repair Kits.
+The raw Iron has to melt in a forge before you can craft the bars.
+With several forges running, you can spend a lot of time checking inputs and carrying fuel.
+
+**Forges** shows what each forge can take and how much your base can supply.
+Turn on **Auto** to let Workshop load small batches, add fuel and light the forges.
+You choose how much material to keep in each storage box.
+
+Auto builds up smelted stock. To turn that stock into Forged Iron, [submit a crafting job](crafting.md).
+
+## Check the next load
+
 Auto starts off. Press **Alt+J**. Open **Crafting > Forges** to see the next proposed load.
 The preview leaves the station queues and storage unchanged.
 
@@ -9,6 +21,8 @@ Both counts exclude your backpack and materials already in forges.
 
 While Forges is open, Workshop updates the counts, melt times, fuel and proposed loads every second, even with Auto off.
 Workshop keeps your page selected while it still has forges.
+
+## Start or stop Auto
 
 Auto can relight a forge you put out by hand if material remains. Stop Auto before you work on a forge yourself.
 
@@ -20,7 +34,7 @@ Auto can relight a forge you put out by hand if material remains. Stop Auto befo
 
 ![Four forges with Auto on and a 25% reserve per box](images/forges.png)
 
-*Workshop v0.26.0. Of 1,200 Iron in storage, Auto can use 900. The first forge has 24 Iron loaded and space for another batch of 40.*
+*Workshop v0.29.0. Of 1,200 Iron in storage, Auto can use 900. The first forge has 24 Iron loaded and space for another batch of 40.*
 
 Every two seconds, Workshop checks the forges and storage within the selected radius.
 With Nearby, walking away stops new transfers to out-of-range forges. Returning resumes them. An open game window or a paused game suspends transfers.
@@ -39,6 +53,8 @@ the current run, while they are idle and in range.
 
 ## Reserve per box
 
+If you also need wood for building, set a reserve so Auto leaves you some.
+
 Workshop keeps the selected fraction of one full stack of each material in each box.
 The same rule applies separately to coal and wood. At 25%, a stack size of 6,000 gives a reserve of 1,500 Iron per box.
 A box with 1,580 Iron can supply 80 in total across all forges and future passes.
@@ -48,6 +64,9 @@ Locked stacks count toward the reserve and stay untouched. At 100%, Workshop kee
 one stack and uses the excess. At 0%, it can use every eligible item.
 
 ## Small batches
+
+A full stack of Iron can tie up an input slot while your forge runs low on Clay Soil.
+Small batches give Workshop a chance to change materials each time a slot empties.
 
 Each empty slot gets up to 50 items or two minutes of estimated melting time,
 whichever comes first. For example, five seconds per item allows 24 items.

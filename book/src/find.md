@@ -1,5 +1,10 @@
 # Find stored items
 
+You need 20 Glue and remember leaving some at an outpost.
+**Find** searches the boxes Workshop can reach and totals the matching stacks.
+You can see whether you have enough and which boxes to visit without opening each one.
+The total includes locked items, so check the locked quantities before you plan a craft.
+
 Open **Inventory > Find**. Type part of an item, base or box name.
 Combine terms such as `iron mine` to find iron at Mine. Choose a category
 to narrow the results.
@@ -11,7 +16,7 @@ Equipment of different qualities counts together by item type.
 
 ![Glue search with 18 at Home, 4 at Outpost and 12 at Quarry](images/find.png)
 
-*Workshop v0.26.0. The 34 beside each result is the total across all three boxes. Home alone has 18.*
+*Workshop v0.29.0. The 34 beside each result is the total across all three boxes. Home alone has 18.*
 
 Find checks Nearby and saved bases within reach. **Remote transfers** lets
 it check distant saved bases too. Check the coverage line for areas still

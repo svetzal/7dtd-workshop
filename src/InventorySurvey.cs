@@ -140,7 +140,7 @@ namespace Workshop
 
         public InventoryPlan Plan(EntityVehicle vehicle, bool restock, StashMode mode, Loadout loadout, CategoryFilter filter, bool withBackpack = false)
         {
-            var cargo = ReferenceEquals(vehicle, null) ? Bag : new StorageGrid(vehicle.bag.ItemGrid, vehicle.LocalizedEntityName, vehicle.SetBagModified);
+            var cargo = ReferenceEquals(vehicle, null) ? Bag : new StorageGrid(vehicle.bag.ItemGrid, Diagnostics.VehicleLabel(vehicle), vehicle.SetBagModified);
             if (withBackpack && !restock) return new InventoryPlan(Bag, cargo, Boxes, mode, loadout, filter);
             return new InventoryPlan(cargo, Boxes, restock, mode, ReferenceEquals(vehicle, null), loadout, filter);
         }

@@ -75,6 +75,11 @@ namespace WorkshopGuide
                         view.history.Jobs.Single().Branches[2].Jobs.Single().Done == 8,
                     "forges" => view.board.Stock.Auto[MaterialKind.Iron] == 900 &&
                         view.board.Rows.Any(r => r.Proposed.Any(m => m.HasValue)),
+                    "expedition" => !view.readiness.Ready && view.history.Expedition.Status.Contains("5m"),
+                    "prepare" => view.exchange.Changes == 2 && view.exchange.Blocker == null &&
+                        view.readiness.Gaps.Count == 1 && view.exchange.Preview.Count == 5,
+                    "vehicle-stash" => view.transfer.CombinedVehicle == "Minibike #42" && view.transfer.Total == 100 &&
+                        view.transfer.Lines.Single(line => line.FromVehicle).Moved == 70,
                     "restock" => view.transfer.Total == 22,
                     "storage" => view.homeItems.Count(r => r.Status == "In storage") == 3 &&
                         view.homeItems.Single(r => r.Name == "resourceGlue").Status == "Pinned to Materials",

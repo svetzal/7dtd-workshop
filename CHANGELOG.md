@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-30
+
 ### Added
 
 - Press **Alt+P** to prepare the active loadout. Choose Preview or Immediate
@@ -13,15 +15,17 @@ and [Semantic Versioning](https://semver.org/).
 - Home tracks the latest preparation that queued supplies. Workshop reports
   estimated time, station problems, pickup delays and readiness.
   **Stop tracking** leaves the orders running.
-
 - Choose **Backpack + vehicle** in the Stash source picker to unload both
   in one transfer. The preview identifies each source and shares box space
   between them. Backpack items get first use of available space.
 
 ### Changed
 
-- Clarified which items Stash moves, when loadouts spend materials and how
-  to resume a stopped order in the player guide.
+- The player guide now starts each feature with a situation you can run
+  into during play. For example, Run your forges explains how Auto turns
+  stored Iron into smelted stock and when to order Forged Iron.
+- Updated 21 guide screenshots, including combined vehicle Stash, the
+  Prepare preview, the expedition countdown and shortcut settings.
 
 ## [0.27.0] - 2026-12-30
 

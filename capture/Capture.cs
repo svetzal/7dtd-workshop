@@ -48,11 +48,14 @@ namespace WorkshopGuide
         internal string Root;
         internal static readonly (int Tab, string Name)[] scenes = {
             (WorkshopTabs.Home, "home"),
+            (WorkshopTabs.Home, "expedition"),
             (WorkshopTabs.Craft, "plan"),
             (WorkshopTabs.Craft, "plan-ready"),
             (WorkshopTabs.Progress, "progress"),
             (WorkshopTabs.Forges, "forges"),
             (WorkshopTabs.Inventory, "stash"),
+            (WorkshopTabs.Inventory, "vehicle-stash"),
+            (WorkshopTabs.Inventory, "prepare"),
             (WorkshopTabs.Inventory, "restock"),
             (WorkshopTabs.Inventory, "storage"),
             (WorkshopTabs.Inventory, "stash-rules"),

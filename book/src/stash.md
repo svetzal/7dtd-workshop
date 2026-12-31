@@ -1,5 +1,14 @@
 # Unload loot and restock
 
+After a supply run, your backpack holds both loot and supplies you need for the next trip.
+Stash sorts the loot into boxes. Restock brings supplies back from storage.
+
+With a [loadout](loadouts.md), both actions use the quantity you want to carry.
+For example, set **Keep** to 10 Repair Kits. If you return with 14, Stash puts four away.
+If you return with six, Restock looks for four more.
+
+## Preview a transfer
+
 In **Inventory**, choose **Stash** to put items away. Choose **Restock** to fill existing stacks or meet your loadout's Keep quantities.
 
 **Apply stash** and **Apply restock** affect every page in the selected category.
@@ -14,11 +23,11 @@ A pin takes priority even if Restock just emptied a different box.
 
 ![Stash keeps locked ammunition and Hunting supplies and sends three bandages to Medical](images/stash.png)
 
-*Workshop v0.26.0. Hunting keeps five of the eight First Aid Bandages. The pin sends the other three to Medical. The Resources rule sends Forged Iron to Materials.*
+*Workshop v0.29.0. Hunting keeps five of the eight First Aid Bandages. The pin sends the other three to Medical. The Resources rule sends Forged Iron to Materials.*
 
 ![Restock preview for Hunting with 22 items coming from three boxes](images/restock.png)
 
-*Workshop v0.26.0. You have two stews and want five. Restock takes three from Kitchen. It also retrieves all ten Repair Kits even though you have none left.*
+*Workshop v0.29.0. You have two stews and want five. Restock takes three from Kitchen. It also retrieves all ten Repair Kits even though you have none left.*
 
 ## Choose a location
 
@@ -59,6 +68,9 @@ in either direction. Scrolling over the grid changes pages.
 
 ## Unload your backpack and a vehicle together
 
+If your backpack is full, you can send cargo straight to storage without carrying it through the base.
+A combined transfer shares the available space between your backpack and one vehicle.
+
 Only nearby vehicles you own appear. Remote transfers can reach a distant base, but you must stay near the vehicle.
 To unload only the vehicle, select its name without **Backpack +**.
 
@@ -72,6 +84,10 @@ To unload only the vehicle, select its name without **Backpack +**.
 8. Review the totals on all pages.
 9. Click **Apply stash** once.
 
+![Combined Stash preview with 30 Wood in the backpack and 70 on a Minibike](images/vehicle-stash.png)
+
+*Workshop v0.29.0. Both stacks go to Materials. The five Vegetable Stew stay in your backpack for Hunting.*
+
 Workshop unloads the backpack first. It keeps your loadout quantities in the backpack and skips locked slots in both inventories.
 Suppose a box has room for ten more Iron. If your backpack supplies six, the box can take four from the vehicle.
 
@@ -82,6 +98,8 @@ Return to the vehicle. Close its inventory. Click **Refresh** to check the new p
 a vehicle instead.
 
 ## Transfer without opening Workshop
+
+If you trust your storage rules, **Immediate** skips the preview and reports the result in the game.
 
 Shortcuts use your backpack and all categories at the selected base.
 For vehicle cargo or a single category, use Inventory.
@@ -97,6 +115,9 @@ See [backpack shortcuts](reference.md#backpack-shortcuts) to allow crafting
 during immediate Restock.
 
 ## Choose a stash mode
+
+When a stack fills up, the stash mode determines where the rest goes.
+Choose **Top up** to leave the excess with you, **Expand** to start new stacks or **Overflow** to use a fallback box.
 
 **Expand** is the default. Workshop tries boxes in this order.
 

@@ -1,5 +1,9 @@
 # Settings and shortcuts
 
+If you often repeat the same transfer, a shortcut can skip the preview.
+If a job uses supplies you meant to carry, change where Workshop looks for ingredients.
+Use [Crafting settings](#crafting-settings) for station orders and [Inventory settings](#inventory-settings) for transfers.
+
 Play locally with Easy Anti-Cheat off and no other players connected.
 Close other windows and press **Alt+J**. The game keeps running.
 On macOS, use **Option** for every **Alt** shortcut.
@@ -28,6 +32,10 @@ through the choices or turn it off. Choose a mode for each action separately.
   **Apply restock**. This is the default for both shortcuts.
 - **Immediate** moves items and shows a short message. Hold **Shift** with
   the shortcut to open a preview instead, even after changing the key.
+
+![Shortcut settings with separate Preview and Immediate choices for Stash, Restock and Prepare](images/settings-shortcuts.png)
+
+*Workshop v0.29.0. You can skip the Stash preview and still review Prepare before you apply a loadout.*
 
 Stash and Restock start with your backpack, all categories and the selected
 base. They follow the same slot locks, storage rules and loadout targets
@@ -62,9 +70,12 @@ row selects a panel within the section.
 
 ## Crafting settings
 
+For example, you may want to keep the food in your backpack while a campfire cooks a batch at Home.
+Choose **Storage only** for ingredients. Set **Finished items** separately to decide where you receive the food.
+
 ![Crafting settings with a 15 m radius, Storage first, As selected and At base](images/settings-crafting.png)
 
-*Workshop v0.26.0. Storage first controls where ingredients come from. At base controls where you can receive finished items.*
+*Workshop v0.29.0. Storage first controls where ingredients come from. At base controls where you can receive finished items.*
 
 Workshop saves these choices on this computer across worlds and restarts.
 
@@ -90,8 +101,12 @@ deliveries with the order, including the loadout name and toolbelt slot targets.
 
 ## Inventory settings
 
+If loot stays in your backpack when a stack fills up, **Expand** lets Stash open another stack.
+To reach boxes at a saved base while you travel, enable **Remote transfers**.
+This setting does not change where you receive finished crafting orders.
+
 ![Inventory settings with Expand selected and remote transfers off](images/settings-inventory.png)
 
-*Workshop v0.26.0. With Expand, Stash can start another stack in a matching box. Workshop remembers empty locations for seven game days here.*
+*Workshop v0.29.0. With Expand, Stash can start another stack in a matching box. Workshop remembers empty locations for seven game days here.*
 
 Choose a [stash mode](stash.md#choose-a-stash-mode), overflow box name and how long Workshop remembers empty boxes. Remote transfers default to off. Configure the Stash and Restock shortcuts under **Settings > Shortcuts**.

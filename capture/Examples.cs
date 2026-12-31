@@ -38,6 +38,20 @@ namespace WorkshopGuide
             switch (scene)
             {
                 case "home": case "plan": case "plan-ready": case "locations": case "settings-crafting": return;
+                case "expedition":
+                    jobs.Clear();
+                    var hunting = loadouts.Active;
+                    hunting.Keep["resourceRepairKit"] = 10;
+                    readiness = new LoadoutReadiness(hunting, inventory.Bag.Before, Array.Empty<ItemStack>(), ItemLabel);
+                    var kits = new Recipe { itemValueType = Stack("resourceRepairKit", 1).itemValue.type,
+                        count = 1, craftingTime = 30 };
+                    var order = new SubmittedJob(1, kits, new Dictionary<CraftStation, int>(), 10) { Site = Bases.Selected };
+                    order.Stations.Add(new StationProgress(kits, 10, 1));
+                    history.Jobs.Clear();
+                    history.Jobs.Add(order);
+                    history.Expedition = new Expedition(hunting.Name, order.Plan);
+                    history.Expedition.Update(0, history, readiness);
+                    return;
                 case "progress": ExampleProgress(); return;
                 case "forges": board = ExampleForges(); return;
                 case "workstations": navigation.Stations = true; return;
@@ -52,6 +66,26 @@ namespace WorkshopGuide
             loadouts.All.Add(target);
             switch (scene)
             {
+                case "vehicle-stash":
+                    withBackpack = true;
+                    inventory = new InventorySurvey(new StorageGrid(Slots(Stack("foodVegetableStew", 5),
+                        Stack("resourceWood", 30)), "Backpack"),
+                        new StorageGrid(Slots(Stack("resourceWood", 200)), "Materials (105, 63, 52)"));
+                    var bike = new StorageGrid(Slots(Stack("resourceWood", 70)), "Minibike #42");
+                    transfer = new InventoryPlan(inventory.Bag, bike, inventory.Boxes, inventoryOptions.Mode, target, filter);
+                    SortTransfers();
+                    break;
+                case "prepare":
+                    navigation.Inventory = InventoryPage.Loadouts;
+                    loadoutView = LoadoutView.Preview;
+                    inventory = new InventorySurvey(new StorageGrid(Slots(Stack("foodVegetableStew", 2),
+                        Stack("medicalFirstAidBandage", 5)), "Backpack"),
+                        new StorageGrid(Slots(Stack("foodVegetableStew", 8)), "Kitchen"));
+                    exchange = new LoadoutExchange(target, new StorageGrid(Slots(ItemStack.Empty), "Toolbelt"),
+                        inventory.Bag, inventory.Boxes, inventoryOptions.Mode, ItemLabel);
+                    readiness = new LoadoutReadiness(target, inventory.Bag.Before, Array.Empty<ItemStack>(), ItemLabel);
+                    DescribePreparation(readiness);
+                    break;
                 case "stash":
                     transfer = inventory.Plan(null, false, inventoryOptions.Mode, target, filter);
                     SortTransfers();

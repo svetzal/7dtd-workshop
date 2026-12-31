@@ -1,5 +1,15 @@
 # Set up a base
 
+With **Nearby**, the boxes and stations Workshop can use change as you walk.
+Save a base to keep the same group of boxes and stations together.
+Workshop measures the radius from the point you pin, even when you move.
+
+For example, you can leave your forges running at Home and assign a crafting job to an outpost.
+
+[Remote transfers](reference.md#inventory-settings) control whether you can stash and restock at a distant base.
+
+## Save a location
+
 1. Stand at the centre of your base.
 2. Open **Bases > Locations**.
 3. If you are editing a saved base, click **New base**.
@@ -12,9 +22,12 @@ Each saved base keeps its own reserve. Auto starts off each session. You can run
 
 ![Home, Outpost and Quarry with different radii and forge reserves](images/locations.png)
 
-*Workshop v0.26.0. Home covers 15 m. Select Outpost to change its radius without changing Home.*
+*Workshop v0.29.0. Home covers 15 m. Select Outpost to change its radius without changing Home.*
 
 ## Choose where to craft
+
+Your outpost may have a workbench while all your Duct Tape is at Home.
+Compare the locations before you submit the order to find one with both.
 
 1. In **Crafting > Plan**, select an order.
 2. Click the location above its details. Each row shows estimated time and inputs or the reason the job cannot start.
@@ -45,13 +58,17 @@ Reassign any planned jobs before removal. To move a base, remove it and pin the 
 
 ## Add a second base
 
-Stand at your outpost and save it under a different name. Choose a radius that covers its storage and stations. Open Plan and compare the same job at both locations. If the outpost has a workbench but lacks ingredients, assign the order to the base that has both. Workshop keeps each order and its intermediate steps at one location.
+A second base lets you manage a separate workshop without moving the first one.
+Repeat the [setup steps](#save-a-location) at your outpost with a different name.
+Use **Bases > Workstations** to check which stations the new radius covers.
 
 ![Six stations at Home, with a forge smelting and a workbench crafting](images/workstations.png)
 
-*Workshop v0.26.0. An empty queue can still mean a busy forge. Check Activity before you turn it off.*
+*Workshop v0.29.0. An empty queue can still mean a busy forge. Check Activity before you turn it off.*
 
 ## Idle stations
+
+A fire can keep burning fuel after the last batch finishes. Idle shutdown saves fuel when you leave a station unattended.
 
 Workshop turns off player-placed fuel-burning stations after 10 idle seconds
 at each saved base. This includes fires you light by hand, even with forge

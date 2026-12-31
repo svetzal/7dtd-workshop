@@ -25,7 +25,7 @@ For a release tag, the guide must pass before the ZIP publishes. Only after
 the release succeeds does GitHub Pages deploy the matching guide.
 The published site is <https://vetzal.ca/7dtd-workshop/>.
 
-### Capture 18 guide examples for a release
+### Capture 21 guide examples for a release
 
 Run this check on the Mac with the local Steam game, .NET 8 SDK, Xcode
 command line tools, Python 3.9+ and ImageMagick 7. Quit the game before
@@ -51,9 +51,9 @@ does not include it.
 
    | Section | Examples |
    | --- | --- |
-   | Home | Hunting loadout and an active order |
+   | Home | Ready loadout and expedition countdown |
    | Crafting | Blocked and ready repair kit plans, progress, forge reserves and Auto |
-   | Inventory | Stash, Restock, Storage, Stash rules, Supplies, Toolbelt, Find and Organize |
+   | Inventory | Stash, combined vehicle Stash, Prepare, Restock, Storage, Stash rules, Supplies, Toolbelt, Find and Organize |
    | Bases | Locations and Workstations |
    | Settings | Crafting, Inventory and Shortcuts |
 

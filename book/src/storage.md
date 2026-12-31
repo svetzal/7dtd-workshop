@@ -1,5 +1,8 @@
 # Organize your boxes
 
+If you keep shotgun shells in a hunting box and other rounds in an ammo crate, Stash needs to know the difference.
+Give each category a usual destination and pin individual items where you want exceptions.
+
 A **pin** tells Workshop where a particular item belongs. A **stash rule** gives a whole category a destination. **Keep** tells Workshop how many you want to carry.
 
 For example, route ammunition to Ammo, pin shotgun shells to Hunting and set Keep to 30 shells in [Loadouts](loadouts.md). With 42 shells and enough space, Stash keeps 30 and sends 12 to Hunting.
@@ -24,7 +27,7 @@ Choose a view for the selected box.
 
 ![Materials box with Glue marked Pinned to Materials and Cloth Fragment, Duct Tape and Wood marked In storage](images/storage.png)
 
-*Workshop v0.26.0. Glue is already pinned. Click Pin all contents (3) to pin the other three item types to Materials.*
+*Workshop v0.29.0. Glue is already pinned. Click Pin all contents (3) to pin the other three item types to Materials.*
 
 Click **Pin here** to link an item type to the selected box. Stash and Restock try
 that box first. A pin does not reserve a backpack slot. Items move only
@@ -43,6 +46,9 @@ Removing the pin leaves the Keep quantity intact. Vehicles only refill existing 
 
 ## Change item categories
 
+If Resources includes too many items to scan, split it into smaller groups such as Metals and Fuel.
+You can use those groups to filter a transfer or [route items to different boxes](#route-a-category).
+
 Click **All categories** in Stash, Restock, Storage, Organize or Loadouts > Supplies.
 Search the list or use the arrows to change categories. Counts show distinct
 item types in the current view. Storage keeps the filter when you switch boxes.
@@ -53,15 +59,16 @@ The Supplies filter helps you edit Keep quantities. **Preview loadout** still
 checks the entire loadout.
 
 Click the category below an item name to change it. Choose a category or
-type a new name in Search and click **Create category**. For example, you
-can split Resources into Metals and Fuel. Choose **Default** to restore
+type a new name in Search and click **Create category**. Choose **Default** to restore
 Workshop's classification. A custom category stays available while any
 item or stash rule uses it. Workshop saves assignments in
 `WorkshopCategories.txt` in the world's save folder.
 
 ## Route a category
 
-In **Inventory > Storage**, select a box and open **Stash rules**. Click
+A category rule gives new loot a destination even if you have never stored that item before.
+
+In **Inventory > Storage**, select a box. Open **Stash rules**. Click
 **Route here** beside a category. For example, route Ammunition to Ammo
 and pin shotgun shells to a separate box. Stash tries the shotgun shell
 pin first. Other ammunition goes straight to Ammo, even on the first
@@ -69,7 +76,7 @@ deposit in Expand mode.
 
 ![Stash rules route Ammunition and Armour to Armoury and Building to Materials](images/stash-rules.png)
 
-*Workshop v0.26.0. The selected box is Armoury. To send Books here too, click Route here beside Books.*
+*Workshop v0.29.0. The selected box is Armoury. To send Books here too, click Route here beside Books.*
 
 One box can take several categories. Several boxes can share a category.
 The preview and receipt show which category directed each deposit.
@@ -84,6 +91,9 @@ the same box identity as pins and live in the world's `WorkshopStashRules.txt`.
 
 ## Apply rules to items already in storage
 
+New rules affect future deposits. If items are already scattered across boxes, **Organize** can move them to their assigned boxes.
+It also combines partial stacks to free space.
+
 Open **Inventory > Organize**. Choose a base. Select a category to limit the
 preview and the moves. For example, choose Ammunition to gather loose rounds
 without moving tools.
@@ -97,7 +107,7 @@ without moving tools.
 
 ![Three proposed moves combine Wood and route Glue and Wood to Materials](images/organize.png)
 
-*Workshop v0.26.0. Read the moves in order. Workshop combines 30 Wood with 80 in Supplies, then moves all 110 to Materials. The three moves free three slots.*
+*Workshop v0.29.0. Read the moves in order. Workshop combines 30 Wood with 80 in Supplies, then moves all 110 to Materials. The three moves free three slots.*
 
 **Combine** packs compatible partial stacks together in the same box.
 **Pinned** moves an item to a box you pinned for it. **Category** uses a Stash
@@ -110,6 +120,9 @@ source box. Free a slot and refresh. Workshop does not swap items between
 two full boxes.
 
 ## How Workshop remembers boxes
+
+Taking the last Repair Kit from a box can leave it empty until your next trip.
+Workshop remembers the location so Stash can put new kits back there without a pin.
 
 Click **Forget here** to remove a pin or an empty association for the selected box. If stock remains,
 the box still qualifies as a matching destination.

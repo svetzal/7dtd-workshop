@@ -2,6 +2,8 @@
 
 ## Why did Stash leave this item behind?
 
+Check the reason beside the item in the Stash preview. It tells you whether to change a storage rule or leave protected gear in place.
+
 | What you see | What to check |
 | --- | --- |
 | Locked slot | Unlock the slot in the game if you want to move the item. |

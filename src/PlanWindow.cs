@@ -15,7 +15,7 @@ namespace Workshop
         static readonly Color Blocked = new Color(.24f, .012f, .018f);
         static readonly Color Red = new Color(1f, .18f, .14f);
         static readonly Color Warn = new Color(1f, .65f, .36f);
-        readonly Dictionary<string, (Texture Texture, Rect UV)> icons = new Dictionary<string, (Texture, Rect)>();
+        readonly Dictionary<string, (Material Material, Rect UV, float Aspect)> icons = new Dictionary<string, (Material, Rect, float)>();
         readonly Dictionary<MaterialKind, string> materialIcons = new Dictionary<MaterialKind, string>();
         string MaterialIcon(MaterialKind material)
         {
@@ -61,24 +61,34 @@ namespace Workshop
         void Icon(Rect box, string name)
         {
             if (Event.current.type != EventType.Repaint || string.IsNullOrEmpty(name)) return;
-            if (!icons.TryGetValue(name, out var icon))
+            if (!icons.TryGetValue(name, out var icon) || !icon.Material)
             {
                 var atlas = ui.GetAtlasByName("ItemIconAtlas", name);
                 var sprite = atlas?.GetSprite(name);
-                var texture = atlas?.texture;
-                if (sprite == null || !texture || sprite.height <= 0 || sprite.width <= 0) return;
-                float w = texture.width, h = texture.height;
-                icon = (texture, new Rect(sprite.x / w, 1 - (sprite.y + sprite.height) / h,
-                    sprite.width / w, sprite.height / h));
+                var material = atlas?.spriteMaterial;
+                if (sprite == null || !material || sprite.height <= 0 || sprite.width <= 0) return;
+                var sheet = material.mainTexture;
+                if (!sheet) return;
+                float w = sheet.width, h = sheet.height;
+                icon = (material, new Rect(sprite.x / w, 1 - (sprite.y + sprite.height) / h,
+                    sprite.width / w, sprite.height / h), (float)sprite.width / sprite.height);
                 icons[name] = icon;
             }
-            if (!icon.Texture) return;
-            float aspect = icon.UV.width * icon.Texture.width / (icon.UV.height * icon.Texture.height);
+            var texture = icon.Material.mainTexture;
+            if (!texture) return;
+            var tile = IconTile(box, icon.Aspect);
+            Fill(box, tile.Background);
+            // Use the game's sprite shader without tinting the artwork or changing the shared material.
+            Graphics.DrawTexture(tile.Bounds, texture, icon.UV, 0, 0, 0, 0, tile.Tint, icon.Material);
+        }
+
+        internal static (Rect Bounds, Color Background, Color Tint) IconTile(Rect box, float aspect)
+        {
             var center = box.center;
-            if (aspect > 1) box.height /= aspect;
-            else box.width *= aspect;
+            if (box.width > box.height * aspect) box.width = box.height * aspect;
+            else box.height = box.width / aspect;
             box.center = center;
-            GUI.DrawTextureWithTexCoords(box, icon.Texture, icon.UV);
+            return (box, new Color(Ink.r, Ink.g, Ink.b, 1f), Color.white);
         }
 
         static readonly string Release = "v" + typeof(Diagnostics).Assembly.GetName().Version.ToString(3);

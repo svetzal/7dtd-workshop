@@ -600,6 +600,14 @@ class Jobs : ICraftSubmission
 
     static void Main()
     {
+        var slot = new UnityEngine.Rect(12, 181, 48, 48);
+        var square = Diagnostics.IconTile(slot, 1);
+        Check(square.Bounds.Equals(slot) && square.Tint.Equals(UnityEngine.Color.white) &&
+            square.Background.a == 1 && square.Background.maxColorComponent < .1f,
+            "Storage icons need full colour and an opaque dark backing on alternating rows");
+        Check(Diagnostics.IconTile(slot, 2).Bounds.Equals(new UnityEngine.Rect(12, 193, 48, 24)) &&
+            Diagnostics.IconTile(slot, .5f).Bounds.Equals(new UnityEngine.Rect(24, 181, 24, 48)),
+            "Wide and tall tools should stay centred and undistorted");
         string release = "v" + typeof(Diagnostics).Assembly.GetName().Version.ToString(3);
         Check(Diagnostics.Header("Revision 3     Auto Off") == ("", "Auto Off    " + release + "+r3") &&
             Diagnostics.Header("Revision 1") == ("", release + "+r1") &&

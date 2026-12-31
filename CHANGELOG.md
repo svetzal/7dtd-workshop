@@ -94,6 +94,9 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Draw item icons with the game's sprite material on a dark background
+  across Workshop panels.
+
 - Stash engines and car batteries in separate free slots. Other single-slot
   items can now use explicit pins or category rules. Top up explains why
   a free slot is needed.

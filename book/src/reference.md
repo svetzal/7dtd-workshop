@@ -10,13 +10,36 @@ On macOS, use **Option** for every **Alt** shortcut.
 | Up / Down | Move one page within the current view |
 | Alt+Up | On the forge plan, rescan and cycle through reserve percentages |
 | Alt+Backslash | On the forge plan, start or stop automatic loading, fuelling and ignition |
-| Alt+K / Alt+L | Open the Stash or Restock preview when Workshop is closed |
+| Alt+K / Alt+L | Stash or Restock when Workshop is closed (Preview by default) |
+| Alt+Shift+K / Alt+Shift+L | Always preview Stash or Restock |
 | Alt+Down | Refresh the current inventory preview or reload Workshop on other tabs |
 | Esc or Alt+J | Close Workshop |
 
-![Shortcut settings with Alt+K for Stash and Alt+L for Restock](images/settings-shortcuts.png)
+## Backpack shortcuts
 
-*Workshop v0.26.0. Click a preview shortcut to change its key or turn it off.*
+In **Settings > Shortcuts**, click the key beside each action to cycle
+through the choices or turn it off. Choose a mode for each action separately.
+
+- **Preview** opens Inventory. Review the moves and click **Apply stash** or
+  **Apply restock**. This is the default for both shortcuts.
+- **Immediate** moves items and shows a short message. Hold **Shift** with
+  the shortcut to open a preview instead, even after changing the key.
+
+Both shortcuts start with your backpack, all categories and the selected
+base. They follow the same slot locks, storage rules and loadout targets
+as the Inventory panel. If the base is out of range, move closer, choose
+Nearby or enable remote transfers in **Settings > Inventory**.
+
+Immediate Restock uses available stock first. To let it spend ingredients,
+turn on **Craft missing supplies on immediate Restock** and **Craft missing**
+in your active loadout. This applies only to backpack Keep quantities.
+Check **Crafting > Progress** for queued orders. To check ingredient costs
+before you commit, use the preview.
+
+If storage takes too long to load, try again. Opening a menu or switching
+away from the game cancels a pending transfer.
+
+## Navigation and scanning
 
 By default the scan uses a 15 m sphere around the player and checks block centres in loaded chunks.
 It reads player-placed storage owned by the local player. It skips busy boxes, world loot

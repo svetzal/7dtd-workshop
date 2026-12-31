@@ -1,7 +1,6 @@
 # Workshop
 
 Workshop organizes storage, prepares loadouts, distributes crafting jobs and runs player-placed forges in 7 Days to Die 3.5 (b16).
-It has no dependency on Nearby Storage. Both mods can stay installed.
 
 [Player guide](https://vetzal.ca/7dtd-workshop/) · [Releases](https://github.com/svetzal/7dtd-workshop/releases) · [Changelog](CHANGELOG.md)
 
@@ -18,6 +17,7 @@ Play locally with Easy Anti-Cheat off and no other players connected.
 Close other windows and press **Alt+J** (**Option+J** on macOS). The game keeps running.
 
 - [Get started](book/src/start.md) and [set up a base](book/src/bases.md).
+- [Set up backpack shortcuts](book/src/reference.md#backpack-shortcuts) for Stash and Restock.
 - [Organize storage](book/src/storage.md) and [prepare a loadout](book/src/loadouts.md).
 - [Submit crafting jobs](book/src/crafting.md) and [run forges](book/src/forges.md).
 - [Troubleshoot an order or transfer](book/src/help.md).

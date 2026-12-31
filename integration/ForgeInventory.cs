@@ -134,6 +134,34 @@ class ForgeInventory
             !search.Find("mine coal", _ => true).Any() && shared[1].count == 15 && shared.IsSlotLocked(1),
             "Search ignored location, category or changed stock");
         Console.WriteLine("Stock search passed overlapping areas, locks, and categories.");
+        void BackpackShortcuts()
+        {
+            var bag = Slots(14, 2);
+            bag.SetLocked(1, true);
+            var box = Slots(1, 0);
+            var target = new Loadout { Name = "Travel", Keep = { [names[1]] = 10 } };
+            int requested = 0;
+            string Run(InventoryAction action) => Diagnostics.TransferBackpack(action, new StorageGrid(bag, "Bag"),
+                new List<StorageGrid> { new StorageGrid(box, "Box") }, StashMode.Expand, target,
+                name => name, (name, amount) => requested += amount, message => requested > 0 ? "Queued" : message);
+            Check(Run(InventoryAction.Stash).Contains("Stashed 6") && bag[0].count == 8 && bag[1].count == 2 &&
+                box[0].count == 7, "Immediate Stash ignored Keep or locked slots");
+            Check(Run(InventoryAction.Stash) == "Nothing to stash.", "Empty stash needs feedback");
+            bag[0] = ItemStack.Empty;
+            string result = Run(InventoryAction.Restock);
+            Check(result.Contains("Restocked 7") && result.Contains("Missing 1") && requested == 0 &&
+                box[0].IsEmpty() && bag[0].count + bag[1].count == 9, "Transfer only must report a gap without crafting");
+            target.CraftMissing = false;
+            Check(Run(InventoryAction.RestockAndCraft).Contains("Missing 1") && requested == 0,
+                "Shortcut ignored disabled loadout crafting");
+            target.CraftMissing = true;
+            Check(Run(InventoryAction.RestockAndCraft) == "Queued" && requested == 1,
+                "Immediate Restock must craft only the remaining shortage");
+            try { Run(InventoryAction.Preview); throw new Exception("Preview reached immediate transfer"); }
+            catch (InvalidOperationException) {}
+            Console.WriteLine("Backpack shortcuts passed Keep, locks, receipts and crafting permissions.");
+        }
+        BackpackShortcuts();
         var pack = Slots(2000, 50);
         pack.SetLocked(1, true);
         var metal = Slots(5800, 0);

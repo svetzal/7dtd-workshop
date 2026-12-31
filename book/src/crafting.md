@@ -81,8 +81,8 @@ and Workshop tries the next job. Scrap, wildcard, quest and challenge recipes
 and recipes consuming quality items require manual crafting.
 Submitted work stays in the game's normal station queues.
 
-The [selected recipe](images/crafting-bandage.png) and [Inspect](images/crafting-inspect.png)
-screenshots show the original UI with Nearby Storage. Workshop adds its button to
-the recipe header so the existing toolbar stays clear. The Inspect panel has no button.
+If you cannot find the hammer, select a [recipe](images/crafting-bandage.png).
+Look at the right end of its title. The [Inspect panel](images/crafting-inspect.png)
+has no hammer.
 
 [Follow your order in Progress](progress.md).

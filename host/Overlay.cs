@@ -60,9 +60,36 @@ namespace Workshop
 
         internal void EndSession()
         {
+            pendingTransfer = null;
             open = false;
             Bases.Suspend();
             ReleasePointer();
+        }
+
+        (InventoryShortcut Shortcut, WorkshopBase Site, EntityPlayerLocal Player)? pendingTransfer;
+
+        void FinishTransfer(World world, EntityPlayerLocal player, bool interrupted)
+        {
+            var request = pendingTransfer.Value;
+            pendingTransfer = null;
+            if (player != request.Player || request.Site != Bases.Selected) return;
+            string message;
+            try
+            {
+                var storage = (IInventoryView)view.Current;
+                message = request.Shortcut.Advance(Time.unscaledTime, interrupted,
+                    !interrupted && storage.CanLoadStorage(player), () => request.Site.Ready(world),
+                    storage.ApplyBackpack, request.Site.Name);
+                if (message == null) pendingTransfer = request;
+                if (string.IsNullOrEmpty(message)) return;
+            }
+            catch (InvalidOperationException error) { message = error.Message; }
+            catch (Exception error)
+            {
+                Debug.LogException(error);
+                message = "Check your backpack and Workshop before trying again.";
+            }
+            GameManager.ShowTooltip(player, message, false, false, 3f);
         }
 
         bool open;
@@ -83,13 +110,13 @@ namespace Workshop
             bool toggle = shortcut || (alt && Input.GetKeyDown(KeyCode.J)) || (open && Input.GetKeyDown(KeyCode.Escape));
             var activity = view.Current as IWorkshopActivity;
             bool background = !stale && activity?.HasWork == true;
-            if (!open && !toggle && !background && !Bases.Locations.Any(b => b.Active || b.Automatic)) return;
+            if (!pendingTransfer.HasValue && !open && !toggle && !background && !Bases.Locations.Any(b => b.Active || b.Automatic)) return;
             var world = GameManager.Instance.World;
             var player = world?.GetPrimaryPlayer();
             bool solo = player != null && ConnectionManager.Instance.IsSinglePlayer;
             Bases.Manage(world, solo, open && tab == WorkshopTabs.Craft && XUiC_WorkshopPlan.Jobs.Count > 0,
-                open && (tab == WorkshopTabs.Forges || (tab == WorkshopTabs.Inventory && solo &&
-                    view.Current is IInventoryView inventory && inventory.CanLoadStorage(player))), site => activity?.NeedsBase(site) == true);
+                (open && tab == WorkshopTabs.Forges) || ((pendingTransfer.HasValue || (open && tab == WorkshopTabs.Inventory)) && solo &&
+                    view.Current is IInventoryView inventory && inventory.CanLoadStorage(player)), site => activity?.NeedsBase(site) == true);
             bool blocked = !solo || LocalPlayerUI.AnyCursorWindowOpen();
             bool planner = run != null && !blocked && open && tab == WorkshopTabs.Forges && !toggle;
             if (planner && !selection.HasValue && alt && Input.GetKeyDown(KeyCode.UpArrow))
@@ -120,6 +147,10 @@ namespace Workshop
                 catch (Exception failure) { Debug.LogException(failure); }
             }
             bool suspended = blocked || !Application.isFocused || player.IsDead() || GameManager.Instance.IsPaused();
+            if (pendingTransfer.HasValue)
+            {
+                FinishTransfer(world, player, suspended || toggle);
+            }
             if (background && suspended)
                 foreach (var site in Bases.Locations) site.ResetIdle();
             if (background && !suspended && !refresh && !changeReserve)
@@ -156,9 +187,20 @@ namespace Workshop
                         Bases.StopAll();
                         Debug.Log($"[Workshop] Loaded diagnostics revision {view.Revision}.");
                     }
-                    if (shortcut && view.Current is IInventoryView storage)
-                        storage.PreviewInventory(InventoryKeys.Pressed(true));
                     stale = false;
+                    if (shortcut && view.Current is IInventoryView storage)
+                    {
+                        bool restock = InventoryKeys.Pressed(true);
+                        var action = InventoryKeys.ActionFor(restock);
+                        if (action == InventoryAction.Preview) storage.PreviewInventory(restock);
+                        else
+                        {
+                            open = false;
+                            if (!suspended)
+                                pendingTransfer = (new InventoryShortcut(action, Time.unscaledTime), Bases.Selected, player);
+                            return;
+                        }
+                    }
                 }
                 catch (Exception failure)
                 {

@@ -7,6 +7,38 @@ static void Check(bool pass, string scenario)
     if (!pass) throw new Exception(scenario);
 }
 
+foreach (bool restockKey in new[] { false, true })
+{
+    Check(InventoryShortcut.Choose(restockKey, false, false, false, true) == InventoryAction.Preview,
+        "Craft permission must not enable immediate transfers");
+    Check(InventoryShortcut.Choose(restockKey, true, true, true, true) == InventoryAction.Preview,
+        "Shift must force a preview");
+    Check(InventoryShortcut.Choose(restockKey, false, restockKey, !restockKey, false) == InventoryAction.Preview,
+        "The other shortcut's setting must not change this one");
+}
+Check(InventoryShortcut.Choose(false, false, true, false, true) == InventoryAction.Stash &&
+    InventoryShortcut.Choose(true, false, false, true, false) == InventoryAction.Restock &&
+    InventoryShortcut.Choose(true, false, false, true, true) == InventoryAction.RestockAndCraft,
+    "Immediate Restock needs separate crafting permission");
+
+var delayed = new InventoryShortcut(InventoryAction.Stash, 20);
+int transfers = 0;
+string ApplyShortcut(InventoryAction action) { transfers++; return action.ToString(); }
+Check(delayed.Advance(21, false, true, () => false, ApplyShortcut, "Home") == null && transfers == 0,
+    "A loading base must wait without moving items");
+Check(delayed.Advance(22, false, true, () => true, ApplyShortcut, "Home") == "Stash" && transfers == 1,
+    "The loaded base must apply the requested transfer");
+foreach (var (now, interrupted, inReach, expected) in new[] {
+    (22f, true, true, ""), (22f, false, false, "Outside Home"), (30f, false, true, "Storage took too long") })
+{
+    var request = new InventoryShortcut(InventoryAction.Restock, 20);
+    Check(request.Advance(now, interrupted, inReach, () => true, ApplyShortcut, "Home").StartsWith(expected),
+        "Wrong cancellation reason");
+    request.Advance(31, false, true, () => true, ApplyShortcut, "Home");
+}
+delayed.Advance(23, false, true, () => true, ApplyShortcut, "Home");
+Check(transfers == 1, "Cancelled or completed shortcuts must not fire again");
+
 var surveyed = new[]
 {
     new BoxChoice(0, "west", "Tools", "1, 2, 3"),

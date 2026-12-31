@@ -45,6 +45,9 @@ quantity and direct ingredient costs. Apply loadout can queue missing
 stackable toolbelt items and backpack supplies. Apply restock does this for
 backpack Keep quantities only. Turn the option off to use existing stock only.
 
+The [Immediate Restock shortcut](reference.md#backpack-shortcuts) also requires
+separate permission to craft. It uses existing stock by default.
+
 For example, if slot 10 needs 141 Building Blocks and you have 138 with none
 in storage, Workshop offers to make three for six wood. Check **Progress**
 for the order and any ingredient jobs. Workshop checks each job again after

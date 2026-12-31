@@ -1,7 +1,7 @@
 # Unload loot and restock
 
 Open **Inventory** and choose **Stash** to put items away or **Restock** to fill
-existing stacks or meet your active loadout's Keep quantities. Both actions show a preview. Click **Apply stash** or
+existing stacks or meet your active loadout's Keep quantities. Both buttons show a preview. Click **Apply stash** or
 **Apply restock** to move items. If a transfer changes during the preview,
 Workshop shows a new preview for you to review. It leaves items that do not fit
 at their source. After the transfer, check the receipt for the box coordinates
@@ -50,8 +50,20 @@ in either direction. Scrolling over the grid changes pages.
   matching the active loadout's saved toolbelt by type, quality and seed, even
   in vehicle cargo. Lock a slot to keep other gear. Use Loadouts to equip gear.
   Restock handles supplies only.
-- Under **Settings > Shortcuts**, click each shortcut to cycle keys or turn it off.
-  On macOS, Alt means Option.
+
+## Transfer without opening Workshop
+
+Open **Settings > Shortcuts**. Choose **Immediate** for Stash, Restock or both.
+Close Workshop. Press **Alt+K** to stash or **Alt+L** to restock. On macOS,
+use **Option** for **Alt**. A short message reports the result.
+
+Hold **Shift** with either shortcut to check the preview first. For example,
+press **Alt+Shift+K** to check where your loot will go. Shortcuts use your
+backpack and all categories at the selected base. For vehicle cargo or a
+single category, open Inventory and choose them in the preview.
+
+See [backpack shortcuts](reference.md#backpack-shortcuts) to allow crafting
+during immediate Restock.
 
 ## Choose a stash mode
 

@@ -10,6 +10,7 @@
     <Compile Include="../src/InventoryPicker.cs"/>
     <Compile Include="../src/LiveRefresh.cs"/>
     <Compile Include="../host/WorkshopLayout.cs"/>
+    <Compile Include="../host/InventoryShortcut.cs"/>
     <Compile Include="../src/ForgePlan.cs"/>
     <Compile Include="../src/SmallBatches.cs"/>
     <Compile Include="../src/Replenishment.cs"/>

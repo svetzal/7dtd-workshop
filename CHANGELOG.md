@@ -5,6 +5,23 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-30
+
+### Added
+
+- Choose Preview or Immediate separately for Stash and Restock under
+  **Settings > Shortcuts**. Both default to Preview. Hold Shift with either
+  shortcut to preview a transfer even in Immediate mode.
+- Immediate transfers use the backpack and all categories at the selected
+  base. A brief message reports the result. Immediate Restock uses existing
+  stock unless both the shortcut and active loadout allow crafting.
+
+### Changed
+
+- The [player guide](https://vetzal.ca/7dtd-workshop/reference.html#backpack-shortcuts)
+  explains how to use the shortcuts and preview an occasional transfer.
+- Quit the game and replace the full Workshop folder to update the loader.
+
 ## [0.26.0] - 2026-12-30
 
 ### Added

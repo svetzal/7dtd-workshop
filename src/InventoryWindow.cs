@@ -32,9 +32,49 @@ namespace Workshop
         public void PreviewInventory(bool restock)
         {
             picker = null;
+            cargoVehicle = null;
             navigation.Inventory = restock ? InventoryPage.Restock : InventoryPage.Stash;
             filters.Remove(navigation.Inventory);
             inventoryNeedsScan = true;
+        }
+
+        public string ApplyBackpack(InventoryAction action)
+        {
+            var world = GameManager.Instance.World;
+            var player = world.GetPrimaryPlayer();
+            CheckInventoryAccess(player);
+            EnsureLoadouts();
+            inventorySite = Bases.Selected;
+            var survey = new InventorySurvey(world, player, inventorySite, inventoryOptions, categories);
+            supplyCrafts.Clear();
+            return TransferBackpack(action, survey.Bag, survey.Boxes, inventoryOptions.Mode, loadouts.Active,
+                ItemLabel, (name, count) => PreviewSupply(player, name, count), QueueSupplies);
+        }
+
+        internal static string TransferBackpack(InventoryAction action, StorageGrid bag, List<StorageGrid> boxes,
+            StashMode mode, Loadout active, Func<string, string> label, Action<string, int> prepare,
+            Func<string, string> queue)
+        {
+            if (action == InventoryAction.Preview) throw new InvalidOperationException("Review the preview first.");
+            bool restock = action != InventoryAction.Stash;
+            var move = new InventoryPlan(bag, boxes, restock, mode, true, active);
+            move.Apply();
+            string message = move.Total > 0 ? $"{(restock ? "Restocked" : "Stashed")} {move.Total:N0} items." :
+                restock ? "Nothing to restock." : "Nothing to stash.";
+            if (move.Combined > 0) message = $"Stashed {move.Total:N0}. Combined {move.Combined:N0} in backpack.";
+            if (!restock || active == null) return message;
+
+            var gaps = move.Lines.Where(line => line.Held + line.Moved < active.Keep[line.Name]).ToList();
+            if (gaps.Count == 0) return message;
+            var first = gaps[0];
+            string detail = first.Missing > 0 ? $"Missing {first.Missing} {label(first.Name)}." : first.Note;
+            if (gaps.Count > 1) detail += $" +{gaps.Count - 1} more.";
+            if (action == InventoryAction.RestockAndCraft && active.CraftMissing)
+            {
+                foreach (var gap in gaps.Where(line => line.Missing > 0)) prepare(gap.Name, gap.Missing);
+                detail = queue(detail);
+            }
+            return (move.Total > 0 ? message + " " : "") + detail;
         }
 
         public void RefreshInventory()
@@ -447,15 +487,28 @@ namespace Workshop
         void DrawShortcuts()
         {
             Fill(new Rect(5, 98, 929, 466), Slate);
-            Text(new Rect(22, 112, 275, 44), "Preview shortcuts", 18, Color.white);
-            if (Button(new Rect(302, 112, 298, 44), "Stash    " + InventoryKeys.Label(false))) InventoryKeys.Cycle(false);
-            if (Button(new Rect(607, 112, 308, 44), "Restock    " + InventoryKeys.Label(true))) InventoryKeys.Cycle(true);
-            Text(new Rect(22, 163, 882, 42), "Click a shortcut to cycle keys or turn it off. On Mac, use Option for Alt.", 16);
-            Text(new Rect(22, 222, 882, 44), "Workshop controls", 18, Color.white, bold: true);
-            Text(new Rect(22, 275, 882, 42), "Alt+J    Open or close Workshop                         Esc    Close Workshop", 17);
-            Text(new Rect(22, 327, 882, 42), "Left / Right    Change section                              Up / Down    Change page", 17);
-            Text(new Rect(22, 379, 882, 42), "Alt+Down    Refresh Inventory or reload Workshop on other panels", 17);
-            Text(new Rect(22, 431, 882, 42), @"Forges     Alt+Up    Cycle reserve                       Alt+\    Toggle Auto", 17);
+            void Shortcut(int y, bool restock)
+            {
+                bool immediate = InventoryKeys.Immediate(restock);
+                Text(new Rect(22, y, 162, 42), restock ? "Restock" : "Stash", 18, Color.white, bold: true);
+                if (Button(new Rect(190, y, 214, 42), InventoryKeys.Label(restock))) InventoryKeys.Cycle(restock);
+                bool preview = Button(new Rect(416, y, 244, 42), "Preview", !immediate);
+                bool apply = Button(new Rect(670, y, 244, 42), "Immediate", immediate);
+                if (immediate ? preview : apply) InventoryKeys.ToggleImmediate(restock);
+            }
+            Shortcut(108, false);
+            Shortcut(157, true);
+            Text(new Rect(22, 201, 897, 30), "Click a key to change it or turn it off. Hold Shift to preview. On Mac, use Option for Alt.", 16);
+            Text(new Rect(22, 231, 897, 30), "Immediate uses your backpack and all categories at the selected base.", 16);
+            Text(new Rect(22, 270, 616, 40), "Craft missing supplies on immediate Restock", 17, Color.white, bold: true);
+            bool craft = InventoryKeys.CraftShortage;
+            if (Button(new Rect(670, 270, 244, 40), craft ? "On" : "Off", craft)) InventoryKeys.ToggleCraft();
+            Text(new Rect(22, 314, 897, 32), "Uses ingredients only if Craft missing is also on in the active loadout.", 16);
+            Text(new Rect(22, 352, 882, 36), "Workshop controls", 18, Color.white, bold: true);
+            Text(new Rect(22, 390, 882, 38), "Alt+J    Open or close Workshop                         Esc    Close Workshop", 17);
+            Text(new Rect(22, 431, 882, 38), "Left / Right    Change section                              Up / Down    Change page", 17);
+            Text(new Rect(22, 472, 882, 38), "Alt+Down    Refresh Inventory or reload Workshop on other panels", 17);
+            Text(new Rect(22, 513, 882, 38), @"Forges     Alt+Up    Cycle reserve                       Alt+\    Toggle Auto", 17);
         }
     }
 }

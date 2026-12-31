@@ -29,7 +29,6 @@ coal first, then wood, crediting the burn time already in each forge. It skips b
 forges by water and forges holding other inputs. With no usable fuel the proposed load
 stays in the box. With partial fuel it can start and wait for more. It can relight a
 manually extinguished forge while material remains. Stop automation before manual work.
-Avoid running Nearby Storage forge actions at the same time.
 
 Click **Auto ON** to stop transfers. Existing loads stay in place.
 Outside saved bases, Nearby Auto turns off only the forges it lit during

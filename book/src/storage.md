@@ -48,7 +48,7 @@ Search the list or use the arrows to change categories. Counts show distinct
 item types in the current view. Storage keeps the filter when you switch boxes.
 
 **Apply stash** and **Apply restock** include only the selected category
-across all pages. The keyboard shortcuts open a preview with all categories.
+across all pages. The [backpack shortcuts](reference.md#backpack-shortcuts) always start with all categories.
 The Supplies filter helps you edit Keep quantities. **Preview loadout** still
 checks the entire loadout.
 

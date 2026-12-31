@@ -1,7 +1,6 @@
 # Getting started
 
 Workshop organizes storage, prepares loadouts, distributes crafting jobs and runs player-placed forges in 7 Days to Die 3.5 (b16).
-It has no dependency on Nearby Storage. Both mods can stay installed.
 
 ## Install Workshop
 

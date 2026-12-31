@@ -10,6 +10,13 @@ and [Semantic Versioning](https://semver.org/).
 - Select **Pin my first base** on Home to save your first location.
 - Stash can now use an empty box for general storage. Select **Use this box**
   or **Choose a box...** and check the new preview before you apply the transfer.
+- Loadouts and Restock can use your personal crafting queue for supplies you can make by hand.
+  Check the preview for the quantity and ingredient costs.
+
+### Changed
+
+- Workshop can queue a smaller batch when supplies run short. Your Carry target stays the same for the next trip.
+- Missing toolbelt items no longer prevent other refills. Workshop repairs saved gear and replacements at 50% wear or more.
 
 ## [0.31.0] - 2026-12-31
 

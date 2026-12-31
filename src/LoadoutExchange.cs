@@ -13,6 +13,7 @@ namespace Workshop
         readonly Func<string, string> label;
         readonly Loadout target;
         readonly bool spend;
+        readonly Func<ItemValue, int> durability;
         readonly BeltItem[] assignments;
         public readonly Dictionary<string, int> Missing = new Dictionary<string, int>();
         public readonly Dictionary<int, int> BeltNeeds = new Dictionary<int, int>();
@@ -31,9 +32,11 @@ namespace Workshop
         public string TransferSummary { get; }
 
         public LoadoutExchange(Loadout target, StorageGrid belt, StorageGrid bag, List<StorageGrid> boxes,
-            StashMode mode, Func<string, string> label, bool spend = true, StorageGrid vehicle = null)
+            StashMode mode, Func<string, string> label, bool spend = true, StorageGrid vehicle = null,
+            Func<ItemValue, int> durability = null)
         {
             this.spend = spend;
+            this.durability = durability ?? (item => item.MaxUseTimes);
             this.belt = belt;
             this.bag = bag;
             this.boxes = boxes;
@@ -135,9 +138,9 @@ namespace Workshop
                             Short(i, wanted.Count);
                             continue;
                         }
-                        Blocker = $"Toolbelt #{i + 1} needs {label(wanted.Name)}" +
-                            (wanted.Quality > 0 ? $" Q{wanted.Quality} (saved item)" : "");
-                        return;
+                        Preview.Add($"Toolbelt #{i + 1} needs {label(wanted.Name)}" +
+                            (wanted.Quality > 0 ? $" Q{wanted.Quality} (saved item)" : ""));
+                        continue;
                     }
                     if (current.IsEmpty() && StorageGrid.Plain(source.Grid.After[source.Slot]))
                         InventoryPlan.Move(source.Grid, source.Slot, belt, i, wanted.Count);
@@ -158,8 +161,8 @@ namespace Workshop
                     if (belt.After[i].count < wanted.Count)
                     {
                         if (!spend || !target.CraftMissing)
-                        { Blocker = $"Toolbelt #{i + 1} needs {wanted.Count} {label(wanted.Name)}"; return; }
-                        Short(i, wanted.Count - belt.After[i].count);
+                            Preview.Add($"Toolbelt #{i + 1} needs {wanted.Count - belt.After[i].count} more {label(wanted.Name)}");
+                        else Short(i, wanted.Count - belt.After[i].count);
                     }
                 }
             }
@@ -168,7 +171,9 @@ namespace Workshop
             {
                 var stack = belt.After[i];
                 if (stack.IsEmpty()) continue;
-                int excess = stack.count - (assignments[i] != null && Exact(stack, assignments[i]) ? assignments[i].Count : 0);
+                // Keep the current item until the requested replacement is available.
+                if (assignments[i] != null && !Exact(stack, assignments[i])) continue;
+                int excess = stack.count - (assignments[i]?.Count ?? 0);
                 if (excess <= 0) continue;
                 if (belt.Locked[i] || stack.itemValue.ItemClass.IsQuestItem)
                 { Blocker = $"Toolbelt #{i + 1} is protected."; return; }
@@ -186,7 +191,7 @@ namespace Workshop
             }
             if (!spend || !target.Upgrades) return;
             for (int i = 0; i < assignments.Length; i++)
-                if (assignments[i] != null && !belt.Locked[i] && !belt.After[i].IsEmpty() && belt.After[i].itemValue.HasQuality &&
+                if (assignments[i] != null && !belt.Locked[i] && Exact(belt.After[i], assignments[i]) && belt.After[i].itemValue.HasQuality &&
                     !belt.After[i].itemValue.ItemClass.IsQuestItem) Upgrade(i);
         }
 
@@ -210,30 +215,8 @@ namespace Workshop
                     Enumerable.Range(0, old.ModificationCount).Any(i => i >= next.ModificationCount && old.GetModification(i)?.IsEmpty() == false) ||
                     Enumerable.Range(0, old.CosmeticModCount).Any(i => i >= next.CosmeticModCount && old.GetCosmeticMod(i)?.IsEmpty() == false))
                 { reason ??= "Upgrade has mods or too few slots"; continue; }
-                if (next.UseTimes > 0)
-                {
-                    var tools = next.ItemClass.RepairTools;
-                    string material = tools?.Length > 0 ? tools[0].Value : null;
-                    int amount = material == null ? 0 : ItemClass.GetItemClass(material, false)?.RepairAmount?.Value ?? 0;
-                    if (amount <= 0) { reason ??= "Unknown repair cost"; continue; }
-                    int cost = checked((int)Math.Ceiling(Math.Ceiling(next.UseTimes) / amount));
-                    var stock = Sources().Where(s => StorageGrid.Plain(s.Grid.After[s.Slot]) &&
-                        s.Grid.After[s.Slot].itemValue.ItemClass.GetItemName() == material)
-                        .OrderBy(s => s.Grid == bag).ToList();
-                    int have = stock.Sum(s => s.Grid.After[s.Slot].count);
-                    if (have < cost) { reason ??= $"Repair needs {cost} {label(material)}, have {have}"; continue; }
-                    Preview.Add($"Repair {Describe(replacement)}   /   Spend {cost} {label(material)}");
-                    foreach (var part in stock)
-                    {
-                        var stack = part.Grid.After[part.Slot];
-                        int take = Math.Min(cost, stack.count);
-                        stack.count -= take;
-                        if (stack.count == 0) part.Grid.After[part.Slot] = ItemStack.Empty;
-                        cost -= take;
-                        if (cost == 0) break;
-                    }
-                    next.UseTimes = 0;
-                }
+                var problem = Repair(replacement);
+                if (problem != null) { reason ??= problem; continue; }
                 int moved = 0;
                 for (int i = 0; i < old.ModificationCount; i++)
                 {
@@ -257,7 +240,39 @@ namespace Workshop
                 assignments[slot] = BeltItem.Capture(replacement);
                 return;
             }
-            if (reason != null) Preview.Add($"Keep {Describe(original)}   /   {reason}");
+            var repair = Repair(original);
+            if (repair != null) Preview.Add($"Keep {Describe(original)}   /   {repair}");
+            else if (reason != null) Preview.Add($"Keep {Describe(original)}   /   {reason}");
+        }
+
+        string Repair(ItemStack equipment)
+        {
+            var next = equipment.itemValue;
+            if (next.UseTimes <= 0) return null;
+            int maximum = durability(next);
+            if (maximum <= 0 || next.UseTimes * 2 < maximum) return null;
+            var tools = next.ItemClass.RepairTools;
+            string material = tools?.Length > 0 ? tools[0].Value : null;
+            int amount = material == null ? 0 : ItemClass.GetItemClass(material, false)?.RepairAmount?.Value ?? 0;
+            if (amount <= 0) return "Unknown repair cost";
+            int cost = checked((int)Math.Ceiling(Math.Ceiling(next.UseTimes) / amount));
+            var stock = Sources().Where(s => StorageGrid.Plain(s.Grid.After[s.Slot]) &&
+                s.Grid.After[s.Slot].itemValue.ItemClass.GetItemName() == material)
+                .OrderBy(s => s.Grid == bag).ToList();
+            int have = stock.Sum(s => s.Grid.After[s.Slot].count);
+            if (have < cost) return $"Repair needs {cost} {label(material)}, have {have}";
+            Preview.Add($"Repair {Describe(equipment)}   /   Spend {cost} {label(material)}");
+            foreach (var part in stock)
+            {
+                var stack = part.Grid.After[part.Slot];
+                int take = Math.Min(cost, stack.count);
+                stack.count -= take;
+                if (stack.count == 0) part.Grid.After[part.Slot] = ItemStack.Empty;
+                cost -= take;
+                if (cost == 0) break;
+            }
+            next.UseTimes = 0;
+            return null;
         }
 
         public void Apply(LoadoutExchange fresh, Action save)

@@ -192,6 +192,11 @@ namespace Workshop
             }
             if (quote != null && preview != null) { preview(quote.Option); return null; }
             if (quote != null) return Enqueue(world, owner, new List<CraftQuote> { quote }, plan, continuation, site);
+            if (preview != null && request.Error == null && request.Options.Count > 0)
+            {
+                var partial = new CraftPlanner(stations, bins).PartialSupply(request.Options[0]);
+                if (partial != null) { preview(partial); return null; }
+            }
             if (continuation != null) continuation.WaitForStation = planner.WaitForStation;
             return reason;
         }

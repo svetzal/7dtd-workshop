@@ -50,9 +50,9 @@ Leave five spare bandages in storage.
   listed supplies. Pins still give a box priority. Select **No loadout** to
   restore ordinary Stash and Restock. Vehicle transfers ignore backpack Carry quantities. Active loadout equipment stays protected.
 - **Preview loadout** shows the proposed toolbelt, backpack and storage
-  changes. **Apply loadout** makes those changes together. If your saved
-  equipment is missing or displaced items cannot fit, Workshop blocks the
-  exchange. Supply shortages appear in the preview and allow partial refills.
+  changes. **Apply loadout** makes those changes together. If a saved tool
+  is missing, Workshop keeps the current item in that slot and continues with other supplies.
+  Protected slots and insufficient space for displaced items can still block the exchange.
 
 ![Hunting supplies with two Vegetable Stew in the backpack and a Carry target of five](images/loadouts.png)
 
@@ -88,7 +88,7 @@ You can enable each of these options separately.
 
 You can leave the panel while Workshop makes your supplies.
 
-When Prepare queues supplies, **Home** shows how much crafting time remains.
+When Prepare queues supplies at a workstation, **Home** shows how much crafting time remains.
 Workshop sends an initial estimate, then updates at five-minute intervals and at one minute.
 Short jobs can finish before the first estimate. The time excludes pickup delays.
 
@@ -122,7 +122,19 @@ Check both options before you apply the loadout.
 
 ## Craft a shortfall
 
-If you run out of bandages, Workshop can make the missing bandages from available ingredients.
+You want 20 Stone Arrows but have only eight Feathers. Keep **Carry** at 20.
+With enough Wood and Small Stones, Workshop can offer eight arrows now.
+
+1. Select **Preview loadout**. Check the quantity, the remaining shortage and the ingredient costs.
+2. Select **Apply loadout**. If the preview shows **Hand craft**, check the game's personal crafting queue.
+3. After you receive the arrows and gather more supplies, preview the loadout again.
+   If you still carry eight arrows, Workshop needs only 12 more.
+
+Workshop tries a workstation first. For recipes you can make by hand, it can use your personal queue without a workbench.
+Hand crafts use the game's normal delivery. Apply the loadout again to move those items to saved toolbelt slots.
+If the queue is full or already contains that item, wait for it to finish before you retry.
+
+Workshop keeps the target between trips. Stash alone does not start another batch.
 
 **Craft missing** starts on for each loadout, including existing ones.
 Workshop checks available stacks first. Preview shows the proposed craft
@@ -133,9 +145,7 @@ backpack Carry quantities only. Turn the option off to use existing stock only.
 The [Immediate Restock shortcut](reference.md#backpack-shortcuts) also requires
 separate permission to craft. It uses existing stock by default.
 
-For example, if slot 10 needs 141 Building Blocks and you have 138 with none
-in storage, Workshop offers to make three for six wood. Check **Progress**
-for the order and any ingredient jobs. Workshop checks each job again after
+For workstation orders, check **Progress** for the order and any ingredient jobs. Workshop checks each job again after
 moving items. If jobs compete for materials or queue space, earlier jobs
 can start while later ones report a shortage. Inventory moves still stand.
 
@@ -158,8 +168,11 @@ quality item of the same type with empty, compatible mod and cosmetic slots.
 The original goes into the replacement's source slot. The active loadout then
 remembers the replacement.
 
-Workshop skips an upgrade if it cannot transfer
-the mods or pay the full repair cost. It checks unlocked storage before
+Workshop repairs a saved tool or its replacement at **50% wear or more**.
+For example, an axe with 51% durability left needs no repair. At 50% durability, check the repair cost in the preview.
+Turn off **Upgrade + repair** to save your materials.
+
+Workshop skips an upgrade if it cannot transfer the mods or pay the full repair cost. It checks unlocked storage before
 unlocked backpack slots. Repairs happen immediately on Apply using the
 game's repair material and amount. They do not run through the crafting queue
 or grant repair experience.

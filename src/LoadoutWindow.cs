@@ -73,7 +73,7 @@ namespace Workshop
                 history.Expedition = null;
                 history.Save();
             }
-            if (inventoryWarning && receipt.Length > 0) return active.Name + ": " + receipt.TrimStart(' ', '/');
+            if (receipt.Length > 0) return active.Name + ": " + receipt.TrimStart(' ', '/');
             if (!current.Ready && history.Expedition?.Loadout == active.Name) return history.Expedition.Status;
             var shortage = supplyCrafts.FirstOrDefault(order => order.Recipe == null);
             if (!current.Ready && shortage != null) return $"{active.Name}: {ItemLabel(shortage.Name)}   /   {shortage.Summary}";
@@ -115,10 +115,8 @@ namespace Workshop
                     order.Slots.Add(slot.Key, slot.Value);
                 string destination = order.Slots.Count == 0 ? "Backpack" :
                     "Toolbelt " + string.Join(", ", order.Slots.Keys.Select(i => "#" + (i + 1)));
-                string detail = $"{destination}   /   {ItemLabel(need.Key)}   /   {order.Summary}";
-                if (order.Slots.Count > 0 && order.Recipe == null)
-                { exchange.Blocker = detail; return; }
-                exchange.Preview.Add(detail);
+                if (order.HandRecipe != null && order.Slots.Count > 0) destination = "Backpack first, then apply again for " + destination;
+                exchange.Preview.Add($"{destination}   /   {ItemLabel(need.Key)}   /   {order.Summary}");
             }
         }
 
@@ -260,7 +258,7 @@ namespace Workshop
                 }
                 else
                 {
-                    Text(new Rect(16, 515, 675, 49), CanCraft ? "Apply to move items and queue missing supplies at this base." :
+                    Text(new Rect(16, 515, 675, 49), CanCraft ? "Apply to move items and queue the crafts shown above." :
                         exchange.Changes == 0 ? "No items to move." :
                         $"{exchange.Changes} slot changes   /   Apply to move items and pay repair costs.", 16);
                     if ((CanCraft || exchange.Changes > 0) && Button(new Rect(707, 515, 223, 49), "Apply loadout"))

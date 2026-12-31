@@ -56,9 +56,9 @@ namespace Workshop
             inventorySite = Bases.Selected;
             if (action == InventoryAction.Prepare || action == InventoryAction.PrepareAndSpend)
                 return PrepareExpedition(world, player, action == InventoryAction.PrepareAndSpend);
-            var survey = new InventorySurvey(world, player, inventorySite, inventoryOptions, categories);
+            inventory = new InventorySurvey(world, player, inventorySite, inventoryOptions, categories);
             supplyCrafts.Clear();
-            return TransferBackpack(action, survey.Bag, survey.Boxes, inventoryOptions.Mode, loadouts.Active,
+            return TransferBackpack(action, inventory.Bag, inventory.Boxes, inventoryOptions.Mode, loadouts.Active,
                 ItemLabel, (name, count) => PreviewSupply(player, name, count), QueueSupplies);
         }
 

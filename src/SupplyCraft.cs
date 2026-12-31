@@ -22,12 +22,14 @@ namespace Workshop
     {
         public Recipe Recipe;
         public int Crafts;
+        public Recipe HandRecipe;
         public string Name, Summary;
         public readonly Dictionary<int, int> Slots = new Dictionary<int, int>();
 
         public static SupplyCraft Preview(string name, int shortage, IEnumerable<Recipe> recipes,
             CraftHistory history, WorkshopBase site, Func<Recipe, int> yield,
-            Func<Recipe, int, Action<RecipeOption>, string> check, Func<string, string> label)
+            Func<Recipe, int, Action<RecipeOption>, string> check, Func<string, string> label,
+            XUiC_CraftingQueue queue = null, Func<Recipe, Recipe> prepare = null, IEnumerable<StorageGrid> sources = null)
         {
             var result = new SupplyCraft { Name = name, Summary = $"Short {shortage}   /   No stackable recipe" };
             foreach (var recipe in recipes)
@@ -45,18 +47,36 @@ namespace Workshop
                     result.Summary = $"Plan {pending.Plan}   /   " + (pending.Stopped ? "Stopped. Check Progress" : "Already queued");
                     return result;
                 }
+                if (HandCraft.Pending(queue, recipe))
+                {
+                    result.Summary = "Already in player queue";
+                    return result;
+                }
                 int batch = yield(recipe);
                 if (batch <= 0) continue;
                 int count = 1 + (shortage - 1) / batch;
                 if (count > short.MaxValue) { result.Summary = "Reduce the Carry quantity"; continue; }
                 RecipeOption chosen = null;
                 string error = check(recipe, count, option => chosen = option);
+                if (error != null && queue != null && HandCraft.Eligible(recipe))
+                {
+                    var prepared = prepare(recipe);
+                    if (prepared != null)
+                    {
+                        error = HandCraft.Plan(queue, prepared, count, sources, crafts =>
+                            chosen = new RecipeOption(recipe, prepared, crafts));
+                        if (error == null) result.HandRecipe = prepared;
+                    }
+                }
                 if (error != null || chosen == null) { result.Summary = error ?? "Cannot craft here"; continue; }
                 result.Recipe = recipe;
-                result.Crafts = count;
+                result.Crafts = chosen.Original == recipe ? chosen.Crafts : count;
                 string inputs = string.Join(", ", chosen.Prepared.ingredients.Select(stack =>
                     $"{(long)stack.count * chosen.Crafts:N0} {label(stack.itemValue.ItemClass.GetItemName())}"));
-                result.Summary = $"Craft {(long)chosen.Crafts * chosen.Prepared.count:N0}   /   {inputs}";
+                long made = (long)chosen.Crafts * chosen.Prepared.count;
+                string action = result.HandRecipe == null ? "Craft" : "Hand craft";
+                string gap = made < shortage ? $"   /   Still short {shortage - made:N0}" : "";
+                result.Summary = $"{action} {made:N0}{gap}   /   {inputs}";
                 break;
             }
             return result;
@@ -101,12 +121,16 @@ namespace Workshop
         readonly List<SupplyCraft> supplyCrafts = new List<SupplyCraft>();
         bool CanCraft => supplyCrafts.Any(order => order.Recipe != null);
 
+        XUiC_CraftingQueue PlayerQueue => ui.FindWindowGroupByName("crafting")?.GetChildByType<XUiC_CraftingQueue>();
+
         SupplyCraft PreviewSupply(EntityPlayerLocal player, string name, int shortage)
         {
             var order = SupplyCraft.Preview(name, shortage, CraftingManager.GetAllRecipes(), history, inventorySite,
                 recipe => XUiM_Recipes.GetRecipeCraftOutputCount(ui, recipe),
                 (recipe, count, show) => Survey.Submit(GameManager.Instance.World, player, recipe, count, 1,
-                    history.NextPlan, inventorySite, preview: show), ItemLabel);
+                    history.NextPlan, inventorySite, preview: show), ItemLabel, PlayerQueue,
+                recipe => CraftRequest.Restriction(recipe, player, 1) == null ? Survey.Prepare(recipe, player, 1) : null,
+                HandCraft.Sources(inventory.Bag, inventory.Boxes, Settings.Sources));
             supplyCrafts.Add(order);
             return order;
         }
@@ -118,8 +142,22 @@ namespace Workshop
             var player = world.GetPrimaryPlayer();
             int number = history.NextPlan;
             var failures = new List<string>();
+            var hand = new List<string>();
             foreach (var order in supplyCrafts.Where(o => o.Recipe != null))
             {
+                if (order.HandRecipe != null)
+                {
+                    string problem = CraftRequest.Restriction(order.Recipe, player, 1);
+                    if (problem == null)
+                    {
+                        var fresh = new InventorySurvey(world, player, inventorySite, inventoryOptions, categories);
+                        problem = HandCraft.Plan(PlayerQueue, order.HandRecipe, order.Crafts,
+                            HandCraft.Sources(fresh.Bag, fresh.Boxes, Settings.Sources), null);
+                    }
+                    if (problem == null) hand.Add($"{order.Crafts * order.HandRecipe.count} {ItemLabel(order.Name)}");
+                    else failures.Add(ItemLabel(order.Name) + "   /   " + problem);
+                    continue;
+                }
                 string error = Survey.Submit(world, player, order.Recipe, order.Crafts, 1, number, inventorySite);
                 if (error != null) { failures.Add(ItemLabel(order.Name) + "   /   " + error); continue; }
                 if (order.Slots.Count > 0 && Settings.Pickup != Delivery.Manual)
@@ -133,6 +171,7 @@ namespace Workshop
             plan = history.NextPlan;
             inventoryWarning = failures.Count > 0;
             string receipt = plan > number ? $"Plan {number} queued. See Progress." : message;
+            if (hand.Count > 0) receipt = (plan > number ? receipt + " " : "") + "Player queue   /   " + string.Join(", ", hand);
             return failures.Count == 0 ? receipt : receipt + "   /   " + string.Join("   /   ", failures);
         }
 

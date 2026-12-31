@@ -193,6 +193,26 @@ namespace Workshop
             return null;
         }
 
+        // Supply targets can use a smaller direct batch. Explicit craft orders stay exact.
+        public RecipeOption PartialSupply(RecipeOption target)
+        {
+            if (StationBlocker(target.Original) != null) return null;
+            int low = 1, high = target.Crafts - 1;
+            RecipeOption best = null;
+            while (low <= high)
+            {
+                int count = low + (high - low) / 2;
+                var trial = new RecipeOption(target.Original, target.Prepared, count);
+                if (Evaluate(trial, out _, out _, out _) == null)
+                {
+                    best = trial;
+                    low = count + 1;
+                }
+                else high = count - 1;
+            }
+            return best;
+        }
+
         public string StationBlocker(Recipe recipe)
         {
             if (stations.Any(s => s.FreeSlots > 0 && s.Accepts(recipe))) return null;

@@ -148,6 +148,10 @@ class Jobs : ICraftSubmission
         var supply = QuoteSupply();
         Check(supply.Crafts == 3 && supply.Summary.Contains("6 foodRawMeat") && pack[0].count == 6 &&
             a.Tile.Queue.All(q => q == null) && !CraftHistory.For(world).Jobs.Any(), "Unsafe supply preview " + supply.Summary);
+        pack[0].count = 4;
+        var partial = QuoteSupply();
+        Check(partial.Crafts == 2 && partial.Summary.Contains("Still short 1") && pack[0].count == 4 &&
+            !CraftHistory.For(world).Jobs.Any(), "Partial supply quote should leave the target and inputs intact");
         pack[0].count = 2;
         Check(Survey.Dispatch(world, 42, order, Both(), bins, 1) == null && pack[0].IsEmpty() &&
             a.Tile.Queue.All(q => q == null) && b.Tile.Queue.Last().Recipe == large &&

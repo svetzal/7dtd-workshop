@@ -116,6 +116,84 @@ class ForgeInventory
             slots.SetSlotLocks(new PackedBoolArray(amounts.Length));
             return slots;
         }
+        void HandSupplies()
+        {
+            T Empty<T>() => (T)FormatterServices.GetUninitializedObject(typeof(T));
+            void Set<T>(T obj, string name, object value) => typeof(T).GetField(name,
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic |
+                System.Reflection.BindingFlags.Public).SetValue(obj, value);
+            var ui = Empty<XUi>();
+            var local = Empty<LocalPlayerUI>();
+            Set<UnityEngine.Object>(local, "m_CachedPtr", new IntPtr(1));
+            Set(local, "mEntityPlayer", Empty<EntityPlayerLocal>());
+            Set(ui, "mPlayerUI", local);
+            var slot = Empty<XUiC_RecipeStack>();
+            Set<XUiController>(slot, "xui", ui);
+            var queue = Empty<XUiC_CraftingQueue>();
+            Set(queue, "queueItems", new XUiController[] { slot });
+            var recipe = Empty<Recipe>();
+            recipe.itemValueType = 4;
+            recipe.count = 1;
+            recipe.craftingTime = 1.4f;
+            recipe.ingredients = new List<ItemStack> { Stack(1, 1), Stack(2, 1), Stack(3, 1) };
+            var chest = Slots(20, 0, 0, 0);
+            chest[1] = Stack(2, 8);
+            chest[2] = Stack(3, 12);
+            chest[3] = Stack(2, 30);
+            chest.SetLocked(3, true);
+            var bag = Slots(3);
+            var history = CraftHistory.For(Empty<World>());
+            IEnumerable<StorageGrid> Inputs(Ingredients mode = Ingredients.StorageFirst) =>
+                HandCraft.Sources(new StorageGrid(bag, "Bag"), new List<StorageGrid> { new StorageGrid(chest, "Chest") }, mode);
+            SupplyCraft Quote() => SupplyCraft.Preview(names[4], 20, new[] { recipe }, history, null,
+                r => r.count, (r, n, show) => "No workbench", n => n, queue, r => r, Inputs());
+            recipe.craftingArea = "workbench";
+            Check(Quote().Recipe == null, "Station-only recipe escaped into the player queue");
+            recipe.craftingArea = "";
+            var quote = Quote();
+            Check(quote.Crafts == 8 && quote.HandRecipe == recipe && quote.Summary.Contains("Still short 12") &&
+                !slot.HasRecipe() && chest[1].count == 8, "Unsafe partial preview: " + quote.Summary);
+            chest.SetLocked(1, true);
+            Check(HandCraft.Plan(queue, recipe, 8, Inputs(), null) != null && !slot.HasRecipe() &&
+                chest[0].count == 20, "Locked supplies spent");
+            chest.SetLocked(1, false);
+            var stale = Inputs().ToList();
+            chest.SetLocked(2, true);
+            try { HandCraft.Plan(queue, recipe, 8, stale, null); throw new Exception("Stale hand craft"); }
+            catch (InvalidOperationException) { }
+            chest.SetLocked(2, false);
+            Check(!slot.HasRecipe() && chest[0].count == 20, "Stale preview spent supplies");
+            var contested = new StorageGrid(chest, "Chest", () => slot.IsCrafting = true);
+            Check(HandCraft.Plan(queue, recipe, 8, new[] { contested }, null) != null &&
+                !slot.HasRecipe() && chest[0].count == 20 && chest[1].count == 8 && chest[2].count == 12,
+                "Queue rejection lost crafting ingredients");
+            slot.IsCrafting = false;
+            string error = HandCraft.Plan(queue, recipe, quote.Crafts, Inputs(), null);
+            Check(error == null && slot.GetRecipe() == recipe && slot.GetRecipeCount() == 8 &&
+                chest[0].count == 12 && chest[1].IsEmpty() && chest[2].count == 4 && chest[3].count == 30 &&
+                bag[0].count == 3, "Player batch failed: " + error);
+            Check(Quote().Summary.Contains("Already in player queue"), "Duplicate hand craft");
+            var another = Empty<Recipe>();
+            another.itemValueType = 3;
+            Check(HandCraft.Plan(queue, another, 1, Inputs(), null).Contains("full"), "Full queue accepted");
+            slot.IsCrafting = false;
+            slot.ClearRecipe();
+            var target = new Loadout { Keep = { [names[4]] = 20 }, Belt = new[] {
+                new BeltItem { Name = "missingTool", Quality = 2, Count = 1 } } };
+            var current = Slots(1);
+            bag[0] = Stack(4, 8);
+            chest[1] = Stack(2, 15);
+            chest[2] = Stack(3, 15);
+            var next = new LoadoutExchange(target, new StorageGrid(current, "Belt"), new StorageGrid(bag, "Bag"),
+                new List<StorageGrid> { new StorageGrid(chest, "Chest") }, StashMode.Expand, n => n);
+            Check(next.Blocker == null && next.Missing[names[4]] == 12 && next.Changes == 0 &&
+                next.Preview.Any(line => line.Contains("missingTool")), "Missing tool blocked the next trip");
+            Check(HandCraft.Plan(queue, recipe, next.Missing[names[4]], Inputs(Ingredients.StorageOnly), null) == null &&
+                slot.GetRecipeCount() == 12 && target.Keep[names[4]] == 20 && current[0].count == 1 &&
+                chest[0].IsEmpty() && chest[1].count == 3, "Second trip overspent or changed the goal");
+            Console.WriteLine("Player queue passed 8 then 12 of 20, locked inputs, stale preview, duplicate and full queue.");
+        }
+        HandSupplies();
         var search = new StockSearch();
         var shared = Slots(10, 15, 0);
         shared[2] = Stack(2, 50);
@@ -817,13 +895,14 @@ class ForgeInventory
 
         LoadoutExchange Exchange() => new LoadoutExchange(book.Active, new StorageGrid(belt, "Belt"),
             new StorageGrid(gear, "Backpack"), new List<StorageGrid> { new StorageGrid(locker, "Box") },
-            StashMode.Expand, name => name);
+            StashMode.Expand, name => name, durability: _ => 100);
         belt[0] = Stack(2, 1);
         belt[1] = Stack(1, 5);
         Exchange().Apply(Exchange(), () => book.Save("."));
         Check(belt[0].itemValue.type == 1 && belt[1].itemValue.type == 2, "Toolbelt swap");
         belt[1] = ItemStack.Empty;
-        Check(Exchange().Blocker?.Contains(names[2]) == true, "Did not identify missing belt item");
+        Check(Exchange().Blocker == null && Exchange().Preview.Any(line => line.Contains(names[2])),
+            "A missing toolbelt supply must explain the gap without blocking other goals");
 
         book.Active.CraftMissing = true;
         Check(Exchange().BeltNeeds[1] == 1, "Missing toolbelt stack was not sent for recipe lookup");
@@ -1032,6 +1111,10 @@ class ForgeInventory
             Console.WriteLine("Engines and batteries passed single-slot routing, locks and condition preservation.");
         }
         StashParts();
+        locker[0].itemValue.UseTimes = 49.9f;
+        Check(Exchange().Preview.Any(line => line.Contains("Upgrade #")) &&
+            !Exchange().Preview.Any(line => line.Contains("Spend")), "Minor wear charged for a replacement");
+        locker[0].itemValue.UseTimes = 50.5f;
         var capturedTool = belt[0].Clone();
         belt[0] = Tool(5);
         Check(Exchange().Blocker?.Contains("better") == true, "Proposed a downgrade");
@@ -1068,6 +1151,18 @@ class ForgeInventory
             belt[0].itemValue.GetCosmeticMod(0).type == 2 && locker[0].itemValue.Quality == 4 &&
             !locker[0].itemValue.HasMods() && !locker[0].itemValue.HasCosmetics() && locker[1].count == 1 &&
             Exchange().Changes == 0 && Exchange().Blocker == null, "Upgrade, mod transfer, repair or repeat apply failed");
+        belt[0].itemValue.UseTimes = 49.9f;
+        Check(Exchange().Changes == 0, "Minor wear spent repair materials");
+        belt[0].itemValue.UseTimes = 50;
+        locker.SetLocked(1, true);
+        Check(Exchange().Changes == 0, "Repair consumed locked materials");
+        locker.SetLocked(1, false);
+        var repair = Exchange();
+        Check(repair.Preview.Any(line => line.Contains("Spend 1")) && locker[1].count == 1 &&
+            belt[0].itemValue.UseTimes == 50, "Repair at half wear must wait for confirmation");
+        repair.Apply(Exchange(), () => book.Save("."));
+        Check(belt[0].itemValue.UseTimes == 0 && locker[1].IsEmpty() && Exchange().Changes == 0,
+            "Current tool should repair exactly once at half wear");
         Console.WriteLine("Loadout capture, quantities, toolbelt, upgrades, repair and rollback passed.");
     }
 }

@@ -1,11 +1,11 @@
 # Plan a crafting job
 
-Start in the **game's Crafting window**. Workshop opens the plan after you add a recipe and press **Option+J**.
+Start in the **game's Crafting window**. Workshop opens the plan after you add a recipe and press **Alt+J**.
 
 1. Select a recipe on the crafting screen. Click the hammer at the far
    right of the recipe title. Right-click that hammer to undo the last addition.
 2. If you want another job, add another recipe. Each click adds an independent job for this solo world.
-3. Close crafting. Press **Option+J** and select a job on the left. Type 1 to 32,767
+3. Close crafting. Press **Alt+J** and select a job on the left. Type 1 to 32,767
    crafts or use the step buttons. Workshop recalculates the ingredient totals and
    station split. The [Forged Iron example](images/crafting-forged-iron.png) shows
    the game counter stuck at one. Workshop can use smelted units in nearby forges.

@@ -49,7 +49,11 @@ python3 package.py
 
 Find the ZIP in `dist/`.
 
-## Build and install
+## Build and install on macOS
+
+The local install script and integration checks use the macOS game layout.
+The release ZIP is the same for all platforms. See the [player guide](book/src/start.md)
+for installation paths. On a Mac keyboard, press **Option** for **Alt**.
 
 Use the .NET 8 SDK and the Steam installation on this Mac. Quit the game for the
 first install or when changing the loader, UI XML, localization or manifest. Run `./install.sh` to test,
@@ -59,7 +63,7 @@ build and install. For another installation, set `GameDir` to the directory cont
 ### Update during play
 
 1. Edit the planner, survey or window in `src/`. Run `./install.sh` while playing.
-2. In the open overlay, press **Option+Down**. If closed, press **Option+J**.
+2. In the open overlay, press **Alt+Down**. If closed, press **Alt+J**.
 3. Check the loaded version at the right of the header, after Auto. The suffix
    `+r1` counts successful code loads in this session. Forges shows chunk
    coverage for a saved base instead of the counter. A refresh keeps the selected reserve and tab index, and
@@ -70,7 +74,7 @@ It calls the current view's background update during active solo play. The reloa
 code owns pickup timing and delivery. The loader reads `WorkshopPlans.bytes` on demand. The installer replaces
 that file atomically. Install only trusted builds, since the code runs inside the game.
 A failed load or scan leaves the prior snapshot marked stale. Correct the build and
-refresh again. On a first-load failure, check the game log and retry with Option+Down.
+refresh again. On a first-load failure, check the game log and retry with Alt+Down.
 A successful scan does not guarantee that a changed renderer will draw correctly.
 
 Mono retains loaded code until exit. Restart after a long series of changes if memory
@@ -99,7 +103,7 @@ transfers and rollback. The checks do not launch Unity or open a save.
    the overlay. Compare stack counts and queues before and after scanning an idle base.
 5. Check that the frame is centred and the reserve, Auto, pin and submit buttons
    respond within their visible edges. Watch a burning forge with Auto off. Check that
-   fuel and melt times decrease without pressing **Option+Down**. Turn Auto on and
+   fuel and melt times decrease without pressing **Alt+Down**. Turn Auto on and
    watch the next load appear. Compare the forge plan with every forge in range. Check that Small batches leaves loaded slots alone.
    Cycle the reserve and verify that only surplus items are available. Compare the estimate with a timed melt under uninterrupted
    burning. Confirm that refreshing the preview leaves inventory and ignition unchanged.
@@ -115,7 +119,7 @@ transfers and rollback. The checks do not launch Unity or open a save.
 9. Check the Auto switch with the mouse and shortcut. Confirm that the switch,
    header and actual transfers agree. Check that clicking does not attack or turn
    the camera. Switch tabs and check that the camera stays still. Close each page with Esc
-   and check that camera control returns without pausing. Press Esc again to pause. Check that Option+J still works.
+   and check that camera control returns without pausing. Press Esc again to pause. Check that Alt+J still works.
 10. Put raw meat in an unlocked backpack slot and fuel in a campfire. Submit charred
     meat with no meat in storage. Check delivery with Workshop closed. Repeat with
     a full pack and make room to check the retry. Pin the base, leave its radius

@@ -11,6 +11,11 @@ and [Semantic Versioning](https://semver.org/).
   partial stacks within each box and route stored items by pin or category.
   Filter by category and review source and destination slots before applying.
 
+### Changed
+
+- Document installation paths and testing status for Windows, Linux and
+  macOS. The guide uses Alt for shortcuts and explains the Mac Option key.
+
 ## [0.25.2] - 2026-12-30
 
 ### Added

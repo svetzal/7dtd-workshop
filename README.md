@@ -1,16 +1,21 @@
 # Workshop
 
-Workshop organizes storage, prepares loadouts, distributes crafting jobs and runs player-placed forges in 7 Days to Die 3.5 (b16) on macOS.
+Workshop organizes storage, prepares loadouts, distributes crafting jobs and runs player-placed forges in 7 Days to Die 3.5 (b16).
 It has no dependency on Nearby Storage. Both mods can stay installed.
 
 [Player guide](https://vetzal.ca/7dtd-workshop/) · [Releases](https://github.com/svetzal/7dtd-workshop/releases) · [Changelog](CHANGELOG.md)
 
 ## Install and play
 
-Download the Workshop ZIP from a release, quit the game and extract the ZIP into `Mods`.
+Use the same Workshop ZIP for Windows, Linux and macOS. We've tested
+Workshop in-game on macOS. We expect it to work on Windows and Linux,
+but haven't verified either in-game.
+
+Quit the game and extract the release ZIP into the `Mods` folder for your
+platform. See [installation paths and update instructions](book/src/start.md#install-workshop).
 Check for `Mods/Workshop/ModInfo.xml`. GitHub source archives require a build.
 Play locally with Easy Anti-Cheat off and no other players connected.
-Close other windows and press **Option+J**. The game keeps running.
+Close other windows and press **Alt+J** (**Option+J** on macOS). The game keeps running.
 
 - [Get started](book/src/start.md) and [set up a base](book/src/bases.md).
 - [Organize storage](book/src/storage.md) and [prepare a loadout](book/src/loadouts.md).

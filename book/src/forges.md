@@ -1,12 +1,12 @@
 # Run your forges
 
-Automation starts off. Press **Option+J**, then **Crafting > Forges** to see the next proposed load.
+Automation starts off. Press **Alt+J**, then **Crafting > Forges** to see the next proposed load.
 Under **Keep / box**, choose **0%**, **25%** (default), **50%**, **75%** or **100%**.
 The highlighted button shows the current reserve. Choosing another reserve refreshes
 the preview and stops Auto. Clicking the selected button leaves Auto alone.
 Click **Auto OFF** at the top right to start. The switch moves right and reads **Auto ON**.
 All pages capture the mouse. Press **Esc** to close Workshop and resume character control.
-**Option+Backslash** also toggles Auto.
+**Alt+Backslash** also toggles Auto.
 Each material box shows the unlocked total in the selected base's accessible
 storage. The smaller Auto count shows how much remains available after each
 box's reserve. Both counts exclude your backpack and materials already in forges.
@@ -18,7 +18,7 @@ Every two seconds, Workshop checks the forges and storage within the selected ra
 Workshop keeps automation running. In local mode, walking away stops new transfers to out-of-range
 forges. Returning resumes them. An open game window or a paused game suspends transfers.
 If another player joins, the world changes, the reserve changes, new code loads or an
-update fails, start again with **Option+Backslash**.
+update fails, start again with **Alt+Backslash**.
 
 Only unlocked storage slots supply plain raw materials, coal and wood. Workshop uses
 coal first, then wood, crediting the burn time already in each forge. It skips busy forges,
@@ -45,7 +45,7 @@ one stack and uses the excess. At 0%, it can use every eligible item.
 Each empty slot gets up to 50 items or two minutes of estimated melting time,
 whichever comes first. For example, five seconds per item allows 24 items.
 A loaded slot stays as it is until empty, even if its stack is small. Refresh with
-**Option+Down** to see what would go into newly available slots.
+**Alt+Down** to see what would go into newly available slots.
 
 Workshop uses iron, clay soil, brass, lead, crushed sand (glass) and small stone
 from eligible boxes. It gives forges with fewer choices first pick, favours different

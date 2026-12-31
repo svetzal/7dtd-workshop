@@ -1,17 +1,18 @@
 # Settings and shortcuts
 
 Play locally with Easy Anti-Cheat off and no other players connected.
-Close other windows and press **Option+J** (Alt+J). The game keeps running.
+Close other windows and press **Alt+J**. The game keeps running.
+On macOS, use **Option** for every **Alt** shortcut.
 
 | Keys | Action |
 | --- | --- |
 | Left / Right | Switch between Home, Crafting, Inventory, Bases and Settings |
 | Up / Down | Move one page within the current view |
-| Option+Up | On the forge plan, rescan and cycle through reserve percentages |
-| Option+Backslash | On the forge plan, start or stop automatic loading, fuelling and ignition |
-| Option+K / Option+L | Open the Stash or Restock preview when Workshop is closed |
-| Option+Down | Refresh the current inventory preview or reload Workshop on other tabs |
-| Esc or Option+J | Close Workshop |
+| Alt+Up | On the forge plan, rescan and cycle through reserve percentages |
+| Alt+Backslash | On the forge plan, start or stop automatic loading, fuelling and ignition |
+| Alt+K / Alt+L | Open the Stash or Restock preview when Workshop is closed |
+| Alt+Down | Refresh the current inventory preview or reload Workshop on other tabs |
+| Esc or Alt+J | Close Workshop |
 
 By default the scan uses a 15 m sphere around the player and checks block centres in loaded chunks.
 It reads player-placed storage owned by the local player. It skips busy boxes, world loot
@@ -24,7 +25,7 @@ row selects a panel within the section.
 | --- | --- |
 | Home | Loadout readiness, submitted orders and workstation activity |
 | Crafting | Plan, Progress, Forges |
-| Inventory | Stash, Restock, Storage, Loadouts, Find |
+| Inventory | Stash, Restock, Storage, Loadouts, Find, Organize |
 | Bases | Locations, Workstations |
 | Settings | Crafting, Inventory, Shortcuts |
 

@@ -290,6 +290,41 @@ class ForgeInventory
             proposed.Apply();
             Check(warehouse[0].count == 15 && reserve[0].count == 6000 && pinBox[0].count == 6000 &&
                 ordinary[0].count == 200 && haul[0].IsEmpty(), "Wrong applied category destinations");
+            var mixed = Slots(11, 30, 40, 0, 0);
+            mixed.SetLocked(2, true);
+            mixed[3] = Stack(2, 3);
+            mixed[4] = Stack(2, 6);
+            var assigned = Slots(5990);
+            var preferred = Slots(5995);
+            var overflow = Slots(1, 2);
+            StorageOrganization Organize(Action notify = null) => new StorageOrganization(new[] {
+                new StorageGrid(mixed, "Mixed", notify), Routed("Warehouse", assigned),
+                new StorageGrid(preferred, "Pinned", homes: homes),
+                new StorageGrid(overflow, "Overflow", overflow: true)
+            }, metals);
+            var review = Organize();
+            Check(mixed[0].count == 11 && mixed[1].count == 30 && preferred[0].count == 5995 &&
+                review.Moves.Any(m => m.To == "Pinned  #1" && m.Count == 5) &&
+                review.Moves.Any(m => m.To == "Warehouse  #1" && m.Count == 10) &&
+                review.Waiting == 1 && review.Freed == 1, "Organization preview mutated stock or missed capacity");
+            preferred.SetLocked(0, true);
+            try { Organize().Apply(review); throw new Exception("Accepted changed locks"); }
+            catch (InvalidOperationException) {}
+            preferred.SetLocked(0, false);
+            try { Organize(() => throw new InvalidOperationException("notify")).Apply(review); throw new Exception("Expected rollback"); }
+            catch (AggregateException) {}
+            Check(mixed[0].count == 11 && mixed[1].count == 30 && preferred[0].count == 5995 &&
+                assigned[0].count == 5990, "Organize did not restore the boxes");
+            Organize().Apply(review);
+            Check(mixed[0].count == 26 && mixed[1].IsEmpty() && mixed[2].count == 40 &&
+                mixed[3].count == 3 && mixed[4].count == 6 && preferred[0].count == 6000 &&
+                assigned[0].count == 6000 && overflow[0].count == 1 && overflow[1].count == 2 &&
+                Organize().Moves.Count == 0, "Organize crossed a filter, lock or overflow, or repeated a move");
+            StorageOrganization Local() => new StorageOrganization(new[] { new StorageGrid(mixed, "Mixed") },
+                new CategoryFilter(catalog, ItemCategories.All));
+            Local().Apply(Local());
+            Check(mixed[3].count == 9 && mixed[4].IsEmpty(), "No rule should still combine partial stacks locally");
+            Console.WriteLine("Storage organization passed preview, filters, pins, capacity, locks, overflow and rollback.");
             catalog.Assign(names[1], null);
             Check(catalog.Names.Contains("Metals") && catalog.RouteFor("Warehouse", names[1]) == null,
                 "Rule did not follow reassignment or became impossible to remove");
@@ -780,6 +815,20 @@ class ForgeInventory
                 parts[1].itemValue.Quality == 2 && parts[3].itemValue.Quality == 5 && parts[3].itemValue.Seed == 91 &&
                 parts[3].itemValue.UseTimes == 88.5f && parts[4].itemValue.type == 6,
                 "Stash overwrote an existing part, merged engines or lost battery state");
+            var spares = Slots(0, 0, 0);
+            StorageOrganization SortParts() => new StorageOrganization(new[] {
+                new StorageGrid(parts, "Parts"), new StorageGrid(spares, "Spares", stashCategory: _ => "Resources")
+            }, new CategoryFilter(new ItemCategories("."), ItemCategories.All));
+            var sortParts = SortParts();
+            parts[3].itemValue.UseTimes = 80;
+            try { SortParts().Apply(sortParts); throw new Exception("Accepted a changed battery"); }
+            catch (InvalidOperationException) {}
+            SortParts().Apply(SortParts());
+            var battery = spares.items.Single(s => s.itemValue.Seed == 91).itemValue;
+            Check(battery.Quality == 5 && battery.UseTimes == 80 && battery.type == 7 &&
+                spares.items.Count(s => s.itemValue.type == 6) == 1 &&
+                parts.items.Count(s => !s.IsEmpty()) == 1 && parts[4].itemValue.type == 6 && SortParts().Waiting == 1,
+                "Organizing changed a battery or lost an engine when storage filled");
             Console.WriteLine("Engines and batteries passed single-slot routing, locks and condition preservation.");
         }
         StashParts();

@@ -39,7 +39,7 @@ Keep quantity intact. Vehicles only refill existing stacks.
 
 ## Change item categories
 
-Click **All categories** in Stash, Restock, Storage or Loadouts > Supplies.
+Click **All categories** in Stash, Restock, Storage, Organize or Loadouts > Supplies.
 Search the list or use the arrows to change categories. Counts show distinct
 item types in the current view. Storage keeps the filter when you switch boxes.
 
@@ -73,6 +73,29 @@ exchanges. Changing an item's category changes its preferred destination
 on the next Stash. Rules leave Restock, Keep quantities, locked slots and
 active loadout equipment alone. Overflow boxes skip category rules. Rules use
 the same box identity as pins and live in the world's `WorkshopStashRules.txt`.
+
+## Apply rules to items already in storage
+
+Open **Inventory > Organize** and choose a base. Select a category to limit the
+preview and the moves. For example, choose Ammunition to gather loose rounds
+without moving tools.
+
+1. Review the item, quantity and box coordinates on each page. The number
+   after **#** is the slot in that box.
+2. Select **Apply all moves** to apply every page in the selected category.
+   Workshop checks the boxes again before it moves anything. If storage
+   changed, select **Refresh** and review the new preview.
+3. Review the receipt. Select **New preview** to check for remaining moves.
+
+**Combine** packs compatible partial stacks together in the same box.
+**Pinned** moves an item to a box you pinned for it. **Category** uses a Stash
+rule when no pin has room. Workshop leaves items without a pin or rule in
+their current box. Remembered locations alone never trigger a move.
+
+Organize skips locked slots, quest items, overflow boxes, vehicles and your
+personal inventory. If a destination is full, the remainder stays in its
+source box. Free a slot and refresh. Workshop does not swap items between
+two full boxes.
 
 ## How Workshop remembers boxes
 

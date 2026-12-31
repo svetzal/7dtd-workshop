@@ -7,11 +7,12 @@ namespace Workshop
 {
     public sealed partial class Diagnostics
     {
-        static readonly string[] inventoryPages = { "Stash", "Restock", "Storage", "Loadouts", "Find" };
+        static readonly string[] inventoryPages = { "Stash", "Restock", "Storage", "Loadouts", "Find", "Organize" };
         static readonly string[] stashModes = { "Top up", "Expand", "Overflow" };
         InventoryOptions inventoryOptions;
         InventorySurvey inventory;
         InventoryPlan transfer;
+        StorageOrganization organization;
         WorkshopBase inventorySite;
         EntityVehicle cargoVehicle;
         string inventoryMessage, editOverflow;
@@ -20,7 +21,8 @@ namespace Workshop
         string BoxPreference => BoxChoice.Preference(loadoutDirectory, inventorySite.Name);
         bool inventoryNeedsScan = true, inventoryWarning, loadingStorage, showingReceipt;
         readonly List<StorageRow> homeItems = new List<StorageRow>();
-        int InventoryCount => navigation.Inventory == InventoryPage.Find ? matches.Count :
+        int InventoryCount => navigation.Inventory == InventoryPage.Organize ? organization?.Moves.Count ?? 0 :
+            navigation.Inventory == InventoryPage.Find ? matches.Count :
             navigation.Inventory == InventoryPage.Loadouts ? LoadoutCount :
             navigation.Inventory == InventoryPage.Homes ? (storageView == StorageView.Rules ? ruleNames.Length : homeItems.Count) : transfer?.Lines.Count ?? 0;
 
@@ -83,6 +85,8 @@ namespace Workshop
         {
             inventoryNeedsScan = false;
             loadingStorage = showingReceipt = false;
+            var preview = organization;
+            organization = null;
             var previous = transfer;
             var earlierOrders = supplyCrafts.Select(o => (o.Name, o.Recipe, o.Crafts, o.Summary)).ToList();
             supplyCrafts.Clear();
@@ -113,6 +117,18 @@ namespace Workshop
             }
             inventory = new InventorySurvey(world, player, inventorySite, inventoryOptions, categories);
             filter = new CategoryFilter(categories, selection);
+            if (navigation.Inventory == InventoryPage.Organize)
+            {
+                var plan = new StorageOrganization(inventory.Boxes, filter);
+                if (apply)
+                {
+                    plan.Apply(preview);
+                    showingReceipt = true;
+                    RequestedTab = WorkshopTabs.Inventory;
+                }
+                organization = plan;
+                return;
+            }
             if (navigation.Inventory == InventoryPage.Loadouts)
             {
                 ScanLoadout(player);
@@ -209,6 +225,7 @@ namespace Workshop
                 })) return;
                 if (navigation.Inventory == InventoryPage.Loadouts) DrawLoadouts(offset, rows);
                 else if (navigation.Inventory == InventoryPage.Homes) DrawHomes(offset, rows);
+                else if (navigation.Inventory == InventoryPage.Organize) DrawOrganization(offset, rows);
                 else DrawTransfers(offset, rows);
             }
             catch (Exception error)
@@ -310,6 +327,43 @@ namespace Workshop
                 return;
             }
             if ((CanCraft || transfer.Total > 0 || transfer.Combined > 0) && Button(new Rect(711, 515, 220, 49), restock ? "Apply restock" : "Apply stash"))
+                ScanInventory(true);
+        }
+
+        void DrawOrganization(int offset, int rows)
+        {
+            if (organization == null) return;
+            var moves = organization.Moves;
+            Text(new Rect(326, 100, 604, 41), showingReceipt ? "Completed moves" :
+                "Preview only. Locked slots and overflow boxes stay untouched.", 16);
+            Text(new Rect(14, 145, 290, 32), "ITEM", 15, bold: true);
+            Text(new Rect(270, 145, 90, 32), "QTY", 15, bold: true);
+            Text(new Rect(355, 145, 570, 32), "BOX AND SLOT", 15, bold: true);
+            if (moves.Count == 0)
+                Text(new Rect(14, 187, 910, 55), inventory.Boxes.Count == 0 ? "No accessible boxes here." :
+                    organization.Waiting > 0 ? "Free an unlocked slot in a destination box, then refresh." :
+                    "No moves available. Set pins or Stash rules in Storage to move items between boxes.", 16);
+            for (int i = offset; i < Math.Min(moves.Count, offset + rows); i++)
+            {
+                var move = moves[i];
+                int y = 179 + (i - offset) * 55;
+                Fill(new Rect(5, y, 929, 52), i % 2 == 0 ? Slate : Ink);
+                Icon(new Rect(10, y + 2, 48, 48), ItemClass.GetItemClass(move.Item, false)?.GetIconName());
+                Text(new Rect(65, y, 202, 32), ItemLabel(move.Item), 15, wrap: true);
+                Text(new Rect(65, y + 31, 202, 20), move.Reason, 14, Secondary);
+                Text(new Rect(270, y, 84, 52), move.Count.ToString("N0"), 16);
+                Text(new Rect(355, y, 575, 26), "From   " + move.From, 15);
+                Text(new Rect(355, y + 26, 575, 26), "To        " + move.To, 15, Complete);
+            }
+            string summary = $"{moves.Count} moves across all pages   /   {organization.Freed} slots " +
+                (showingReceipt ? "freed" : "to free");
+            if (organization.Waiting > 0) summary += $"   /   No room for {organization.Waiting} stacks";
+            Text(new Rect(14, 515, 685, 49), summary, 16, organization.Waiting > 0 ? Warn : Secondary, wrap: true);
+            if (showingReceipt)
+            {
+                if (Button(new Rect(711, 515, 220, 49), "New preview")) ResetInventory();
+            }
+            else if (moves.Count > 0 && Button(new Rect(711, 515, 220, 49), "Apply all moves"))
                 ScanInventory(true);
         }
 

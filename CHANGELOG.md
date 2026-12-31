@@ -5,6 +5,12 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Preview and apply storage moves under Inventory > Organize. Combine
+  partial stacks within each box and route stored items by pin or category.
+  Filter by category and review source and destination slots before applying.
+
 ## [0.25.2] - 2026-12-30
 
 ### Added

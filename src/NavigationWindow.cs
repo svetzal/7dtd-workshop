@@ -70,7 +70,7 @@ namespace Workshop
                     break;
                 case Section.Inventory:
                     for (int i = 0; i < inventoryPages.Length; i++)
-                        if (Button(new Rect(8 + i * 108, 9, 105, 31), inventoryPages[i], (int)navigation.Inventory == i))
+                        if (Button(new Rect(8 + i * 91, 9, 88, 31), inventoryPages[i], (int)navigation.Inventory == i))
                         {
                             navigation.Inventory = (InventoryPage)i;
                             loadoutView = LoadoutView.Supplies;

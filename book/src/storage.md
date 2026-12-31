@@ -22,10 +22,14 @@ Choose a view for the selected box.
 - **Remembered** shows empty, unpinned associations until they expire.
 - **Stash rules** lists all categories, including ones absent from the box.
 
+![Materials box with Glue marked Pinned to Materials and Cloth Fragment, Duct Tape and Wood marked In storage](images/storage.png)
+
+*Workshop v0.26.0. Glue is already pinned. Click Pin all contents (3) to pin the other three item types to Materials.*
+
 Click **Pin here** to link an item type to the selected box. Stash and Restock try
 that box first. A pin does not reserve a backpack slot. Items move only
 when you apply a transfer. Each pinned item lists its
-destination by name and coordinates, even if your backpack is empty. If you
+destination even if your backpack is empty. If you
 pinned an item to several accessible boxes, click the arrow beside the
 destination to see each one. The box selected at the top stays the same.
 

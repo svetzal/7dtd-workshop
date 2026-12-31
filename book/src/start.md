@@ -5,6 +5,7 @@ Workshop uses your storage rules and saved loadout to put loot away and pack for
 If supplies run short, it can make missing ingredients and share work across your stations.
 
 This guide covers solo play in 7 Days to Die 3.5 (b16).
+Each screenshot shows the build used to capture it. The version at the top of the page identifies the release this guide covers.
 
 ## Install Workshop
 
@@ -102,7 +103,9 @@ Open that workstation, check **Fuel** and select **Turn On**.
 ## What do you want to do?
 
 - [Prepare for your next trip](loadouts.md#prepare-with-one-shortcut) with **Alt+P**.
-- [Unload loot and restock](stash.md) or [find an item](find.md).
+- [Unload your backpack and vehicle together](stash.md#unload-your-backpack-and-a-vehicle-together).
+- [Restock supplies](stash.md#preview-a-transfer) or [find an item](find.md).
+- [Resume a stopped Repair Kit order](progress.md#finish-a-stopped-repair-kit-order).
 - [Organize boxes](storage.md) or [save a base](bases.md).
 - [Craft a batch](crafting.md), [check its progress](progress.md) or [run your forges](forges.md).
 - [Diagnose a warning](help.md) or [look up a shortcut](reference.md).

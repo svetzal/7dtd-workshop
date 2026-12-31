@@ -21,7 +21,8 @@ To limit a transfer, select **Change options** and choose a category. You can al
 1. Check the base and the source or destination.
 2. Review the quantities and boxes on each page. If the transfer changes, check the revised preview.
 3. Click **Apply stash** or **Apply restock**. Items that do not fit stay at their source.
-4. Check the quantities and box coordinates on the receipt. Stash explains why it chose each box.
+4. Check the quantities and boxes on the receipt. Stash shows how many slots you freed in each inventory.
+   If you still need space, [choose a box for items with no matching storage](#give-an-engine-a-home).
 5. Click **New preview** to continue.
 
 Stash counts a slot as free only when the whole stack leaves it. Combining two partial stacks can free a slot too.
@@ -152,7 +153,7 @@ For vehicle cargo or a single category, select **Change options** in the preview
 
 In **Settings > Shortcuts**, choose **Immediate** for Stash, Restock or both.
 On macOS, use **Option** for **Alt**.
-Close Workshop. Press **Alt+K** to stash or **Alt+L** to restock. A short message reports the result.
+Close Workshop. Press **Alt+K** to stash or **Alt+L** to restock. The Stash message tells you how many backpack slots you freed.
 
 Hold **Shift** with either shortcut to preview the transfer first.
 For example, press **Alt+Shift+K** to check where your loot will go.

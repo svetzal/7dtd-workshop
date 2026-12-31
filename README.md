@@ -16,7 +16,8 @@ Check for `Mods/Workshop/ModInfo.xml`. GitHub source archives require a build.
 Play locally with Easy Anti-Cheat off and no other players connected.
 Close other windows and press **Alt+J** (**Option+J** on macOS). The game keeps running.
 
-- [Get started](book/src/start.md) and [set up a base](book/src/bases.md).
+- [Try your first stash](book/src/start.md#try-your-first-stash) before you [set up a base](book/src/bases.md).
+- [Choose a box for an item](book/src/stash.md#give-an-engine-a-home) or [unload a vehicle](book/src/stash.md#unload-your-backpack-and-a-vehicle-together).
 - [Prepare an expedition](book/src/loadouts.md#prepare-with-one-shortcut) with Alt+P.
 - [Set up backpack shortcuts](book/src/reference.md#backpack-shortcuts) for Stash and Restock.
 - [Organize storage](book/src/storage.md) and [prepare a loadout](book/src/loadouts.md).

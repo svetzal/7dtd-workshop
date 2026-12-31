@@ -5,17 +5,22 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-31
+
 ### Added
 
-- Pin items with no matching storage directly in Stash. Check the updated preview before you move anything.
-- Stash reports how many backpack and vehicle slots you freed. The backpack shortcut reports freed slots too.
+- If Stash shows No matching storage, select Pin to box... to choose a destination.
+  Check the new preview before you select Apply stash.
+- The Stash receipt shows how many slots you freed in your backpack and vehicle.
+  The immediate Stash shortcut reports freed backpack slots too.
 
 ### Changed
 
-- Pickup warnings and crafting settings use the workstation panel name Output. Leave in Output replaces Leave in tray.
-- Home opens Stash, Restock and Find directly. Check your loadout before leaving, or open a stopped order with Review order.
-- The guide walks through a first stash, choosing a box for an Engine and
-  unloading a vehicle. The developer capture add-on now covers six player journeys.
+- Open Stash loot, Restock supplies or Find an item directly from Home.
+  Check your loadout under Your next trip. If an order stops, select Review order to see what needs attention.
+- Pickup warnings now use the workstation label Output. The manual pickup setting is now Leave in Output.
+- The [player guide](https://vetzal.ca/7dtd-workshop/) shows how to stash your first haul,
+  choose a box for an Engine, unload a vehicle and resume a stopped order.
 
 ## [0.30.0] - 2026-12-30
 

@@ -12,19 +12,20 @@ namespace Workshop
         public readonly string Label;
         public readonly Action Notify;
         public readonly Dictionary<string, Home> Homes;
-        public readonly bool Overflow;
+        public readonly bool Overflow, General;
         public readonly Func<string, string> StashCategory;
         public readonly ItemStack[] Before, After;
         public readonly bool[] Locked;
 
         public StorageGrid(ItemStackGrid grid, string label, Action notify = null,
-            Dictionary<string, Home> homes = null, bool overflow = false, Func<string, string> stashCategory = null)
+            Dictionary<string, Home> homes = null, bool overflow = false, Func<string, string> stashCategory = null, bool general = false)
         {
             Grid = grid;
             Label = label;
             Notify = notify;
             Homes = homes ?? new Dictionary<string, Home>();
             Overflow = overflow;
+            General = general && !overflow;
             StashCategory = stashCategory;
             Before = grid.CloneItems();
             After = ItemStack.Clone(Before);
@@ -280,7 +281,7 @@ namespace Workshop
             line.Note = line.Moved == 0 ? "No available stock" : $"Short {need - line.Moved:N0} in storage";
         }
 
-        enum Destination { Pinned, Category, Existing, Remembered, Overflow, Skip }
+        enum Destination { Pinned, Category, Existing, Remembered, General, Overflow, Skip }
 
         static void Stash(StorageGrid cargo, int slot, List<StorageGrid> boxes, StashMode mode, InventoryLine line, int limit, bool single = false)
         {
@@ -298,6 +299,7 @@ namespace Workshop
                 var group = box.Overflow ? (!designatedOnly && mode == StashMode.Overflow ? Destination.Overflow : Destination.Skip) :
                     home?.Pinned == true ? Destination.Pinned :
                     category != null && (held > 0 || mode != StashMode.TopUp) ? Destination.Category :
+                    box.General && !designatedOnly && mode != StashMode.TopUp ? Destination.General :
                     held > 0 ? Destination.Existing :
                     !designatedOnly && home != null && mode != StashMode.TopUp ? Destination.Remembered : Destination.Skip;
                 return (Box: box, Group: group, Held: held, Category: category);
@@ -326,6 +328,7 @@ namespace Workshop
                     string reason = group.Key == Destination.Pinned ? "Pinned" :
                         group.Key == Destination.Category ? "Category   /   " + target.Category :
                         group.Key == Destination.Remembered ? "Remembered" :
+                        group.Key == Destination.General ? "General storage" :
                         group.Key == Destination.Overflow ? "Overflow" : single ? "Matching item" : "Matching stack";
                     line.Routes.Add($"{box.Label} +{moved:N0}   /   {reason}");
                 }
@@ -340,6 +343,10 @@ namespace Workshop
             line.Note = designatedOnly ? "No free compatible slot in designated boxes" :
                 single ? "No free compatible slot in matching boxes" : $"No space for {limit - line.Moved:N0}";
         }
+
+        public bool CanUseGeneral(StorageGrid box) => !box.General && Lines.Any(line =>
+            line.NeedsBox != null && (!StorageGrid.SingleSlot(line.NeedsBox) || StorageGrid.SingleResource(line.NeedsBox)) &&
+            box.HasRoomFor(line.NeedsBox));
 
         public bool Matches(InventoryPlan other)
         {

@@ -7,6 +7,9 @@ A **pin** tells Workshop where a particular item belongs. A **stash rule** gives
 
 For example, route ammunition to Ammo, pin shotgun shells to Hunting and set Carry to 30 shells in [Loadouts](loadouts.md). With 42 shells and enough space, Stash keeps 30 and sends 12 to Hunting.
 
+For a new shelter, you can [use one box for general storage](stash.md#general-storage).
+Other boxes can take specific items as your base grows.
+
 ## Choose a box
 
 Open **Manage > Storage**. Each row shows occupied slots and accepted categories.

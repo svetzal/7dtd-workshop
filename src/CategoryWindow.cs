@@ -56,6 +56,8 @@ namespace Workshop
         {
             var player = GameManager.Instance.World.GetPrimaryPlayer();
             CheckInventoryAccess(player);
+            if (inventorySite != Bases.Selected || !Bases.IsCurrent(inventory.Memory))
+                throw new InvalidOperationException("Box unavailable. Refresh to review.");
             var current = new InventorySurvey(GameManager.Instance.World, player, inventorySite, inventoryOptions, categories);
             var fresh = current.Containers.FirstOrDefault(c => c.Key == key);
             if (fresh == null || current.Boxes[fresh.Index].Grid != box.Grid || current.Boxes[fresh.Index].Overflow)
@@ -88,8 +90,14 @@ namespace Workshop
                 inventoryMessage = here ? $"Removed {category} rule from {box.Label}." : $"Stash routes {category} to {box.Label}.";
                 return;
             }
-            if (inventoryMessage == null)
-                Text(new Rect(14, 515, 910, 49), "Stash tries item pins, then category boxes, then matching stacks elsewhere. Equipment needs a pin or rule and a free slot.", 15, Secondary, wrap: true);
+            if (inventoryMessage != null) return;
+            Text(new Rect(14, 515, 604, 49), "General storage takes unmatched loot. Equipment still needs a pin or category rule.", 15, Secondary, wrap: true);
+            if (Button(new Rect(625, 515, 305, 49), box.General ? "Stop general storage" : "Use as general storage"))
+            {
+                CheckBox(box, key);
+                categories.SetGeneral(key, !box.General);
+                ResetInventory();
+            }
         }
 
         bool DrawStorageControls(StorageGrid box, string key)

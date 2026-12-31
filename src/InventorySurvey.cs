@@ -127,7 +127,7 @@ namespace Workshop
                 if (overflow) memory.ForgetLearned(key);
                 Containers.Add(new BoxChoice(Boxes.Count, key, sign, coordinates));
                 Boxes.Add(new StorageGrid(grid, label, box.SetModified, overflow ? null : Observe(), overflow,
-                    name => categories.RouteFor(key, name)));
+                    name => categories.RouteFor(key, name), categories.IsGeneral(key)));
                 memory.Track(box, grid, key, overflow ? null : (Action)(() =>
                 {
                     if (!box.LocalPlayerIsOwner || box.IsRemoving || !Bases.IsCurrent(memory)) return;

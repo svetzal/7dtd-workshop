@@ -46,7 +46,7 @@ namespace Workshop
                 var rules = categories.Names.Where(n => categories.RoutesTo(choice.Key, n)).ToArray();
                 string summary = rules.Length == 0 ? "None" : string.Join(", ", rules.Take(2)) +
                     (rules.Length > 2 ? $"   +{rules.Length - 2}" : "");
-                Text(new Rect(540, y, 345, 52), box.Overflow ? "Overflow" : summary, 15, wrap: true);
+                Text(new Rect(540, y, 345, 52), box.Overflow ? "Overflow" : box.General ? "General storage   /   " + summary : summary, 15, wrap: true);
                 Text(new Rect(895, y, 30, 52), ">", 17);
                 if (GUI.Button(area, GUIContent.none, GUIStyle.none)) { Open(i); return; }
             }

@@ -12,6 +12,7 @@ namespace Workshop
         InventoryOptions inventoryOptions;
         InventorySurvey inventory;
         InventoryPlan transfer;
+        BoxChoice[] generalChoices = Array.Empty<BoxChoice>();
         StorageOrganization organization;
         WorkshopBase inventorySite;
         EntityVehicle cargoVehicle;
@@ -218,6 +219,9 @@ namespace Workshop
             if (loadouts.Active?.CraftMissing == true)
                 foreach (var line in transfer.Lines.Where(l => l.Missing > 0))
                     line.Note = PreviewSupply(player, line.Name, line.Missing).Summary;
+            generalChoices = navigation.Inventory == InventoryPage.Stash && !apply ?
+                BoxChoice.Sorted(inventory.Containers.Where(c => transfer.CanUseGeneral(inventory.Boxes[c.Index]))) :
+                Array.Empty<BoxChoice>();
             SortTransfers();
             if (!apply) return;
             if (previous == null || !previous.Matches(transfer) ||
@@ -435,7 +439,25 @@ namespace Workshop
                     "Set Carry quantities in Loadouts to restock supplies." :
                 restock && ReferenceEquals(cargoVehicle, null) ? "Backpack empty. Set Carry in Loadouts to restock from zero." :
                 withBackpack ? "Backpack and vehicle are empty." : cargo + " is empty.", 18, Secondary);
-            if (inventoryMessage == null && CanCraft)
+            if (inventoryMessage == null && !showingReceipt && generalChoices.Length > 0)
+            {
+                bool one = generalChoices.Length == 1;
+                Text(new Rect(14, 515, 425, 49), one ?
+                    "General storage for unmatched loot: " + generalChoices[0].Label :
+                    "Choose general storage for unmatched loot.", 16, Secondary, wrap: true);
+                if (Button(new Rect(445, 515, 252, 49), one ? "Use this box" : "Choose a box..."))
+                {
+                    if (one) UseGeneral(0);
+                    else
+                    {
+                        picker = new InventoryPicker("General storage", generalChoices.Select(c => c.Label), -1, UseGeneral);
+                        GUI.FocusControl(null);
+                        focusSearch = Typing = true;
+                    }
+                    return;
+                }
+            }
+            else if (inventoryMessage == null && CanCraft)
                 Text(new Rect(14, 515, 685, 49), $"Move {transfer.Total:N0} items and queue {supplyCrafts.Count(o => o.Recipe != null)} craft jobs", 17);
             else if (inventoryMessage == null && withBackpack && (inventory.Boxes.Count > 0 || transfer.Combined > 0))
             {
@@ -461,6 +483,16 @@ namespace Workshop
                 ScanInventory(true);
         }
 
+        void UseGeneral(int index)
+        {
+            var choice = generalChoices[index];
+            var box = CheckBox(inventory.Boxes[choice.Index], choice.Key);
+            if (!transfer.CanUseGeneral(box)) throw new InvalidOperationException("Box unavailable. Refresh to review.");
+            categories.SetGeneral(choice.Key, true);
+            preview.Reset();
+            ResetInventory();
+        }
+
         InventoryPicker PinDestination(InventoryLine line)
         {
             var choices = BoxChoice.Sorted(inventory.Containers)
@@ -469,8 +501,6 @@ namespace Workshop
             {
                 var choice = choices[i];
                 var box = CheckBox(inventory.Boxes[choice.Index], choice.Key);
-                if (inventorySite != Bases.Selected || !Bases.IsCurrent(inventory.Memory))
-                    throw new InvalidOperationException("Box unavailable. Refresh to review.");
                 box.PinForStash(inventory.Memory, choice.Key, line);
                 preview.Reset();
                 ResetInventory();

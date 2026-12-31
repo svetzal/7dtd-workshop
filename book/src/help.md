@@ -8,7 +8,7 @@ Check the reason beside the item in the Stash preview. It tells you whether to c
 | --- | --- |
 | Locked slot | Unlock the slot in the game if you want to move the item. |
 | Carry for Combat | Check Supplies and the saved toolbelt in the active loadout. Locked stacks count toward Carry. |
-| No matching storage | Select the correct base. Put one stack in a box, pin the item, or add a [stash rule](storage.md). |
+| No matching storage | Check the base. Select **Use this box** for [general storage](stash.md#general-storage), pin the item or add a [stash rule](storage.md). |
 | Select Allow new stacks to use a free slot | Select Allow new stacks in Settings > Inventory. Each engine, battery or piece of equipment needs its own unlocked slot. |
 | Choose Store here or add an accepted category | Choose a destination in Storage. A matching weapon in a box is insufficient. |
 | No free compatible slot | Free a slot in the pinned or category box. Equipment skips general overflow. |

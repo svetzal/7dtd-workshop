@@ -5,6 +5,12 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Select **Pin my first base** on Home to save your first location.
+- Stash can now use an empty box for general storage. Select **Use this box**
+  or **Choose a box...** and check the new preview before you apply the transfer.
+
 ## [0.31.0] - 2026-12-31
 
 ### Added

@@ -307,6 +307,52 @@ class ForgeInventory
             catalog = new ItemCategories(dir);
             Check(catalog.RouteFor("Warehouse", grip.pName) == "Mods" &&
                 new ItemCategories(".").RouteFor("Warehouse", grip.pName) == null, "Rule lost or leaked between worlds");
+            void FirstChest()
+            {
+                var pack = Slots(14, 0, 0);
+                pack[1] = Stack(2, 8);
+                pack[2] = Stack(3, 3);
+                pack.SetLocked(2, true);
+                var chest = Slots(0, 0);
+                var keep = new Loadout { Name = "Start", Keep = { [names[1]] = 10 } };
+                StorageGrid Chest() => new StorageGrid(chest, "Chest", general: catalog.IsGeneral("Chest"));
+                InventoryPlan Stash(StashMode mode = StashMode.Expand, params StorageGrid[] others) =>
+                    new InventoryPlan(new StorageGrid(pack, "Backpack"), new[] { Chest() }.Concat(others).ToList(),
+                        false, mode, true, keep);
+                var blocked = Stash();
+                Check(blocked.Total == 0 && blocked.CanUseGeneral(Chest()) &&
+                    !blocked.CanUseGeneral(new StorageGrid(Slots(0), "Overflow", overflow: true)) &&
+                    !blocked.CanUseGeneral(new StorageGrid(Slots(6000), "Full")), "Wrong first chest choices");
+                catalog.SetGeneral("Chest", true);
+                catalog = new ItemCategories(dir);
+                Check(!new ItemCategories(".").IsGeneral("Chest") && Stash(StashMode.TopUp).Total == 0,
+                    "General storage leaked across worlds or opened a stack in top-up mode");
+                var preview = Stash();
+                Check(preview.Total == 12 && preview.Lines[0].Routes.Single().Contains("General storage") &&
+                    chest[0].IsEmpty() && pack[0].count == 14, "General preview moved items or ignored Carry");
+                chest.SetLocked(0, true);
+                Check(!preview.Matches(Stash()), "Locked chest did not invalidate preview");
+                chest.SetLocked(0, false);
+                var missing = new InventoryPlan(new StorageGrid(pack, "Backpack"), new List<StorageGrid>(),
+                    false, StashMode.Expand, true, keep);
+                Check(!preview.Matches(missing) && missing.Total == 0 && pack[1].count == 8, "Lost chest accepted");
+                var metal = Slots(0);
+                var coal = Slots(1);
+                coal[0] = Stack(2, 1);
+                var routed = Stash(StashMode.Expand, new StorageGrid(metal, "Metal",
+                    stashCategory: name => catalog.RouteFor("Warehouse", name)), new StorageGrid(coal, "Coal"));
+                Check(routed.Lines[0].Routes.Single().StartsWith("Metal") &&
+                    routed.Lines[1].Routes.Single().StartsWith("Coal"), "General storage displaced specific boxes");
+                var retry = Stash();
+                Check(preview.Matches(retry), "Fresh chest preview differs");
+                retry.Apply();
+                Check(pack[0].count == 10 && pack[1].IsEmpty() && pack[2].count == 3 &&
+                    chest[0].count == 4 && chest[1].count == 8 && Stash().Total == 0,
+                    "First stash lost or duplicated supplies");
+                catalog.SetGeneral("Chest", false);
+                Check(!new ItemCategories(dir).IsGeneral("Chest"), "General storage removal did not persist");
+            }
+            FirstChest();
             void UnloadVehicle()
             {
                 var bag = Slots(14, 2, 0);
@@ -855,7 +901,7 @@ class ForgeInventory
             var pins = new Dictionary<string, Home>();
             InventoryPlan DepositEquipment(bool route, StashMode mode = StashMode.Overflow) =>
                 new InventoryPlan(new StorageGrid(bag, "Bag"), new List<StorageGrid> {
-                    new StorageGrid(other, "Learned", homes: new Dictionary<string, Home> { [names[4]] = new Home() }),
+                    new StorageGrid(other, "Learned", general: true, homes: new Dictionary<string, Home> { [names[4]] = new Home() }),
                     new StorageGrid(extra, "Overflow", overflow: true),
                     new StorageGrid(weapons, "Weaponry", stashCategory: _ => route ? "Weapons" : null),
                     new StorageGrid(special, "Special", homes: pins)

@@ -31,11 +31,19 @@ namespace Workshop
             RequestedTab = WorkshopTabs.Progress;
         }
 
+        internal static string FirstBaseAction => Bases.Locations.Count == 1 ? "Pin my first base" : null;
+
         void DrawHome()
         {
             if (GUI.enabled) stationFrame = Time.frameCount;
             var site = Bases.Selected;
-            Text(new Rect(16, 6, 440, 36), $"{site.Name}    /    {site.Radius} m", 18, Gold, bold: true);
+            Text(new Rect(16, 6, FirstBaseAction == null ? 440 : 224, 36), $"{site.Name}    /    {site.Radius} m", 18, Gold, bold: true);
+            if (FirstBaseAction != null && Button(new Rect(244, 4, 219, 39), FirstBaseAction))
+            {
+                BeginEdit(true);
+                OpenLocations();
+                return;
+            }
             int stopped = history.StoppedOrders, trays = history.OrdersInTray;
             if (stopped + trays > 0)
                 Text(new Rect(470, 6, 445, 36), (stopped > 0 ? $"{stopped} stopped    " : "") +

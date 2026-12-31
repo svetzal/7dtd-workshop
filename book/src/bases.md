@@ -11,7 +11,7 @@ For example, you can leave your forges running at Home and assign a crafting job
 ## Save a location
 
 1. Stand at the centre of your base.
-2. Open **Manage > Bases**.
+2. For your first base, select **Pin my first base** on **Home**. For other bases, open **Manage > Bases**.
 3. If you are editing a saved base, click **New base**.
 4. Enter a unique name.
 5. Choose a radius that includes the boxes and stations you want to use.

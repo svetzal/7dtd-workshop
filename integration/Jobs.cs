@@ -372,7 +372,9 @@ class Jobs : ICraftSubmission
         var directory = System.IO.Directory.CreateDirectory("recovery").FullName;
         var recipes = new[] { kit, glue, tape, cloth };
         Bases.Open(directory, world, 15);
+        Check(Diagnostics.FirstBaseAction == "Pin my first base", "Missing Home shortcut in a new world");
         Bases.Add("Workshop", new UnityEngine.Vector3(3, 4, 5), 15);
+        Check(Diagnostics.FirstBaseAction == null, "Home still offers a first base after saving one");
         var site = Bases.Selected;
         history.Open(directory, recipes);
         void Reload()

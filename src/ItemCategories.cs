@@ -11,13 +11,16 @@ namespace Workshop
         static readonly string[] defaults = { "Ammunition", "Weapons", "Tools", "Mods", "Armour",
             "Food", "Drinks", "Medical", "Resources", "Building", "Books", "Other" };
 
-        readonly string path, routesPath;
+        readonly string path, routesPath, generalPath;
+        HashSet<string> generalBoxes;
         HashSet<(string Box, string Category)> routes = new HashSet<(string, string)>();
         Dictionary<string, string> assignments = new Dictionary<string, string>();
         public IEnumerable<string> Names => defaults.Concat(assignments.Values).Concat(routes.Select(r => r.Category)).Distinct().OrderBy(s => s);
 
         public ItemCategories(string directory)
         {
+            generalPath = Path.Combine(directory, "WorkshopGeneralStorage.txt");
+            generalBoxes = File.Exists(generalPath) ? new HashSet<string>(File.ReadLines(generalPath)) : new HashSet<string>();
             routesPath = Path.Combine(directory, "WorkshopStashRules.txt");
             if (File.Exists(routesPath))
                 foreach (string line in File.ReadLines(routesPath))
@@ -32,6 +35,17 @@ namespace Workshop
                 var fields = line.Split('\t');
                 if (fields.Length == 2 && Valid(fields[1])) assignments[fields[0]] = fields[1];
             }
+        }
+
+        public bool IsGeneral(string key) => generalBoxes.Contains(key);
+
+        public void SetGeneral(string key, bool enabled)
+        {
+            var updated = new HashSet<string>(generalBoxes);
+            if (enabled) updated.Add(key);
+            else updated.Remove(key);
+            Save(generalPath, updated);
+            generalBoxes = updated;
         }
 
         public bool RoutesTo(string box, string category) => routes.Contains((box, category));

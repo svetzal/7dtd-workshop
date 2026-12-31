@@ -7,6 +7,26 @@ With a [loadout](loadouts.md), both actions use the quantity you want to carry.
 For example, set **Carry** to 10 Repair Kits. If you return with 14, Stash puts four away.
 If you return with six, Restock looks for four more.
 
+## General storage
+
+If your first box is empty, Stash can show **No matching storage** for most of your backpack.
+You can give that loot a destination without a pin for each item.
+
+Lock the slots with supplies you need before you open Stash.
+
+1. Open **Home > Stash loot**. Use **Change options** to select **Allow new stacks** if necessary.
+2. Check the box name at the bottom. Select **Use this box**. If several boxes have room, select **Choose a box...**. Select one box.
+3. Check the new preview. Workshop saves the rule for future trips immediately.
+4. Select **Apply stash** to move the items.
+
+If a box becomes unavailable, select **Refresh**. Check the new preview before you try again.
+If no box has room, free an unlocked slot in a regular box.
+Weapons, tools and armour still need a pin or category rule.
+
+To change this choice, go to **Manage > Storage**. Select the box and open **Accepted categories**.
+Select **Stop general storage** or **Use as general storage**. Items already in the box stay there.
+Stash can still use matching stacks and remembered locations in that box.
+
 ## Preview a transfer
 
 On **Home**, choose **Stash loot** to put items away. Choose **Restock supplies** to fill existing stacks or meet your loadout's Carry quantities.
@@ -172,6 +192,9 @@ Choose **Existing stacks only** to leave the excess with you, **Allow new stacks
 2. Boxes with a rule for the item's category.
 3. Other boxes that hold the item. Workshop prefers the box with the most of that item.
 4. Remembered boxes.
+5. General storage boxes, even if they already hold a matching stack.
+
+A pin or category rule on a general storage box still takes priority.
 
 At each step, Workshop fills matching stacks before it starts new ones.
 For example, you stash 2,000 Iron. If 200 fit in an existing stack, Workshop can start another stack with 1,800.

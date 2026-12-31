@@ -51,10 +51,24 @@ You can use all three before you save a base or loadout. Open **Manage** to chan
 
 *Workshop v0.30.0+r1. Nearby uses the area around you. Select Stash loot to see where your items will go.*
 
-## Try your first stash
+## Start with one empty box
+
+Stand beside your box. **Nearby** works without a saved base.
+To save this location, select **Pin my first base** on **Home**.
+Enter a name. Check the radius. Select **Pin base here**.
+
+Lock the backpack slots you want to keep before you stash.
+
+1. Select **Stash loot** on **Home**.
+2. Select **Use this box** for general storage. If several boxes have room, select **Choose a box...**. Select one box.
+3. Check the new preview on every page. Select **Apply stash**.
+
+The box now takes [loot without a destination](stash.md#general-storage).
+You can still pin individual items to other boxes.
+
+## Stash into a box that already holds Wood
 
 You need room for more loot. Stash can put Wood in a box that already holds Wood.
-You can try this without a saved base or loadout.
 
 Stand beside a box that contains Wood. Carry Wood in an unlocked backpack slot.
 In this example, the box holds 200 Wood and the unlocked slot holds 30.

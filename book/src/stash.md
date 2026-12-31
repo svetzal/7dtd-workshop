@@ -83,6 +83,10 @@ You can pin Engines to a box without leaving Stash.
 1. Open **Home > Stash**. Find the Engine under **Needs attention**.
 2. If you use **Existing stacks only**, open **Change options** and select **Allow new stacks**.
 
+![Engine under Needs attention with Pin to box beside No matching storage](images/engine-missing.png)
+
+*Workshop v0.30.0+r1. The zero under Moving means the Engine will stay in your backpack until you choose a box and apply the stash.*
+
 <!-- journey place_engine choose_box -->
 
 3. Select **Pin to box...** beside Engine. Choose a box such as Parts.

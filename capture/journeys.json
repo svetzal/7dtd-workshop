@@ -24,7 +24,7 @@
       "interaction": "stash",
       "frames": ["vehicle-receipt"],
       "checkpoint": "vehicle-receipt",
-      "check": "The receipt accounts for 100 Wood across both sources and shows the destination."
+      "check": "The receipt shows 100 Wood sent to Materials, one backpack slot freed and one vehicle slot freed."
     }
   ],
   "place_engine": [
@@ -32,7 +32,7 @@
       "interaction": "review_haul",
       "frames": ["engine-missing"],
       "checkpoint": "engine-missing",
-      "check": "The preview tells the player where to find Store here or lets them choose a box directly."
+      "check": "The Engine row shows No matching storage and offers Pin to box beside it."
     },
     {
       "interaction": "choose_box",

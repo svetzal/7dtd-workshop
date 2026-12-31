@@ -4,6 +4,34 @@ using System.Linq;
 
 namespace Workshop
 {
+    // Construct only after the exchange commits. Queued output is not carried yet.
+    internal sealed class LoadoutOutcome
+    {
+        public readonly List<string> Packed = new List<string>();
+        public readonly List<string> Details = new List<string>();
+        public readonly string Summary, Message;
+
+        public LoadoutOutcome(Loadout active, LoadoutExchange exchange, LoadoutReadiness current,
+            string crafting, IEnumerable<SupplyCraft> orders, Func<string, string> label)
+        {
+            bool ready = current.Ready && (active.Keep.Count > 0 || active.Belt.Length > 0);
+            Summary = ready ? active.Name + " ready." : active.Name + "   /   " +
+                (current.Ready ? current.Summary : $"Applied   /   {current.Gaps.Count} still to fix");
+            Packed.Add(exchange.TransferSummary);
+            Packed.AddRange(exchange.Restocked.Select(item => "Restocked   /   " + item));
+            Packed.AddRange(exchange.BeltChanges);
+            if (crafting.Length > 0) Packed.Add(crafting);
+            if (exchange.RepairIssue != null) Details.Add(exchange.RepairIssue);
+            Details.AddRange(current.Gaps);
+            foreach (var order in orders.Where(o => o.Recipe == null))
+                Details.Add(label(order.Name) + "   /   " + order.Summary);
+            Message = Summary + " " + (exchange.Restocked.Count == 0 ? exchange.TransferSummary :
+                "Restocked " + string.Join(", ", exchange.Restocked.Take(2)) +
+                (exchange.Restocked.Count > 2 ? $" +{exchange.Restocked.Count - 2} more." : "."));
+            if (crafting.Length > 0) Message += " " + crafting;
+        }
+    }
+
     // Count the items the player has now. A planned move or a queued recipe
     // cannot satisfy a target until its output reaches the correct inventory.
     internal sealed class LoadoutReadiness

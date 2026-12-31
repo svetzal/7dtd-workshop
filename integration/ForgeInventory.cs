@@ -930,7 +930,18 @@ class ForgeInventory
         catch (InvalidOperationException) {}
         Check(suppliesBag[0].count == 3 && suppliesBox[0].count == 1 && cargoGrid[0].count == 8, "Partial vehicle transfer");
         cargoGrid.SetLocked(0, false);
-        Pack(false).Apply(Pack(false), () => {});
+        trip.Apply(Pack(false), () => {});
+        var outcome = new LoadoutOutcome(hunt, trip, new LoadoutReadiness(hunt, suppliesBag.items, noBelt.items, n => n),
+            "Plan 2 queued. See Progress.", Array.Empty<SupplyCraft>(), n => n);
+        Check(outcome.Message.Contains("Restocked 9 " + names[1]) && outcome.Message.Contains("1 still to fix") &&
+            outcome.Details.Single().Contains("Need 3") && outcome.Packed.Last().Contains("Plan 2 queued") &&
+            !outcome.Message.Contains("ready."), "Queued supplies counted as carried or hid the vehicle refill");
+        hunt.Keep[names[1]] = 12;
+        var readyTrip = Pack(false);
+        readyTrip.Apply(Pack(false), () => {});
+        var readyResult = new LoadoutOutcome(hunt, readyTrip, new LoadoutReadiness(hunt, suppliesBag.items, noBelt.items, n => n),
+            "", Array.Empty<SupplyCraft>(), n => n);
+        Check(readyResult.Message.StartsWith("Hunting ready.") && !readyResult.Details.Any(), "Ready trip still reports a shortage");
         Check(suppliesBag[0].count == 12 && suppliesBox[0].IsEmpty() && cargoGrid[0].IsEmpty() && cargoGrid[1].count == 2,
             "Prepare failed to unload, respect locks and refill together");
 
@@ -1334,6 +1345,9 @@ class ForgeInventory
         repair.Apply(Exchange(), () => book.Save("."));
         Check(Condition().Ready && belt[0].itemValue.UseTimes == 0 && locker[1].IsEmpty() && Exchange().Changes == 0,
             "Current tool should repair exactly once at half wear");
+        var repairResult = new LoadoutOutcome(book.Active, repair, Condition(), "", Array.Empty<SupplyCraft>(), n => n);
+        Check(repairResult.Packed.Any(line => line.Contains("Toolbelt #1") && line.Contains("Less wear")),
+            "Repair-only loadout reported no work");
         Console.WriteLine("Loadout capture, quantities, toolbelt, upgrades, repair and rollback passed.");
     }
 }

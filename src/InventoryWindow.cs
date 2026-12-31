@@ -91,6 +91,7 @@ namespace Workshop
 
         public void RefreshInventory()
         {
+            outcome = null;
             picker = null;
             inventoryMessage = null;
             inventoryNeedsScan = true;

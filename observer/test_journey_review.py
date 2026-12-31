@@ -27,6 +27,19 @@ class JourneyReview(unittest.TestCase):
         self.assertEqual(evidence([preview(), receipt("vehicle")])[0], {"first_haul": [0]})
         self.assertEqual(evidence([preview("both"), receipt("both")])[0], {"unload_vehicle": [0, 1]})
 
+    def test_switch_needs_a_different_loadout_and_an_explicit_result_check(self):
+        events = [event("loadout.scan", name="Normal"),
+                  event("loadout.saved", name="Base Repair", screen="Preview"),
+                  event("loadout.scan", name="Base Repair"),
+                  event("loadout.applied"), event("loadout.result", message="Base Repair   /   Applied   /   1 still to fix")]
+        self.assertEqual(evidence(events)[0]["switch_loadout"], [4])
+        self.assertEqual(evidence(events + [click("View details")])[0]["switch_loadout"], [4, 5])
+        for interruption in ("workshop.close", "observer.gap", "planner", "loadout.failed"):
+            self.assertEqual(evidence(events + [event(interruption), click("View details")])[0]["switch_loadout"], [4])
+        for first in [event("loadout.scan", name="Base Repair"), event("panel.loadouts")]:
+            self.assertNotIn("switch_loadout", evidence([first] + events[1:])[0])
+        self.assertNotIn("switch_loadout", evidence(events[:-1] + [event("loadout.result", message="Normal ready.")])[0])
+
     def test_same_loadout_and_ready_required(self):
         sequence = [click("From backpack"), event("loadout.saved", name="Hunting", belt=[1]),
                     event("workshop.close"), event("loadout.result", message="Normal ready.")]
@@ -61,7 +74,7 @@ class JourneyReview(unittest.TestCase):
         actions.append(event("stop"))
         self.assertIn("This session is included", report())
         self.assertIn("another path", report())
-        rows[0]["steps"] = ["new_step"]
+        next(row for row in rows if row["id"] == "first_haul")["steps"] = ["new_step"]
         self.assertIn("Needs evidence mapping", report())
         self.assertNotIn("another path", report())
 

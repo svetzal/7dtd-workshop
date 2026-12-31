@@ -39,6 +39,11 @@ The report reads `et list journeys --all --json` from the project root. No recor
 Use `--offline` to skip the lookup. If ET is unavailable, the report uses the local capture map.
 New or changed ET step sequences need an evidence mapping before they count.
 
+For **Switch gear for a different job**, Observer needs an earlier loadout name, a
+different selection, an applied exchange and a matching result. **View details**
+is evidence of checking the result. A player who leaves after reading the summary
+will show a partial journey even if they packed everything they needed.
+
 Expand a journey name to read the scenario. Follow the step links to inspect the timeline.
 Matches cover the observed sequence. Verify the intended goal and outcome with the player.
 For example, a backpack transfer can match the first haul after the player has built several bases.

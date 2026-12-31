@@ -73,6 +73,8 @@ def evidence(events):
     trace = []
     pending = {}
     saved_gear = {}
+    active_loadout = switched = None
+    applied = reviewed_result = False
     source = None
     previous = 0
     detailed = any(e["event"] == "button" for e in events)
@@ -92,10 +94,34 @@ def evidence(events):
         name = event["event"]
         d = event.get("details", {})
         button = d.get("control")
-        if event["ms"] - previous > 300000 or name in ("workshop.close", "planner", "observer.gap", "stop"):
+        boundary = event["ms"] - previous > 300000 or name in ("workshop.close", "planner", "observer.gap", "stop")
+        if boundary:
             pending.clear()
             source = None
             trace.clear()
+        if boundary or name == "loadout.cleared":
+            active_loadout = switched = None
+            applied = reviewed_result = False
+        if name in ("loadout.scan", "loadout.saved") and d.get("name"):
+            if name == "loadout.saved" or active_loadout != d["name"]:
+                switched = d["name"] if (name == "loadout.saved" and active_loadout and
+                                         active_loadout != d["name"] and d.get("screen") == "Preview") else None
+                applied = reviewed_result = False
+            active_loadout = d["name"]
+        elif name == "loadout.applied" and switched:
+            applied = True
+        elif name == "loadout.failed":
+            switched = None
+            applied = reviewed_result = False
+        elif name == "loadout.result" and applied:
+            message = d.get("message", "")
+            reviewed_result = message.startswith((switched + ":", switched + "   /   ", switched + " ready."))
+            if reviewed_result:
+                step("switch_loadout", 0, i)
+            applied = False
+        elif button == "View details" and reviewed_result:
+            step("switch_loadout", 1, i)
+            reviewed_result = False
         previous = event["ms"]
         if (name.startswith("panel.") and name != "panel.stash") or name in ("stash.warning", "stash.unavailable"):
             pending.pop("pin", None)

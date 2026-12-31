@@ -39,7 +39,8 @@ namespace WorkshopGuide
             ItemClass.MaxStackSizeModifier = 1;
             string[] names = { "", "resourceRepairKit", "resourceForgedIron", "resourceDuctTape", "resourceGlue",
                 "resourceBone", "drinkJarBoiledWater", "resourceCloth", "ammo762mmBulletBall", "foodVegetableStew",
-                "medicalFirstAidBandage", "resourceLockPick", "resourceWood", "smallEngine", "gunRifleT1HuntingRifle" };
+                "medicalFirstAidBandage", "resourceLockPick", "resourceWood", "smallEngine", "gunRifleT1HuntingRifle",
+                "resourceConcreteMix", "resourceCobblestones", "ammoJunkTurretRegular" };
             ItemClass.list = new ItemClass[names.Length];
             for (int i = 1; i < names.Length; i++)
             {
@@ -47,7 +48,7 @@ namespace WorkshopGuide
                 item.pName = item.localizedName = names[i];
                 typeof(XMLData.Item.ItemData).GetField("pId", BindingFlags.Instance | BindingFlags.Public |
                     BindingFlags.NonPublic).SetValue(item, i);
-                item.Stacknumber = new DataItem<int>(i >= 13 ? 1 : 6000);
+                item.Stacknumber = new DataItem<int>(i == 13 || i == 14 ? 1 : 6000);
                 if (names[i] == "smallEngine") item.Groups = new[] { "Resources" };
                 ItemClass.list[i] = registry[names[i]] = item;
             }
@@ -81,6 +82,12 @@ namespace WorkshopGuide
                 if (scene.Tab == WorkshopTabs.Inventory && (view.inventoryNeedsScan || view.InventoryCount == 0 && scene.Name != "hunting-save"))
                     throw new Exception("Empty or live inventory");
                 bool valid = scene.Name switch {
+                    "repair-preview" => view.exchange.Changes == 4 && view.readiness.Gaps.Count == 3,
+                    "repair-result" => view.outcome.Packed.Count == 3 && view.outcome.Packed[1].Contains("resourceConcreteMix") &&
+                        view.outcome.Packed[2].Contains("500 resourceCobblestones") && view.outcome.Summary.Contains("1 still to fix") &&
+                        !view.outcome.Message.Contains("ammoJunkTurretRegular"),
+                    "repair-details" => view.showDetails && view.outcome.Details.First().Contains("Need 100") &&
+                        view.outcome.Details.Last().Contains("Lead"),
                     "hunting-return" => view.readiness.Gaps.Count == 3 && view.readiness.Gaps.First().Contains("Need 5"),
                     "order-review" => view.history.CanResume(view.history.Jobs[view.watched]),
                     "order-resumed" => !view.history.Jobs[view.watched].Stopped && view.history.Jobs.Count == 2 &&

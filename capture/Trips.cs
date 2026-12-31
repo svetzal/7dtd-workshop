@@ -6,6 +6,35 @@ namespace WorkshopGuide
     public sealed partial class Diagnostics
     {
         // Every frame starts with fresh example grids. No player slots or saved preferences.
+        void RepairTrip(string scene)
+        {
+            navigation.Inventory = InventoryPage.Loadouts;
+            loadoutView = LoadoutView.Preview;
+            var target = new Loadout { Keep = { ["resourceConcreteMix"] = 1000,
+                ["resourceCobblestones"] = 500, ["ammoJunkTurretRegular"] = 100 } };
+            loadouts.Name(target, "Base Repair");
+            var bag = Slots(ItemStack.Empty, ItemStack.Empty, ItemStack.Empty);
+            var box = Slots(Stack("resourceConcreteMix", 1000), Stack("resourceCobblestones", 500));
+            toolbelt = new StorageGrid(Slots(ItemStack.Empty), "Toolbelt");
+            LoadoutExchange Pack()
+            {
+                inventory = new InventorySurvey(new StorageGrid(bag, "Backpack"), new StorageGrid(box, "Materials"));
+                return new LoadoutExchange(target, toolbelt, inventory.Bag, inventory.Boxes, inventoryOptions.Mode, ItemLabel);
+            }
+            exchange = Pack();
+            var ammo = new SupplyCraft { Name = "ammoJunkTurretRegular", Summary = "Short of Lead for hand crafting" };
+            if (scene != "repair-preview") exchange.Apply(Pack(), () => {});
+            readiness = new LoadoutReadiness(target, bag.CloneItems(), Array.Empty<ItemStack>(), ItemLabel);
+            if (scene == "repair-preview")
+            {
+                DescribePreparation(readiness);
+                exchange.Preview.Add(ItemLabel(ammo.Name) + "   /   " + ammo.Summary);
+                return;
+            }
+            outcome = new LoadoutOutcome(target, exchange, readiness, "", new[] { ammo }, ItemLabel);
+            showDetails = scene == "repair-details";
+        }
+
         void FirstHaul(string scene)
         {
             jobs.Clear();

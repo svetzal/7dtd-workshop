@@ -13,9 +13,12 @@ namespace Workshop
         string loadoutDirectory, loadoutName = "";
         StorageGrid toolbelt;
         LoadoutExchange exchange;
+        LoadoutOutcome outcome;
+        bool showDetails;
         string focusedSupply;
         readonly List<string> supplies = new List<string>();
-        int LoadoutCount => loadoutView == LoadoutView.Preview ? exchange?.Preview.Count ?? 0 :
+        int LoadoutCount => outcome != null ? (showDetails ? outcome.Details : outcome.Packed).Count :
+            loadoutView == LoadoutView.Preview ? exchange?.Preview.Count ?? 0 :
             loadoutView == LoadoutView.Belt ? loadouts?.Active?.Belt.Length ?? 0 :
             loadoutView == LoadoutView.Supplies && loadouts?.Active != null ? supplies.Count : 0;
 
@@ -61,26 +64,23 @@ namespace Workshop
             var active = loadouts.Active;
             int number = history.NextPlan;
             inventoryWarning = false;
-            string receipt = QueueSupplies("");
+            string crafting = QueueSupplies("").TrimStart(' ', '/');
+            var current = Readiness(player, active);
             if (history.NextPlan != number)
             {
                 history.Expedition = new Expedition(active.Name, number);
-                if (!history.Save()) return receipt + " " + history.Warning;
-                return active.Name + ": " + receipt;
+                if (!history.Save()) { crafting += " " + history.Warning; inventoryWarning = true; }
             }
-            var current = Readiness(player, active);
-            if (current.Ready && history.Expedition != null)
+            else if (current.Ready && history.Expedition != null)
             {
                 history.Expedition = null;
                 history.Save();
             }
-            if (receipt.Length > 0) return active.Name + ": " + receipt.TrimStart(' ', '/');
-            if (!current.Ready && history.Expedition?.Loadout == active.Name) return history.Expedition.Status;
-            var shortage = supplyCrafts.FirstOrDefault(order => order.Recipe == null);
-            if (!current.Ready && shortage != null) return $"{active.Name}: {ItemLabel(shortage.Name)}   /   {shortage.Summary}";
-            return current.Ready && (active.Belt.Length != 0 || active.Keep.Count != 0)
-                ? $"{active.Name} ready. {exchange.TransferSummary}"
-                : active.Name + ": " + (current.Gaps.FirstOrDefault() ?? current.Summary);
+            else if (!current.Ready && crafting.Length == 0 && history.Expedition?.Loadout == active.Name)
+                crafting = history.Expedition.Status;
+            outcome = new LoadoutOutcome(active, exchange, current, crafting, supplyCrafts, ItemLabel);
+            showDetails = false;
+            return outcome.Message;
         }
 
         static LoadoutReadiness Readiness(EntityPlayerLocal player, Loadout active) =>
@@ -176,6 +176,28 @@ namespace Workshop
             if (inventory == null || loadouts == null) return;
             var active = loadouts.Active;
             if (Selector(new Rect(320, 100, 307, 41), active?.Name ?? "No loadout", () => LoadoutPicker(false))) return;
+            if (outcome != null)
+            {
+                if (Button(new Rect(635, 100, 295, 41), "Preview loadout")) { ResetInventory(); return; }
+                Fill(new Rect(5, 147, 929, 34), Slate);
+                Text(new Rect(16, 147, 905, 34), outcome.Summary, 17, Color.white, bold: true);
+                var lines = showDetails ? outcome.Details : outcome.Packed;
+                for (int i = offset; i < Math.Min(offset + rows, lines.Count); i++)
+                {
+                    int y = 187 + (i - offset) * 54;
+                    Fill(new Rect(5, y, 929, 51), i % 2 == 0 ? Slate : Ink);
+                    Text(new Rect(16, y, 907, 51), lines[i], 16, wrap: true);
+                }
+                Text(new Rect(16, 515, 675, 49), showDetails ? "Still missing when you applied this loadout." :
+                    inventoryWarning ? "Check the crafting result above." : "Select Preview loadout to check what you carry now.",
+                    16, inventoryWarning ? Warn : Secondary);
+                if (outcome.Details.Count > 0 && Button(new Rect(707, 515, 223, 49), showDetails ? "Back to result" : "View details"))
+                {
+                    showDetails = !showDetails;
+                    RequestedTab = WorkshopTabs.Inventory;
+                }
+                return;
+            }
             if (active != null && loadoutView == LoadoutView.Preview)
             {
                 string source = ReferenceEquals(cargoVehicle, null) ? "Backpack only" : "With " + VehicleLabel(cargoVehicle);
@@ -304,12 +326,9 @@ namespace Workshop
                     if ((CanCraft || exchange.Changes > 0) && Button(new Rect(707, 515, 223, 49), "Apply loadout"))
                     {
                         string result = ApplyPreparation(GameManager.Instance.World.GetPrimaryPlayer(), true);
-                        loadoutView = LoadoutView.Supplies;
                         cargoVehicle = null;
-                        bool warning = inventoryWarning;
-                        ResetInventory();
-                        inventoryMessage = result;
-                        inventoryWarning = warning;
+                        RequestedTab = WorkshopTabs.Inventory;
+                        if (outcome == null) { inventoryMessage = result; inventoryWarning = true; }
                     }
                 }
             }

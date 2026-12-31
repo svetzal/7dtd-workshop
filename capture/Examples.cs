@@ -86,6 +86,7 @@ namespace WorkshopGuide
             if (scene.StartsWith("first-", StringComparison.Ordinal)) { FirstHaul(scene); return; }
             if (scene.StartsWith("engine-", StringComparison.Ordinal)) { Engine(scene); return; }
             if (scene.StartsWith("hunting-", StringComparison.Ordinal)) { Hunting(scene); return; }
+            if (scene.StartsWith("repair-", StringComparison.Ordinal)) { RepairTrip(scene); return; }
             var target = loadouts.Active;
             switch (scene)
             {

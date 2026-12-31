@@ -5,6 +5,11 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Apply loadout** shows what you restocked and what you queued. Select **View details**
+  to see remaining shortages and crafting problems.
+
 ## [0.33.0] - 2026-12-31
 
 ### Added

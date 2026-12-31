@@ -31,6 +31,8 @@ namespace Workshop
         public string RepairIssue { get; private set; }
         public int Changes { get; private set; }
         public string TransferSummary { get; }
+        public readonly List<string> BeltChanges = new List<string>();
+        public readonly List<string> Restocked = new List<string>();
 
         public LoadoutExchange(Loadout target, StorageGrid belt, StorageGrid bag, List<StorageGrid> boxes,
             StashMode mode, Func<string, string> label, bool spend = true, StorageGrid vehicle = null,
@@ -61,6 +63,8 @@ namespace Workshop
                 stashed += new InventoryPlan(vehicle, boxes, false, mode, false, target).Total;
             }
             var refill = new InventoryPlan(bag, boxes, true, mode, true, target);
+            foreach (var line in refill.Lines.Where(l => l.Moved > 0).OrderByDescending(l => l.Moved))
+                Restocked.Add($"{line.Moved:N0} {label(line.Name)}");
             TransferSummary = $"Stashed {stashed:N0}. Restocked {refill.Total:N0}.";
             foreach (var line in refill.Lines.Where(l => l.Held + l.Moved < target.Keep[l.Name]))
             {
@@ -78,6 +82,15 @@ namespace Workshop
             {
                 if (StorageGrid.Same(grid.Before[i], grid.After[i])) continue;
                 Changes++;
+                if (grid == belt)
+                {
+                    bool repaired = !grid.After[i].IsEmpty() && !grid.Before[i].IsEmpty() &&
+                        grid.Before[i].itemValue.type == grid.After[i].itemValue.type &&
+                        grid.Before[i].itemValue.Quality == grid.After[i].itemValue.Quality &&
+                        grid.Before[i].itemValue.UseTimes > grid.After[i].itemValue.UseTimes;
+                    BeltChanges.Add($"Toolbelt #{i + 1}   /   {Describe(grid.After[i])}" +
+                        (repaired ? "   /   Less wear" : ""));
+                }
                 Preview.Add($"{grid.Label} #{i + 1}    {Describe(grid.Before[i])}  >  {Describe(grid.After[i])}");
             }
         }

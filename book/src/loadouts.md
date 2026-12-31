@@ -34,6 +34,27 @@ Leave five spare bandages in storage.
 3. Check all pages for other moves, crafting costs and repairs before you select **Apply loadout**.
 4. Return to **Home**. Check for [Ready, Supplies 1/1 and Belt 10/10](images/hunting-ready.png).
 
+## Switch gear for a different job
+
+You need to repair your base. Your boxes have the building materials, but you lack Lead for turret ammo.
+
+<!-- journey switch_loadout prepare -->
+
+1. Open **Manage > Loadouts**. Select your saved **Base Repair** loadout.
+2. Check the proposed moves, repairs and crafting costs on each page.
+3. Select **Apply loadout**.
+
+<!-- journey switch_loadout check_pack -->
+
+Check **Restocked** for the amounts Workshop added to your backpack.
+For example, you can start repairs with 1,000 Concrete Mix and 500 Cobblestone Rocks
+even if you still need ammo.
+
+Select **View details** to check which targets you missed and why.
+Select **Back to result** to see what moved.
+Queued items count only after you receive them. Check **Crafting > Progress** for pending jobs.
+Select **Preview loadout** to check your current supplies again.
+
 ## Choose what to carry
 
 ### Find, add or remove a supply

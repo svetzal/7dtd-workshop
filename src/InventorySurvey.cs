@@ -76,7 +76,7 @@ namespace Workshop
         }
     }
 
-    internal sealed class InventorySurvey
+    internal sealed partial class InventorySurvey
     {
         public readonly List<StorageGrid> Boxes = new List<StorageGrid>();
         public readonly List<BoxChoice> Containers = new List<BoxChoice>();

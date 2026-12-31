@@ -7,6 +7,10 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Developers can capture Home, Plan and Stash with sample data and compare
+  the results to the guide before a release. The capture add-on stays out
+  of the player ZIP.
+
 - Preview and apply storage moves under Inventory > Organize. Combine
   partial stacks within each box and route stored items by pin or category.
   Filter by category and review source and destination slots before applying.

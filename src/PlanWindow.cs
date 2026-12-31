@@ -114,6 +114,11 @@ namespace Workshop
                 RefreshPanel(0);
             }
             if (live.Due(tab, GUI.enabled, Time.unscaledTime, navigation.Stations)) RefreshPanel(tab);
+            DrawFrame(tab, offset, rows, status);
+        }
+
+        void DrawFrame(int tab, int offset, int rows, string status)
+        {
             float scale = WorkshopLayout.Scale(Screen.width, Screen.height);
             var matrix = GUI.matrix;
             var color = GUI.color;

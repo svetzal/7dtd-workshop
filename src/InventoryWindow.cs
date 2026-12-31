@@ -157,9 +157,7 @@ namespace Workshop
             if (loadouts.Active?.CraftMissing == true)
                 foreach (var line in transfer.Lines.Where(l => l.Missing > 0))
                     line.Note = PreviewSupply(player, line.Name, line.Missing).Summary;
-            var sorted = transfer.Lines.OrderBy(l => categories.For(l.Name)).ThenBy(l => ItemLabel(l.Name)).ToList();
-            transfer.Lines.Clear();
-            transfer.Lines.AddRange(sorted);
+            SortTransfers();
             if (!apply) return;
             if (previous == null || !previous.Matches(transfer) ||
                 !earlierOrders.SequenceEqual(supplyCrafts.Select(o => (o.Name, o.Recipe, o.Crafts, o.Summary))))
@@ -178,6 +176,13 @@ namespace Workshop
             inventoryWarning = false;
             inventoryMessage = QueueSupplies(inventoryMessage);
             RequestedTab = WorkshopTabs.Inventory;
+        }
+
+        void SortTransfers()
+        {
+            var sorted = transfer.Lines.OrderBy(l => categories.For(l.Name)).ThenBy(l => ItemLabel(l.Name)).ToList();
+            transfer.Lines.Clear();
+            transfer.Lines.AddRange(sorted);
         }
 
         static string ItemLabel(string name) => ItemClass.GetItemClass(name, false) is ItemClass item ? SupplyNames.Display(item) : name;

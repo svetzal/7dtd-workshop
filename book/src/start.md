@@ -38,7 +38,13 @@ On macOS, use **Option** wherever this guide says **Alt**. For example, press **
 
 ## Find your way around
 
-Use **Home** for daily tasks. Open **Manage** to change your boxes, loadouts or bases.
+Workshop opens on **Home**. If you have a draft, it opens **Crafting > Plan** instead. Select **Home** to return.
+
+- **Stash loot** previews what you can put away.
+- **Restock supplies** shows what you can take from storage.
+- **Find an item** shows which boxes hold it.
+
+You can use all three before you save a base or loadout. Open **Manage** to change your boxes, loadouts or bases.
 
 ## Try your first stash
 
@@ -51,7 +57,7 @@ If you want to keep some Wood, put five more in a locked slot.
 
 <!-- journey first_haul review_haul -->
 
-1. Open **Home > Stash**. Check that **Backpack** and **Nearby** are selected.
+1. Open **Home > Stash loot**. Check that **Backpack** and **Nearby** are selected.
 2. Look under **Moving** for 30 Wood and the name of your box.
 3. If you locked a slot, expand **Keeping**. Check that the five Wood will stay with you.
 
@@ -74,30 +80,18 @@ If an item has no destination, [choose a box for it](stash.md#give-an-engine-a-h
 
 [Pin your first base](bases.md) to keep using its location after you walk away. [Save a loadout](loadouts.md) to keep supplies in your backpack.
 
-## Read the Home panel
+## Before you leave base
 
-Before you leave base, check **Home** for missing gear, stopped orders and stations that need attention.
-Select the loadout name to search or use the arrows to switch loadouts. This changes your Stash and Restock targets immediately.
-Select **Prepare loadout** to fill gaps in your loadout or **Progress** to investigate a delay.
+Check **Your next trip** on **Home**. Select **Save my first loadout** to [save what you carry](loadouts.md#save-a-loadout).
+If you already have a loadout, select its name to switch. Your selection changes Stash and Restock targets immediately.
 
-![Home showing the Hunting loadout ready, one planned job and one active order](images/home.png)
+Select **Prepare** to preview missing supplies and toolbelt changes. A queued item counts toward readiness only when you receive it.
 
-*Workshop v0.30.0. Hunting has both supplies ready. Select Craft plan to review the draft or Progress to follow the active order.*
+Home shows stopped orders first. Select **Review order** to [check the problem](progress.md#when-an-order-stops).
+Select **Progress** to follow work in progress. The bar includes work on ingredients.
 
-Workshop opens on **Home** unless you have a draft, in which case it opens
-**Crafting > Plan**. Home refreshes once per second. It counts submitted
-orders across all bases once each, including orders waiting for ingredients.
-The workstation counts cover the selected base only.
-
-**Prepare loadout** opens the active loadout preview. Check what you carry now,
-then review the proposed moves and crafting before you apply them. A queued
-item counts toward readiness only when it reaches your backpack or its saved
-toolbelt slot. To open the same preview from backpack Stash or Restock, choose **Change options**. Select **Prepare loadout**.
-
-Use **Manage > Bases** to select a base. **Workstations** shows its
-player-placed stations and refreshes once per second. Check queue time, fuel
-and the idle shutoff policy. A red row means work is waiting with the fire
-off. Stations in use hide their queue details.
+The base name and radius at the top apply to **Workstations**. Orders can come from any base.
+If work is waiting at an unlit station, select **Workstations** to check fuel and ignition.
 
 ## What do you want to do?
 

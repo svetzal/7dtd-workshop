@@ -67,7 +67,7 @@ namespace WorkshopGuide
             Bases.Select(scene.Name.StartsWith("first-", StringComparison.Ordinal) ? Bases.Nearby : Bases.Locations[1]);
             var demo = new Diagnostics { ui = xui, navigation = new Navigation(), history = new CraftHistory(),
                 jobs = new List<CraftRow>(), inventorySite = Bases.Selected };
-            bool ready = scene.Name == "plan-ready" || scene.Name == "progress" || scene.Name == "kits-started";
+            bool ready = scene.Name.StartsWith("order-", StringComparison.Ordinal) || scene.Name == "plan-ready" || scene.Name == "progress" || scene.Name == "kits-started";
             var kit = ItemClass.GetItemClass("resourceRepairKit", false);
             demo.jobs.Add(new CraftRow { Site = Bases.Selected, Proposal = new CraftProposal { Location = Bases.Selected },
                 Name = SupplyNames.Display(kit), Icon = kit.GetIconName(), Count = 20, Tree = Requirements(ready),

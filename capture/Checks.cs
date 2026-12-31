@@ -54,6 +54,16 @@ namespace WorkshopGuide
             var home = Example((WorkshopTabs.Home, "home"), null, ".");
             if (home.history.ActiveOrders != 1 || !home.readiness.Ready || home.stationRows.Count(s => s.Working) != 2)
                 throw new Exception("Home needs ready supplies and active work");
+            var interrupted = Example((WorkshopTabs.Home, "order-stopped"), null, ".");
+            var blocked = interrupted.HomeOrder;
+            if (!blocked.Stopped || !interrupted.history.CanResume(blocked) || interrupted.history.Jobs[0].Stopped)
+                throw new Exception("Home must surface a stopped order before healthy work");
+            interrupted.ReviewOrder(blocked);
+            if (interrupted.watched != 1 || interrupted.requested != WorkshopTabs.Progress)
+                throw new Exception("Review order must select the stopped job");
+            interrupted.history.Resume(blocked);
+            if (blocked.Stopped || interrupted.HomeOrder != interrupted.history.Jobs[0])
+                throw new Exception("Home still prioritizes the resumed order");
             var row = Example((WorkshopTabs.Craft, "plan"), null, ".").jobs.Single();
             var water = row.Tree.Single(r => r.Blocked);
             if (water.Depth != 2 || water.Need - water.Have != 4 || row.Warning == null)
@@ -71,6 +81,10 @@ namespace WorkshopGuide
                 if (scene.Tab == WorkshopTabs.Inventory && (view.inventoryNeedsScan || view.InventoryCount == 0 && scene.Name != "hunting-save"))
                     throw new Exception("Empty or live inventory");
                 bool valid = scene.Name switch {
+                    "hunting-return" => view.readiness.Gaps.Count == 3 && view.readiness.Gaps.First().Contains("Need 5"),
+                    "order-review" => view.history.CanResume(view.history.Jobs[view.watched]),
+                    "order-resumed" => !view.history.Jobs[view.watched].Stopped && view.history.Jobs.Count == 2 &&
+                        view.history.Jobs[view.watched].Branches[1].Jobs.Single().Done == 3,
                     "first-home" => Bases.Selected == Bases.Nearby && view.loadouts.Active == null && view.jobs.Count == 0,
                     "first-preview" => view.transfer.Total == 30 && view.preview.Rows.Count == 3 && view.inventory.Boxes[0].Grid[0].count == 200,
                     "first-keeping" => view.preview.Rows.Count == 4 && view.preview.Rows.Any(r => r.Line?.Note == "Locked slot"),

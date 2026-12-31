@@ -5,7 +5,7 @@ You need 20 Glue and remember leaving some at an outpost.
 You can see whether you have enough and which boxes to visit without opening each one.
 The total includes locked items, so check the locked quantities before you plan a craft.
 
-Open **Home > Find**. Type part of an item, base or box name.
+Open **Home > Find an item**. Type part of an item, base or box name.
 Combine terms such as `iron mine` to find iron at Mine. Choose a category
 to narrow the results.
 

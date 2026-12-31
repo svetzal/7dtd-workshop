@@ -62,9 +62,29 @@
     },
     {
       "interaction": "prepare",
-      "frames": ["hunting-prepare", "hunting-ready"],
+      "frames": ["hunting-return", "hunting-prepare", "hunting-ready"],
       "checkpoint": "hunting-ready",
       "check": "After preparation the Hunting loadout shows Ready with supplies and toolbelt complete."
+    }
+  ],
+  "recover_order": [
+    {
+      "interaction": "check_order",
+      "frames": ["order-stopped"],
+      "checkpoint": "order-stopped",
+      "check": "Home calls out the stopped Repair Kit order, the pickup problem and Review order ahead of other work."
+    },
+    {
+      "interaction": "resume",
+      "frames": ["order-review"],
+      "checkpoint": "order-review",
+      "check": "Progress selects the Repair Kits and shows the tray warning beside Resume."
+    },
+    {
+      "interaction": "check_order",
+      "frames": ["order-resumed"],
+      "checkpoint": "order-resumed",
+      "check": "The same order shows three of 18 Duct Tape crafts complete. No duplicate Repair Kit order appears."
     }
   ],
   "repair_kits": [

@@ -52,6 +52,26 @@ namespace WorkshopGuide
                     history.Expedition = new Expedition(hunting.Name, order.Plan);
                     history.Expedition.Update(0, history, readiness);
                     return;
+                case "order-stopped": case "order-review": case "order-resumed":
+                    var kitRecipe = ExampleProgress(12);
+                    var stopped = history.Jobs.Single();
+                    jobs.Clear();
+                    var other = new Recipe { itemValueType = Stack("resourceForgedIron", 1).itemValue.type, count = 1, craftingTime = 5 };
+                    var running = new SubmittedJob(2, other, new Dictionary<CraftStation, int>(), 10) { Site = Bases.Selected };
+                    running.Stations.Add(new StationProgress(other, 10, 2));
+                    history.Jobs.Insert(0, running);
+                    if (scene == "order-stopped") return;
+                    Watch(1);
+                    if (scene == "order-resumed")
+                    {
+                        history.Resume(stopped);
+                        var tape = new Recipe { itemValueType = Stack("resourceDuctTape", 1).itemValue.type, count = 1, craftingTime = 2 };
+                        var batch = new SubmittedJob(1, tape, new Dictionary<CraftStation, int>(), 18) { Site = Bases.Selected };
+                        batch.Stations.Add(new StationProgress(tape, 18, 3));
+                        history.StageCommitted(stopped);
+                        history.WaitFor(stopped, kitRecipe, 0, new List<SubmittedJob> { batch }, new Dictionary<int, long>());
+                    }
+                    return;
                 case "progress": ExampleProgress(8); return;
                 case "kits-started": ExampleProgress(0); return;
                 case "forges": board = ExampleForges(); return;
@@ -180,7 +200,7 @@ namespace WorkshopGuide
                 .OrderBy(row => categories.For(row.Name)).ThenBy(row => ItemLabel(row.Name)));
         }
 
-        void ExampleProgress(int done)
+        Recipe ExampleProgress(int done)
         {
             Recipe Product(string name) => new Recipe { itemValueType = Stack(name, 1).itemValue.type,
                 count = 1, craftingTime = 2, ingredients = new List<ItemStack>() };
@@ -196,9 +216,18 @@ namespace WorkshopGuide
             root.CaptureTree(tree, kit);
             var component = Job(glue, 12);
             component.Stations.Add(new StationProgress(glue, 12, done));
-            root.Attach(new List<SubmittedJob> { component }, new Dictionary<int, long> { [tape.itemValueType] = 18 });
+            var components = new List<SubmittedJob> { component };
+            var remaining = new Dictionary<int, long> { [tape.itemValueType] = 18 };
+            if (done == 12)
+            {
+                history.WaitFor(root, kit, 0, components, remaining);
+                root.Stopped = true;
+                root.Status = "Ingredient pickup unconfirmed. Check trays before resuming.";
+            }
+            else root.Attach(components, remaining);
             history.Jobs.Clear();
             history.Jobs.Add(root);
+            return kit;
         }
 
         static ForgeBoard ExampleForges()

@@ -57,11 +57,11 @@ By default the scan uses a 15 m sphere around the player and checks block centre
 It reads player-placed storage owned by the local player. It skips busy boxes, world loot
 and drones. Select vehicle cargo in the transfer preview.
 
-Home opens Overview. Manage opens Storage. Crafting and Settings remember the last panel you used in this session. Use the second row to select another panel.
+Select **Home** to return to your daily tasks. Manage opens Storage. Crafting and Settings remember the last panel you used in this session.
 
 | Section | Panels |
 | --- | --- |
-| Home | Overview, Stash, Restock, Find |
+| Home | Stash loot, Restock supplies, Find an item |
 | Crafting | Plan, Progress, Forges |
 | Manage | Storage, Organize, Loadouts, Bases, Workstations |
 | Settings | Crafting, Inventory, Shortcuts |

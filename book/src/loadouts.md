@@ -2,7 +2,7 @@
 
 A mining trip calls for different tools and supplies than horde night.
 A loadout saves the quantities you want in your backpack and the position of each item on your toolbelt.
-Select the loadout for your next trip. Use **Prepare loadout** to put that gear in place.
+Select the loadout for your next trip. Select **Prepare** on **Home** to preview the changes.
 
 ## Save a loadout
 
@@ -25,14 +25,10 @@ Save **Hunting** with **From backpack**. Check slot 1 under **Toolbelt**.
 Suppose you use the bandages and move the rifle to slot 2.
 Leave five spare bandages in storage.
 
-1. Select **Hunting** on **Home**. Choose **Prepare loadout**.
+1. Select **Hunting** on **Home**. Check the first missing item, then select **Prepare**.
 2. Check that the preview returns the rifle to slot 1 and replaces the bandages.
 3. Check all pages for other moves, crafting costs and repairs before you select **Apply loadout**.
 4. Return to **Home**. Look for **Ready**.
-
-![Home shows Hunting ready with Supplies 1/1 and Belt 10/10](images/hunting-ready.png)
-
-*Workshop v0.30.0. Supplies counts item types. Belt counts all ten positions, including slots you saved as empty.*
 
 ## Choose what to carry
 
@@ -92,10 +88,6 @@ When Prepare queues supplies, **Home** shows how much crafting time remains.
 Workshop sends an initial estimate, then updates at five-minute intervals and at one minute.
 Short jobs can finish before the first estimate. The time excludes pickup delays.
 
-![Home showing about five minutes of crafting left for Hunting](images/expedition.png)
-
-*Workshop v0.30.0. The countdown estimates crafting time. Stop tracking hides the countdown and leaves the order running.*
-
 If a station stops, check **Crafting > Progress**. For a pickup warning, check your delivery setting and free backpack space.
 Workshop announces **Ready** when you have the supplies and the toolbelt matches the loadout.
 
@@ -110,11 +102,11 @@ Check both options before you apply the loadout.
 
 1. Put your preferred weapons in their toolbelt slots.
 2. Put ammunition, food and first aid supplies in the backpack.
-3. In **Manage**, save a loadout named **Horde night** with **From backpack**.
+3. In **Manage > Loadouts**, save a loadout named **Horde night** with **From backpack**.
 4. In **Supplies**, set Carry to zero for unwanted items.
 5. After a supply run, select Horde night before you stash.
    With Carry at 300 rounds and 375 in your backpack, only 75 should move.
-6. Open **Home > Prepare loadout**.
+6. Open **Home > Prepare**.
 7. Review the proposed moves, repairs and crafting costs.
 8. Apply the loadout.
 9. Follow any new jobs in [Progress](progress.md).

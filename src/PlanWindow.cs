@@ -132,7 +132,7 @@ namespace Workshop
                 Fill(new Rect(2, 44, 936, 48), Slate);
                 if (tab != WorkshopTabs.Inventory && !inventoryNeedsScan) RefreshInventory();
                 if (tab == WorkshopTabs.Home && picker != null) { DrawPicker(); return; }
-                if (picker == null) Text(new Rect(17, 44, 350, 48), PanelTitle(tab), 22, Color.white, bold: true);
+                if (tab != WorkshopTabs.Home && picker == null) Text(new Rect(17, 44, 350, 48), PanelTitle(tab), 22, Color.white, bold: true);
                 if (tab == WorkshopTabs.Settings)
                 {
                     Typing = false;

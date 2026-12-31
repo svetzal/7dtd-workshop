@@ -37,10 +37,23 @@ checks again during active play when pickup is allowed.
 For a stopped order, Workshop checks the remaining work against current stock.
 It does not automatically remake ingredients from a completed stage.
 
-1. Read the warning.
-2. Check any unconfirmed trays.
-3. Replace missing items.
-4. Select **Resume**.
+### Finish a stopped Repair Kit order
+
+<!-- journey recover_order check_order -->
+
+You have two orders running. Workshop cannot confirm that it picked up the Glue for your Repair Kits.
+**Home** shows the stopped order first. Select **Review order** to open it in Progress.
+
+<!-- journey recover_order resume -->
+
+1. Read the warning. Check the station tray and your backpack for the Glue.
+2. Collect the Glue if it is still in the tray. Replace any missing ingredients.
+3. Select **Resume** to check the order again.
+
+<!-- journey recover_order check_order -->
+
+Expand **Duct Tape** in the Repair Kit order. Check that the count increases.
+You can finish the original order without submitting another one.
 
 Progress reads queues once a second while the tab is open. **Unavailable** keeps
 the last count when a station is busy, outside the scan area or unloaded. Pin the

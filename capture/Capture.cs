@@ -49,6 +49,10 @@ namespace WorkshopGuide
         internal static readonly (int Tab, string Name)[] scenes = {
             (WorkshopTabs.Home, "home"),
             (WorkshopTabs.Home, "expedition"),
+            (WorkshopTabs.Home, "hunting-return"),
+            (WorkshopTabs.Home, "order-stopped"),
+            (WorkshopTabs.Progress, "order-review"),
+            (WorkshopTabs.Progress, "order-resumed"),
             (WorkshopTabs.Craft, "plan"),
             (WorkshopTabs.Craft, "plan-ready"),
             (WorkshopTabs.Progress, "progress"),

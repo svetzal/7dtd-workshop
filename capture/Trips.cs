@@ -76,6 +76,11 @@ namespace WorkshopGuide
                 toolbelt = new StorageGrid(bar, "Toolbelt");
                 return new LoadoutExchange(target, toolbelt, inventory.Bag, inventory.Boxes, inventoryOptions.Mode, ItemLabel, false);
             }
+            if (scene == "hunting-return")
+            {
+                readiness = new LoadoutReadiness(target, bag.CloneItems(), bar.CloneItems(), ItemLabel);
+                return;
+            }
             exchange = Pack();
             if (scene == "hunting-ready") exchange.Apply(Pack(), () => {});
             readiness = new LoadoutReadiness(target, bag.CloneItems(), bar.CloneItems(), ItemLabel);

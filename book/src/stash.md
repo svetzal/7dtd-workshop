@@ -9,7 +9,7 @@ If you return with six, Restock looks for four more.
 
 ## Preview a transfer
 
-On **Home**, choose **Stash** to put items away. Choose **Restock** to fill existing stacks or meet your loadout's Carry quantities.
+On **Home**, choose **Stash loot** to put items away. Choose **Restock supplies** to fill existing stacks or meet your loadout's Carry quantities.
 
 **Moving** shows the stacks Workshop can transfer or combine.
 **Needs attention** shows shortages, partial moves and items without a destination.
@@ -80,7 +80,7 @@ in either direction. Scrolling over the grid changes pages.
 You bring back an Engine. Workshop has no matching box for it.
 You can pin Engines to a box without leaving Stash.
 
-1. Open **Home > Stash**. Find the Engine under **Needs attention**.
+1. Open **Home > Stash loot**. Find the Engine under **Needs attention**.
 2. If you use **Existing stacks only**, open **Change options** and select **Allow new stacks**.
 
 ![Engine under Needs attention with Pin to box beside No matching storage](images/engine-missing.png)
@@ -118,7 +118,7 @@ To unload only the vehicle, select its name without **Backpack +**.
 
 1. Park within the workshop radius.
 2. Get out of the vehicle. Close the cargo window.
-3. Open **Home > Stash**.
+3. Open **Home > Stash loot**.
 4. Select **Change options** and check the destination base.
 5. Click **From Backpack**.
 6. Choose **Backpack +** followed by the vehicle name and number.

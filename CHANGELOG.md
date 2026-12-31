@@ -12,8 +12,9 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Home opens Stash, Restock and Find directly. Check your loadout before leaving, or open a stopped order with Review order.
 - The guide walks through a first stash, choosing a box for an Engine and
-  unloading a vehicle. The developer capture add-on now covers five player journeys.
+  unloading a vehicle. The developer capture add-on now covers six player journeys.
 
 ## [0.30.0] - 2026-12-30
 

@@ -78,7 +78,7 @@
       "interaction": "resume",
       "frames": ["order-review"],
       "checkpoint": "order-review",
-      "check": "Progress selects the Repair Kits and shows the tray warning beside Resume."
+      "check": "Progress selects the Repair Kits and shows the warning to check Output beside Resume."
     },
     {
       "interaction": "check_order",

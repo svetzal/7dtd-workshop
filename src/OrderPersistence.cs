@@ -26,6 +26,12 @@ namespace Workshop
                     for (int n = PlanFiles.Count(input); n > 0; n--)
                     {
                         var root = new SubmittedJob(input, ids, parts);
+                        // Older saves store the full warning as displayed to the player.
+                        if (root.Status == "Ingredient pickup unconfirmed. Check trays before resuming.")
+                            root.Status = PickupWarning;
+                        foreach (var part in Claims(root))
+                            if (root.Status == $"Check {part.Name} queue and tray. Resume checks again without reordering.")
+                                root.Status = CheckStation(part.Name);
                         Jobs.Add(root);
                         if (!input.ReadBoolean()) continue;
                         var recipe = PlanFiles.ReadRecipe(input, recipes);

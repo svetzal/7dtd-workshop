@@ -12,6 +12,7 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Pickup warnings and crafting settings use the workstation panel name Output. Leave in Output replaces Leave in tray.
 - Home opens Stash, Restock and Find directly. Check your loadout before leaving, or open a stopped order with Review order.
 - The guide walks through a first stash, choosing a box for an Engine and
   unloading a vehicle. The developer capture add-on now covers six player journeys.

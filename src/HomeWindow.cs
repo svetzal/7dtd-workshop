@@ -88,7 +88,7 @@ namespace Workshop
                 int top = showCrafting ? 494 : 347;
                 Fill(new Rect(6, top, 928, 63), paused > 0 ? Blocked : Slate);
                 Text(new Rect(21, top + 2, 650, 58), loadingStations ? "Loading workstations..." :
-                    paused > 0 ? $"Work waiting at {paused} unlit {(paused == 1 ? "station" : "stations")}. Check fuel and ignition." :
+                    paused > 0 ? $"Work waiting at {paused} unlit {(paused == 1 ? "station" : "stations")}. Check Fuel and select Turn On." :
                     $"{stationRows.Count} {(stationRows.Count == 1 ? "workstation" : "workstations")}    /    {stationRows.Count(s => s.Working)} working", 17, Color.white, wrap: true);
                 if (Button(new Rect(690, top + 9, 229, 45), "Workstations"))
                 {
@@ -124,7 +124,7 @@ namespace Workshop
             }
             else
             {
-                Text(new Rect(21, 392, 647, 66), manual ? "Collect finished items at their stations." :
+                Text(new Rect(21, 392, 647, 66), manual ? "Collect finished items from Output at each workstation." :
                     jobs.Count > 0 ? "Review your plan before you spend materials." :
                     history.Jobs.Count > 0 ? "Crafting complete. Check Progress for details." :
                     "To start a batch, select a recipe in the game's Crafting window and click the hammer beside its name.", 17, Color.white, wrap: true);

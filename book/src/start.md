@@ -96,7 +96,8 @@ Select **Progress** to follow an order. The bar includes work on ingredients.
 If you also have a draft, [Craft plan](images/home.png) opens it without interrupting the order.
 
 The base name and radius at the top apply to **Workstations**. Orders can come from any base.
-If work is waiting at an unlit station, select **Workstations** to check fuel and ignition.
+If work is waiting at an unlit station, select **Workstations** to find it.
+Open that workstation, check **Fuel** and select **Turn On**.
 
 ## What do you want to do?
 

@@ -20,6 +20,9 @@ namespace Workshop
 
     internal sealed partial class CraftHistory
     {
+        internal const string PickupWarning = "Ingredient pickup unconfirmed. Check Output before resuming.";
+        internal static string CheckStation(string name) => $"Check the queue and Output at {name}. Then select Resume.";
+
         static readonly ConditionalWeakTable<World, CraftHistory> histories = new ConditionalWeakTable<World, CraftHistory>();
         public static CraftHistory For(World world) => histories.GetValue(world, _ => new CraftHistory());
 
@@ -85,7 +88,7 @@ namespace Workshop
                 final.Stopped = true;
                 if (lost)
                 {
-                    final.Status = "Ingredient pickup unconfirmed. Check trays before resuming.";
+                    final.Status = PickupWarning;
                     Save();
                     continue;
                 }
@@ -136,7 +139,7 @@ namespace Workshop
                     part.Update(nearby);
                     if (!part.CheckTray || root.Stopped) continue;
                     root.Stopped = true;
-                    root.Status = $"Check {part.Name} queue and tray. Resume checks again without reordering.";
+                    root.Status = CheckStation(part.Name);
                     Save();
                 }
             }
@@ -303,7 +306,7 @@ namespace Workshop
             before = tile.Output;
             if (Output(tile) < expectedOutput || tile.Output.Length != protectedCounts.Length)
             {
-                State = "Tray changed";
+                State = "Output changed";
                 remaining = 0;
                 return false;
             }
@@ -311,7 +314,7 @@ namespace Workshop
             remaining -= moved;
             expectedOutput -= moved;
             Delivered = remaining == 0;
-            State = remaining == 0 ? "In backpack" : $"In tray   /   {remaining:N0} left";
+            State = remaining == 0 ? "In backpack" : $"In Output   /   {remaining:N0} left";
             return moved > 0;
         }
 

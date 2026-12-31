@@ -164,7 +164,7 @@ namespace Workshop
                 var open = matches.Where(s => s.FreeSlots > 0).ToList();
                 if (open.Count == 0) return "All matching station queues are full";
                 long room = open.Sum(s => (long)Capacity(s));
-                string cause = option.Original.materialBasedRecipe ? "smelted stock and output space" : "output space";
+                string cause = option.Original.materialBasedRecipe ? "smelted stock and space in Output" : "space in Output";
                 return $"Room for {room:N0} of {option.Crafts:N0} crafts with current {cause}";
             }
             var transfer = reserved.Copy();

@@ -8,7 +8,9 @@ With several forges running, you can spend a lot of time checking inputs and car
 Turn on **Auto-load** to let Workshop load small batches, add fuel and light the forges.
 You choose how much material to keep in each storage box.
 
-Auto-load builds up smelted stock. To turn that stock into Forged Iron, [submit a crafting job](crafting.md).
+Open the forge and check **Smelting**. The Iron count shows how much you can use to craft bars.
+Check **Tools** for any tool the recipe requires. Then [submit a crafting job](crafting.md) for Forged Iron.
+If you chose **Leave in Output**, collect the bars from **Output** at the forge.
 
 ## Check the next load
 
@@ -65,7 +67,7 @@ one stack and uses the excess. At 0%, it can use every eligible item.
 
 ## Small batches
 
-A full stack of Iron can tie up an input slot while your forge runs low on Clay Soil.
+A full stack of Iron can fill a slot under **Smelting** while your forge runs low on Clay Soil.
 Small batches give Workshop a chance to change materials each time a slot empties.
 
 Each empty slot gets up to 50 items or two minutes of estimated melting time,
@@ -73,8 +75,8 @@ whichever comes first. For example, five seconds per item allows 24 items.
 A loaded slot stays as it is until empty, even if its stack is small. Refresh with
 **Alt+Down** to see what would go into newly available slots.
 
-Workshop uses iron, clay soil, brass, lead, crushed sand (glass) and small stone
-from eligible boxes. It gives forges with fewer choices first pick, favours different
+Workshop uses Iron, Clay Soil, Brass, Lead, Crushed Sand and Small Stone from eligible boxes.
+The forge lists Crushed Sand as Sand under **Smelting**. It gives forges with fewer choices first pick, favours different
 materials in each forge and prioritizes the lowest reserve in that forge. It counts
 smelted units and pending inputs together.
 

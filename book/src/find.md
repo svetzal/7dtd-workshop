@@ -23,7 +23,7 @@ it check distant saved bases too. Check the coverage line for areas still
 loading or out of range.
 
 Find skips busy boxes and excludes vehicles,
-backpacks and station trays. Shared boxes count once even where bases
+backpacks and items in workstation **Output** slots. Shared boxes count once even where bases
 overlap. The view refreshes every two seconds. Searching leaves the
 selected base, pins and storage memory unchanged.
 

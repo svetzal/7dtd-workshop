@@ -141,8 +141,8 @@ can start while later ones report a shortage. Inventory moves still stand.
 
 After automatic delivery, Workshop can top up the saved toolbelt slot.
 The same loadout must be active, crafting must be on and the slot must accept the item.
-Keep the backpack and toolbelt slots unlocked. With **Leave in tray**, collect
-the items and apply the loadout again.
+Keep the backpack and toolbelt slots unlocked. With **Leave in Output**, collect
+the items from **Output** at the workstation and apply the loadout again.
 
 ![Hunting toolbelt with a quality 4 rifle in slot 1 and five First Aid Bandages in slot 4](images/toolbelt.png)
 

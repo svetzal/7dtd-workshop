@@ -6,7 +6,7 @@ namespace Workshop
     {
         static readonly string[] recipeChoices = { "As selected", "Fewer inputs", "Fastest" };
         static readonly string[] sourceChoices = { "Storage first", "Backpack first", "Storage only" };
-        static readonly string[] deliveryChoices = { "Leave in tray", "At base", "Remote" };
+        static readonly string[] deliveryChoices = { "Leave in Output", "At base", "Remote" };
 
         int Choice(int y, string[] choices, int selectedIndex)
         {
@@ -42,7 +42,7 @@ namespace Workshop
 
             Text(new Rect(20, 462, 270, 44), "Finished items", 20, Color.white, TextAnchor.MiddleLeft, true);
             var pickup = (Delivery)Choice(462, deliveryChoices, (int)Settings.Pickup);
-            Text(new Rect(20, 515, 900, 36), pickup == Delivery.Manual ? "Pick up finished items yourself at each station." :
+            Text(new Rect(20, 515, 900, 36), pickup == Delivery.Manual ? "Collect finished items from Output at each workstation." :
                 pickup == Delivery.Remote ? "Deliver nearby jobs and jobs at saved bases, even while you're away." :
                 "Deliver nearby jobs. For a named base, enter its radius to collect each stage.", 16);
             if (sources != Settings.Sources || preference != Settings.Preference || pickup != Settings.Pickup)

@@ -58,8 +58,12 @@ namespace Workshop
             for (int i = 0; i < protectedCounts.Length; i++) protectedCounts[i] = input.ReadInt32();
             station = new WeakReference<TileEntityWorkstation>(null);
             reconnect = remaining > 0 && expectedOutput.HasValue;
-            if (reconnect && !CheckTray) State = "Waiting for station";
+            if (CheckTray) State = CheckWarning;
+            else if (reconnect) State = "Waiting for station";
+            else if (State == "Tray changed") State = "Output changed";
         }
+
+        const string CheckWarning = "Check queue and Output";
 
         public void Retry() => CheckTray = false;
 
@@ -100,7 +104,7 @@ namespace Workshop
                 }
             }
             CheckTray = true;
-            State = "Check queue and tray";
+            State = CheckWarning;
             return false;
         }
     }

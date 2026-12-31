@@ -52,7 +52,7 @@ can make that quantity in one batch. If you ask for just 250 paint, Workshop
 keeps the campfire recipe. Progress counts the actual crafts queued.
 
 The comparison uses one recipe per job. Workshop checks fuel separately and skips
-recipes that lack stock, tools, queue slots or output space. Craft shows the best
+recipes that lack stock, tools, queue slots or space in **Output**. Craft shows the best
 two feasible choices when available. Each job reserves its inputs and station
 capacity for the preview. Submission checks live conditions again, so the winner
 can change.
@@ -67,7 +67,7 @@ uses finished ingredients first. If a recipe has several routes, Workshop tries
 alternatives when an ingredient, tool or station is missing.
 
 Follow the submitted jobs in Progress. Workshop checks fuel,
-output space, queue slots and live supplies again before each stage. Later
+space in **Output**, queue slots and live supplies again before each stage. Later
 stages do not reserve stock.
 
 Forge recipes use existing smelted units. Use Forges to replenish those units.
@@ -113,7 +113,7 @@ Workshop rescans for each job and uses the ingredient priority in Settings.
 Forge recipes spend the assigned forge's smelted units.
 Workshop loads coal then wood as needed and lights fuelled stations. Check fires after crafting.
 
-Workshop checks recipe unlocks, tiers, tools, output space and queue slots. Each
+Workshop checks recipe unlocks, tiers, tools, space in **Output** and queue slots. Each
 craft goes to an eligible player-placed station with the least time remaining.
 Stations in use are skipped. The preview estimates the split. Submission checks
 the current stock and queues again. If the full job cannot run, it stays pending

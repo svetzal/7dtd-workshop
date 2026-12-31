@@ -30,8 +30,9 @@ Set **Finished items** to **At base** or **Remote**. Leave room in unlocked back
 
 ## Why has my repair kit order stopped?
 
-Expand Duct Tape under the submitted order in [Progress](progress.md). Check the first unfinished step, including the workbench queue and output tray. If the order says **Auto retry**, free the station and allow pickup. If it says **Stopped**, resolve the warning and select **Resume**.
+Expand Duct Tape under the submitted order in [Progress](progress.md). Find the first unfinished step. At the workbench, check the queue and **Output**. If the order says **Auto retry**, free the station and allow pickup. If it says **Stopped**, resolve the warning and select **Resume**.
 
 ## Why does my forge show stock but take nothing?
 
-Check the smaller Auto count. A reserve applies separately to each box. Check the [reserve example](forges.md#reserve-per-box), fuel and empty input slots before lowering the reserve.
+Check the smaller **Usable** count. The [reserve](forges.md#reserve-per-box) applies separately to each box.
+Before you lower it, open the forge. Check **Fuel** and look for an empty slot under **Smelting**.

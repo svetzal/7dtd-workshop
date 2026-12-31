@@ -25,7 +25,7 @@ namespace Workshop
         static string TimeLeft(SubmittedJob job)
         {
             if (job.Stopped) return "Stopped";
-            if (job.InTray) return "In tray";
+            if (job.InTray) return "In Output";
             if (job.Done == job.Total) return "Crafted";
             var seconds = job.Estimate;
             if (seconds.HasValue) return "~" + Report.Duration(seconds.Value) + " left";

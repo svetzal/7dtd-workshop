@@ -302,7 +302,7 @@ class Jobs : ICraftSubmission
         Check(Submit(true) == null, "Second plan failed");
         tile.queue = new RecipeQueueItem[4];
         Tick();
-        Check(history.Jobs.Count == 2 && history.Jobs.Last().Stopped && history.Jobs.Last().Status?.Contains("unconfirmed") == true && tile.queue.Last() == null,
+        Check(history.Jobs.Count == 2 && history.Jobs.Last().Stopped && history.Jobs.Last().Status == "Ingredient pickup unconfirmed. Check Output before resuming." && tile.queue.Last() == null,
             "Cancelled components triggered final job");
         var cancelled = history.Jobs.Last();
         Check(history.CanResume(cancelled), "Unconfirmed pickup has no manual recovery");
@@ -449,10 +449,20 @@ class Jobs : ICraftSubmission
         Tick();
         Check(root.Stopped && history.CanResume(root) && lab.queue.Last().StartingEntityId == 99,
             "Adopted another player's order");
+        Check(root.Status == "Check the queue and Output at Lab. Then select Resume.", "Missing station recovery instructions");
+        root.Status = "Check Lab queue and tray. Resume checks again without reordering.";
+        history.Save();
         lab.queue.Last().StartingEntityId = 42;
         Reload();
         root = history.Jobs.Single();
-        Check(history.CanResume(root), "Lost stopped order across reload");
+        Check(history.CanResume(root) && root.Status == "Check the queue and Output at Lab. Then select Resume." &&
+            root.Components.SelectMany(c => c.Stations).Any(p => p.State == "Check queue and Output"),
+            "Lost stopped order or restored outdated instructions");
+        root.Status = "Ingredient pickup unconfirmed. Check trays before resuming.";
+        history.Save();
+        Reload();
+        root = history.Jobs.Single();
+        Check(root.Status == "Ingredient pickup unconfirmed. Check Output before resuming.", "Restored outdated pickup instructions");
         history.Resume(root);
         var tapeBranch = root.Branches.Single(b => b.Name == "Tape");
         var glueBranch = root.Branches.Single(b => b.Name == "Glue");
@@ -535,7 +545,7 @@ class Jobs : ICraftSubmission
         Tick();
         Check(history.Expedition?.Loadout == "Building" && history.Expedition.Plan == history.Jobs.Single().Plan,
             "Lost preparation after loading a saved order");
-        Check(history.OrdersInTray == 1 && history.StoppedOrders == 0 && bag[1].count == 1000 && bench.output[0].count == 13 && history.AwaitingPickup,
+        Check(history.OrdersInTray == 1 && history.Jobs.Single().Stations.Single().State == "In Output   /   13 left" && history.StoppedOrders == 0 && bag[1].count == 1000 && bench.output[0].count == 13 && history.AwaitingPickup,
             "Partial pickup did not respect locked slots");
         Check(history.Expedition.Update(10, history, needsKit)?.Contains("pickup") == true &&
             history.Expedition.Update(12, history, needsKit) == null, "Partial pickup announced readiness or repeated");
@@ -830,7 +840,7 @@ class Jobs : ICraftSubmission
         Settings.Set(5, 2, 0);
         Check(Settings.CanDeliver(away, home), "Remote delivery blocked");
         Settings.Set(5, 0, 0);
-        Check(!Settings.CanDeliver(home, home), "Leave in tray ignored");
+        Check(!Settings.CanDeliver(home, home), "Leave in Output ignored");
         Settings.Set(15, 1, 0);
 
         var item = (ItemClass)FormatterServices.GetUninitializedObject(typeof(ItemClass));
@@ -1061,6 +1071,22 @@ class Jobs : ICraftSubmission
         delivery.Collect(local, pack);
         Check(two.Done == 2 && !delivery.AwaitingPickup && pack[0].count == 5 && first.output[0].count == 7 &&
             two.Stations[0].State == "In backpack", "Repeat multi-output job lost or duplicated");
+        // A saved station whose finished items were removed before pickup.
+        using (var record = new System.IO.MemoryStream())
+        {
+            var writer = new System.IO.BinaryWriter(record);
+            foreach (int value in new[] { 1, 2, 3, 0, 42 }) writer.Write(value);
+            writer.Write("Mixer");
+            foreach (int value in new[] { 1, 1, 2, 2, 0 }) writer.Write(value);
+            writer.Write(2L);
+            writer.Write(false);
+            writer.Write("Tray changed");
+            writer.Write(false);
+            writer.Write(0);
+            record.Position = 0;
+            var saved = new StationProgress(new System.IO.BinaryReader(record), 1);
+            Check(saved.State == "Output changed" && saved.PickupFinished, "Old Output warning or duplicate pickup");
+        }
         var raw = (ItemClass)FormatterServices.GetUninitializedObject(typeof(ItemClass));
         raw.pName = "foodRawMeat";
         raw.Stacknumber = new DataItem<int>(125);

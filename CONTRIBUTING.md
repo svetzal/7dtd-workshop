@@ -207,7 +207,7 @@ transfers and rollback. The checks do not launch Unity or open a save.
     and compare At base and Remote. Check the saved options after restarting.
 11. With a cooking pot at a campfire and a chemistry station nearby, add two
     campfire paint crafts. Compare As selected and Fewer inputs. Queue work at
-    the chemistry station and check the Fastest estimate. Verify that the tray
+    the chemistry station and check the Fastest estimate. Verify that Output
     or backpack receives exactly 500 paint.
 12. Below Medical level 5, plan ten First Aid Bandages with 40 Aloe Leaves and
     100 Cloth Fragments. Check the skill level, Medical Journal hint and both

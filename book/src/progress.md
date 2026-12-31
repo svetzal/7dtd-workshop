@@ -31,7 +31,7 @@ Jobs that could not start stay in Plan.
 ## When an order stops
 
 If a station becomes unavailable between stages, **Auto retry** keeps the order
-waiting. Return within range or free a queue slot or output space. Workshop
+waiting. Return within range or free a queue slot or make room in **Output**. Workshop
 checks again during active play when pickup is allowed.
 
 For a stopped order, Workshop checks the remaining work against current stock.
@@ -46,12 +46,12 @@ You have two orders running. Workshop cannot confirm that it picked up the Glue 
 
 ![Home shows the stopped Repair Kit order and the Review order button](images/order-stopped.png)
 
-*Workshop v0.30.0+r1. The warning tells you to check the trays. The progress bar includes the Glue you already made.*
+*Workshop v0.30.0+r1. In this version, the warning refers to the workstation's **Output** panel. The progress bar includes the Glue you already made.*
 
 <!-- journey recover_order resume -->
 
-1. Read the [warning beside Resume](images/order-review.png). Check the station tray and your backpack for the Glue.
-2. Collect the Glue if it is still in the tray. Replace any missing ingredients.
+1. Read the [warning beside Resume](images/order-review.png). Open the workstation and look for Glue under **Output**.
+2. Take any Glue you find. Check your backpack and replace any missing ingredients.
 3. Select **Resume** to check the order again.
 
 <!-- journey recover_order check_order -->
@@ -68,7 +68,7 @@ the last count when a station is busy, outside the scan area or unloaded. Pin th
 base to keep its stations in range while travelling.
 
 When an entry leaves the queue, Workshop checks for the expected quantity in
-the output tray. **Unconfirmed** means Workshop could not confirm that the station finished the job. Collecting
+**Output**. **Unconfirmed** means Workshop could not confirm that the station finished the job. Collecting
 items before the check can cause this. Other sources of the same item can also
 affect the count.
 
@@ -80,11 +80,10 @@ tier and base assignment. You still need to click **Submit plan**. Completed
 orders drop out of Progress on the next load after pickup.
 
 When you reopen the world or load a new build, Workshop looks for the original
-station and checks its queue and output tray. Return within range for a Nearby
+station and checks its queue and **Output**. Return within range for a Nearby
 order. If Workshop cannot match the work, check the station named in Progress.
 
 For an interrupted handoff between stages, check whether the next stage already started before you resume.
-**Resume** checks the queue and tray again. It does not place a second order.
+**Resume** checks the queue and **Output** again. It does not place a second order.
 
-Earlier builds saved no orders. Collect any remaining items from those trays
-manually.
+If your build did not save orders, collect any remaining items from **Output** at each workstation.

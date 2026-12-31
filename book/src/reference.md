@@ -88,13 +88,13 @@ Workshop saves these choices on this computer across worlds and restarts.
   including work already queued. Ties use the other measure, then the selected recipe.
 - **Finished items** defaults to At base. Each station delivers its finished batch
   to unlocked backpack slots when you are within the scan radius. For a named base, enter that base's radius to collect each stage. Remote also delivers while you are away from a
-  pinned base. Leave in tray keeps the outputs at their stations for manual pickup.
+  pinned base. With **Leave in Output**, open each workstation and collect your items from **Output**.
 
 Delivery runs while Workshop is closed. Delivery pauses when another game window opens, the game pauses or loses focus, or your character dies.
 
-Items that do not fit stay in the tray.
+Items that do not fit stay in **Output**.
 Workshop retries once per second. Progress shows delivery status by station.
-Items with mods or custom metadata stay in the tray. Workshop saves pending
+Items with mods or custom metadata stay in **Output**. Workshop saves pending
 deliveries with the order, including the loadout name and toolbelt slot targets.
 
 ## Inventory settings

@@ -222,7 +222,7 @@ namespace WorkshopGuide
             {
                 history.WaitFor(root, kit, 0, components, remaining);
                 root.Stopped = true;
-                root.Status = "Ingredient pickup unconfirmed. Check trays before resuming.";
+                root.Status = CraftHistory.PickupWarning;
             }
             else root.Attach(components, remaining);
             history.Jobs.Clear();

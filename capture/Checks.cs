@@ -10,6 +10,11 @@ namespace WorkshopGuide
     {
         static void Main()
         {
+            var world = (World)FormatterServices.GetUninitializedObject(typeof(World));
+            Bases.Open(".", world, 15);
+            if (Bases.Selected.Name != "Home" || Bases.Selected.Radius != 15 ||
+                Bases.Selected.Reserve != 25 || !Bases.Selected.ShutDownIdle)
+                throw new Exception("Capture needs the packaged Home base with idle shutdown enabled");
             foreach (var (width, height) in new[] { (1280, 800), (1920, 1080), (3456, 2234), (1024, 640) })
             {
                 var crop = GuideCamera.Bounds(width, height);

@@ -22,10 +22,11 @@ dotnet "$sdk/Roslyn/bincore/csc.dll" -nologo -warnaserror -nostdlib "${refs[@]}"
 dotnet "$sdk/Roslyn/bincore/csc.dll" -nologo -warnaserror -nostdlib "${refs[@]}" -out:"$work/Checks.exe" "$work"/*.cs capture/{Capture,Scenes,Checks}.cs
 /usr/bin/clang -arch x86_64 integration/mono.c -o "$work/mono"
 runtime="$app/Frameworks"
+printf 'Home\t0 0 0\t15\t25\tTrue\n' > "$work/WorkshopBases.txt"
 (cd "$work" && ./mono "$runtime/libmonobdwgc-2.0.dylib" "$managed" "$runtime/libmono-native.dylib" "$work/Checks.exe")
 dest=dist/WorkshopGuide
 mkdir -p "$dest"
 cp "$work/WorkshopGuide.dll" "$dest/"
-printf 'Home\t0 0 0\t15\t25\t1\n' > "$dest/WorkshopBases.txt"
+cp "$work/WorkshopBases.txt" "$dest/"
 printf '<xml><Name value="WorkshopGuide"/><DisplayName value="Workshop guide capture"/><Author value="svetzal"/><Description value="Developer screenshots (F8)"/><Version value="%s"/></xml>\n' "$version" > "$dest/ModInfo.xml"
 echo "Built $dest for $version"

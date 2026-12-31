@@ -85,6 +85,9 @@ game's Mono runtime. Only an in-game capture checks the rendered result.
 
 ## Review a player journey
 
+For evidence from solo play, use [Workshop Observer](observer/README.md).
+It installs separately and records only when you start a session.
+
 1. Read the goal and the journey in ET. If a guide example works better, try it in play and update ET first.
    Keep one interaction for each player decision. Repeat an interaction when the player must check again.
 2. Match each interaction in `capture/journeys.json` to the F8 scenes in viewing order.

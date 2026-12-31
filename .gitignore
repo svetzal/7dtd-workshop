@@ -6,3 +6,6 @@ dist/
 /book/book/
 
 .et_env
+/observer/*.jsonl
+/observer/*.html
+/observer/__pycache__/

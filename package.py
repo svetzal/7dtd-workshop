@@ -38,6 +38,8 @@ with ZipFile(output, "w", ZIP_DEFLATED) as archive:
         archive.write(source, f"Workshop/{name}")
 
 with ZipFile(output) as archive:
+    if any("observer" in name.lower() or name.endswith(".jsonl") for name in archive.namelist()):
+        raise SystemExit("Developer observer files in player ZIP")
     for name, source in files.items():
         data = archive.read(f"Workshop/{name}")
         if not data or data != source.read_bytes():

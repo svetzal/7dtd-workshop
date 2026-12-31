@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Game.props"/>
+  <PropertyGroup>
+    <AssemblyName>WorkshopObserver</AssemblyName>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Observer.cs;Session.cs"/>
+    <Reference Include="$(Managed)/NGUI.dll" Private="false"/>
+  </ItemGroup>
+</Project>

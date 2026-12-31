@@ -44,13 +44,13 @@ It does not automatically remake ingredients from a completed stage.
 You have two orders running. Workshop cannot confirm that it picked up the Glue for your Repair Kits.
 **Home** shows the stopped order first. Select **Review order** to open it in Progress.
 
-![Home shows the stopped Repair Kit order and the Review order button](images/order-stopped.png)
+![Home shows a warning to check Output and a Review order button for the stopped Repair Kit order](images/order-stopped.png)
 
-*Workshop v0.30.0+r1. In this version, the warning refers to the workstation's **Output** panel. The progress bar includes the Glue you already made.*
+*Workshop v0.30.0+r1. The progress bar includes the Glue you already made. The Repair Kits still need Duct Tape.*
 
 <!-- journey recover_order resume -->
 
-1. Read the [warning beside Resume](images/order-review.png). Open the workstation and look for Glue under **Output**.
+1. Read the [warning beside Resume](images/order-review.png). Open the workstation that made the Glue and check **Output**.
 2. Take any Glue you find. Check your backpack and replace any missing ingredients.
 3. Select **Resume** to check the order again.
 

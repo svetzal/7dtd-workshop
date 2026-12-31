@@ -71,9 +71,9 @@ Select **Home** to return to your daily tasks. Manage opens Storage. Crafting an
 For example, you may want to keep the food in your backpack while a campfire cooks a batch at Home.
 Choose **Storage only** for ingredients. Set **Finished items** separately to decide where you receive the food.
 
-![Crafting settings with a 15 m radius, Storage first, As selected and At base](images/settings-crafting.png)
+![Crafting settings show Leave in Output, At base and Remote under Finished items](images/settings-crafting.png)
 
-*Workshop v0.30.0. Storage first controls where ingredients come from. At base controls where you can receive finished items.*
+*Workshop v0.30.0+r1. With **At base** selected, Workshop delivers finished items to your backpack when you are in range.*
 
 Workshop saves these choices on this computer across worlds and restarts.
 

@@ -22,12 +22,34 @@ namespace WorkshopGuide
         }
     }
 
+    // Only the in-game HUD checks this flag. Leave the saved crosshair preference alone.
+    internal sealed class CaptureCrosshair
+    {
+        NGuiWdwInGameHUD hud;
+        bool visible;
+
+        public void Hide(NGuiWdwInGameHUD current)
+        {
+            visible = current.showCrosshair;
+            hud = current;
+            hud.showCrosshair = false;
+        }
+
+        public void Restore()
+        {
+            if (ReferenceEquals(hud, null)) return;
+            hud.showCrosshair = visible;
+            hud = null;
+        }
+    }
+
     public sealed class GuideCamera : MonoBehaviour
     {
         internal string Root;
         static readonly (int Tab, string Name)[] scenes = {
             (WorkshopTabs.Home, "home"), (WorkshopTabs.Craft, "plan"), (WorkshopTabs.Inventory, "stash")
         };
+        readonly CaptureCrosshair crosshair = new CaptureCrosshair();
         Diagnostics view;
         int index, painted, lastFrame;
         World world;
@@ -51,6 +73,7 @@ namespace WorkshopGuide
                 output = Path.Combine(Root, "shots", Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(output);
                 Bases.Open(Root, world, 15);
+                crosshair.Hide(LocalPlayerUI.GetUIForPlayer(world.GetPrimaryPlayer()).nguiWindowManager.InGameHUD);
                 index = 0;
                 BeginScene();
             }
@@ -64,11 +87,22 @@ namespace WorkshopGuide
             view = Diagnostics.Example(scenes[index].Tab, LocalPlayerUI.GetUIForPlayer(world.GetPrimaryPlayer()).xui, Root);
         }
 
-        void Abort()
+        void OnDisable()
         {
+            if (view != null) Abort();
+        }
+
+        void EndCapture()
+        {
+            crosshair.Restore();
             view = null;
             world = null;
             Bases.Close();
+        }
+
+        void Abort()
+        {
+            EndCapture();
             Debug.LogWarning("[WorkshopGuide] Capture cancelled. Incomplete sets are ignored.");
         }
 
@@ -127,9 +161,7 @@ namespace WorkshopGuide
                 if (++index < scenes.Length) BeginScene();
                 else
                 {
-                    view = null;
-                    world = null;
-                    Bases.Close();
+                    EndCapture();
                     File.WriteAllText(Path.Combine(output, "version.txt"), typeof(GuideCamera).Assembly.GetName().Version.ToString(3));
                     Debug.Log("[WorkshopGuide] Screenshots saved in " + output);
                 }

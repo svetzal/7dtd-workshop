@@ -49,7 +49,9 @@ does not include it.
 2. Close all menus and Workshop. Press **F8** once and stay in the game.
    The add-on draws Home with a ready Hunting loadout, Plan with a water
    shortage for 20 repair kits, then Stash with locked and routed items.
-   It reads the panel rectangle after three repaints per scene. It does
+   It hides the crosshair during capture and restores its previous state
+   on completion or cancellation. It reads the panel rectangle after three
+   repaints per scene. It does
    not submit the example job or apply the transfers.
 3. Check the game log for `[WorkshopGuide] Screenshots saved`. If the
    capture stops, close other windows and retry. Each run gets a new

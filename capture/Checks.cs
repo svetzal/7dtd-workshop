@@ -10,6 +10,16 @@ namespace WorkshopGuide
     {
         static void Main()
         {
+            var crosshair = new CaptureCrosshair();
+            var hud = (NGuiWdwInGameHUD)FormatterServices.GetUninitializedObject(typeof(NGuiWdwInGameHUD));
+            foreach (bool initial in new[] { true, false })
+            {
+                hud.showCrosshair = initial;
+                crosshair.Hide(hud);
+                if (hud.showCrosshair) throw new Exception("Crosshair visible during capture");
+                crosshair.Restore();
+                if (hud.showCrosshair != initial) throw new Exception("Capture changed crosshair visibility");
+            }
             var world = (World)FormatterServices.GetUninitializedObject(typeof(World));
             Bases.Open(".", world, 15);
             if (Bases.Selected.Name != "Home" || Bases.Selected.Radius != 15 ||

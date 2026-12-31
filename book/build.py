@@ -16,7 +16,7 @@ release = tag.startswith("refs/tags/")
 if release and tag != "refs/tags/" + version:
     raise SystemExit(f"Release tag must match {version}")
 status = "Release" if release else "Development preview"
-banner = f'<p class="guide-version"><strong>{status} · Workshop {version}</strong> · 7 Days to Die 3.5 (b16) · macOS'
+banner = f'<p class="guide-version"><strong>{status} · Workshop {version}</strong> · 7 Days to Die 3.5 (b16)'
 if not release:
     banner += '<br>Some features may be ahead of the latest download.'
 banner += '</p>'

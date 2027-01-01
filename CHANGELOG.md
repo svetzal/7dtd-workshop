@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.34.0] - 2027-01-01
+
 ### Changed
 
 - Saved bases remember Auto-load across solo sessions. Nearby starts off each session.

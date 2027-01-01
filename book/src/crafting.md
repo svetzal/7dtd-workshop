@@ -108,7 +108,7 @@ to refresh the plan.
 
 <!-- journey repair_kits plan_batch -->
 
-![Crafts field set to 20 Repair Kits with a shortage of four Water under Glue](images/plan.png)
+![Compare bases above a plan for 20 Repair Kits with a shortage of four Water under Glue](images/plan.png)
 
 *Workshop v0.34.0+r1. Follow the red Water row up the tree. Workshop needs 12 Water to make the missing Glue for Duct Tape. With eight in stock, add four more Water before submitting the order.*
 

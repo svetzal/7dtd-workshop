@@ -37,14 +37,14 @@ Choose a view for the selected box.
 
 ![Materials box with Glue marked Pinned to Materials and Cloth Fragment, Duct Tape and Wood marked In storage](images/storage.png)
 
-*Workshop v0.30.0. Glue is already pinned. Click Pin all contents (3) to pin the other three item types to Materials.*
+*Workshop v0.34.0+r1. Glue is already pinned. Click Pin all contents (3) to pin the other three item types to Materials.*
 
 If Stash cannot find a box, [pin the item in the preview](stash.md#give-an-engine-a-home).
 You can also set up pins here before your next trip.
 
-![The Backpack tab for Parts shows Store here beside Engine](images/engine-choose.png)
+![The Backpack tab for Parts shows Pin here beside Engine](images/engine-choose.png)
 
-*Workshop v0.30.0. The button labelled **Store here** is now **Pin here**.*
+*Workshop v0.34.0+r1. Select **Pin here** to send Engines to Parts the next time you stash.*
 
 Click **Pin here** to link an item type to the selected box. The rule saves immediately.
 Stash and Restock try
@@ -94,7 +94,7 @@ deposit in Allow new stacks mode.
 
 ![Armoury accepts Ammunition and Armour. Use as general storage appears below the category list](images/stash-rules.png)
 
-*Workshop v0.32.0+r1. The selected box is Armoury. To send Books here too, click Route here beside Books.*
+*Workshop v0.34.0+r1. The selected box is Armoury. To send Books here too, click Route here beside Books.*
 
 One box can take several categories. Several boxes can share a category.
 The preview and receipt show which category directed each deposit.

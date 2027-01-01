@@ -97,7 +97,7 @@ You need an Auger for base repairs. Save it in your backpack to keep your usual 
 3. Check the quality, box and slot. Select **Choose** beside the Auger you want.
 4. For a spare, select **+**. **Carry 2** includes your chosen Auger and one other Auger.
 
-![Base Repair supplies show one chosen Auger and none in the backpack](images/gear-saved.png)
+![Base Repair shows one chosen Auger, an outlined quantity of one and none in the backpack](images/gear-saved.png)
 
 *Workshop v0.34.0+r1. The Auger is saved in the loadout. Apply the loadout to put it in your backpack.*
 
@@ -172,7 +172,7 @@ If you lack a saved weapon or space for displaced gear, the exchange stops. A su
 
 ![Hunting preview with two Vegetable Stew in the backpack and a target of five](images/prepare.png)
 
-*Workshop v0.30.0. Prepare will take three Vegetable Stew from Kitchen. The backpack will have five and Kitchen will have five left.*
+*Workshop v0.34.0+r1. Prepare will take three Vegetable Stew from Kitchen. The backpack will have five and Kitchen will have five left.*
 
 To skip the preview, open **Settings > Shortcuts**. Select **Immediate** beside **Prepare loadout**.
 Press **Alt+Shift+P** for a preview at any time while Workshop is closed.
@@ -260,7 +260,7 @@ The same loadout must be active, crafting must be on and the slot must accept th
 Keep the backpack and toolbelt slots unlocked. With **Leave in Output**, collect
 the items from **Output** at the workstation and apply the loadout again.
 
-![Hunting toolbelt with a quantity field set to five First Aid Bandages in slot 4](images/toolbelt.png)
+![Hunting toolbelt with an outlined quantity field set to five First Aid Bandages in slot 4](images/toolbelt.png)
 
 *Workshop v0.34.0+r1. Change the quantity in slot 4 to adjust the bandages on your belt. Your backpack target stays the same.*
 

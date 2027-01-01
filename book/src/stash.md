@@ -78,9 +78,9 @@ A pin takes priority even if Restock just emptied a different box.
 
 *Workshop v0.34.0+r1. Hunting keeps five First Aid Bandages. The pin sends the other three to Medical.*
 
-![Restock preview for Hunting with 22 items coming from three boxes](images/restock.png)
+![Hunting preview with three source boxes and a Restock 22 button](images/restock.png)
 
-*Workshop v0.30.0+r1. You have two stews and want five. Restock takes three from Kitchen. It also retrieves all ten Repair Kits even though you have none left.*
+*Workshop v0.34.0+r1. You have two stews and want five. Restock takes three from Kitchen. It also retrieves all ten Repair Kits even though you have none left.*
 
 ## Choose a location
 

@@ -39,7 +39,7 @@ through the choices or turn it off. Choose a mode for each action separately.
 
 ![Shortcut settings with separate Preview and Immediate choices for Stash, Restock and Prepare loadout](images/settings-shortcuts.png)
 
-*Workshop v0.30.0. You can skip the Stash preview and still review Prepare before you apply a loadout.*
+*Workshop v0.34.0+r1. You can skip the Stash preview and still review Prepare before you apply a loadout.*
 
 Stash and Restock start with your backpack, all categories and the selected
 base. They follow the same slot locks, storage rules and loadout targets
@@ -77,7 +77,7 @@ Choose **Storage only** for ingredients. Set **Finished items** separately to de
 
 ![Crafting settings show Leave in Output, At base and Remote under Finished items](images/settings-crafting.png)
 
-*Workshop v0.30.0+r1. With **At base** selected, Workshop delivers finished items to your backpack when you are in range.*
+*Workshop v0.34.0+r1. With **At base** selected, Workshop delivers finished items to your backpack when you are in range.*
 
 Workshop saves these choices on this computer across worlds and restarts.
 
@@ -107,8 +107,8 @@ If loot stays in your backpack when a stack fills up, **Allow new stacks** lets 
 To reach boxes at a saved base while you travel, enable **Remote transfers**.
 This setting does not change where you receive finished crafting orders.
 
-![Inventory settings with Allow new stacks selected and remote transfers off](images/settings-inventory.png)
+![Inventory settings with a saved Overflow box name and an editable seven-day limit](images/settings-inventory.png)
 
-*Workshop v0.30.0. With Allow new stacks, Stash can start another stack in a matching box. Workshop remembers empty locations for seven game days here.*
+*Workshop v0.34.0+r1. With Allow new stacks, Stash can start another stack in a matching box. Workshop remembers empty locations for seven game days here.*
 
 Choose a [stash mode](stash.md#choose-a-stash-mode), overflow box name and how long Workshop remembers empty boxes. Remote transfers default to off. Configure the Stash and Restock shortcuts under **Settings > Shortcuts**.

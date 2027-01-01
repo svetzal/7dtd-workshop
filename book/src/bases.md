@@ -18,6 +18,8 @@ For example, you can leave your forges running at Home and assign a crafting job
 6. Click **Pin base here**.
 
 Select a location on the left to rename it, change its radius or manage its forges.
+Select **Save changes** to keep your edits or **Discard** to restore the saved values.
+
 Each saved base keeps its own reserve. Auto-load starts off each session. You can run it at several bases at once.
 
 ![Home shows Saved and a 15 m radius beside the list of bases](images/locations.png)
@@ -30,9 +32,11 @@ Your outpost may have a workbench while all your Duct Tape is at Home.
 Compare the locations before you submit the order to find one with both.
 
 1. In **Crafting > Plan**, select an order.
-2. Click the location above its details. Each row shows estimated time and inputs or the reason the job cannot start.
+2. Select **Compare bases**. Each row shows estimated time and inputs or the reason the job cannot start.
 3. Select a location or choose **Auto**. You can assign a location even if you need to fix a shortage.
 4. Submit the plan. **Progress** shows the location for each order. Selecting another base in Forges leaves the order and its ingredient jobs at their assigned location.
+
+To skip the comparison, use the arrows beside the location or select its name and search.
 
 **Nearby** uses the area around you. **Auto** compares saved bases. If you have no saved bases, Auto uses Nearby.
 
@@ -54,7 +58,8 @@ Workshop stores names, positions, radii, reserves and idle shutdown settings in 
 `WorkshopBases.txt`. It imports the previous single pin as **Home Base**.
 
 Before you resize or remove a base, finish its orders and turn off Auto-load.
-Reassign any planned jobs before removal. To move a base, remove it and pin the new location.
+Reassign any planned jobs before removal.
+To remove a location, select **Remove base**, then **Remove this base** or **Cancel**. To move a base, remove it and pin the new location.
 
 ## Add a second base
 

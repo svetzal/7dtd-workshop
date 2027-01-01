@@ -97,6 +97,7 @@ namespace Workshop
 
         public static void SaveDraft()
         {
+            removedJob = null;
             if (draft == null) return;
             try
             {

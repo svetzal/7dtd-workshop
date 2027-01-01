@@ -5,6 +5,15 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Type quantities in outlined fields, including the number of days to remember empty boxes.
+  Discard an unsaved overflow name or cancel removal of a base or loadout.
+- Search for a crafting location or select **Compare bases**. Use the trash icon
+  and **Undo removal** for planned jobs and loadout supplies.
+- **Pin here** saves a storage preference without moving items. Restock shows
+  when it will also craft. Review changed transfers and crafting costs before retrying.
+
 ### Fixed
 
 - Show the orders in Crafting > Progress after a live planner update, including

@@ -181,6 +181,7 @@ class Checks
         record.Sample(16, bag, null, host);
         Click("private-hover");
         Click("");
+        button.Invoke(view, new object[] { new Rect(289, 149, 37, 38), "", false });
         Click("Apply loadout");
         var book = new Loadouts();
         var target = new Loadout { Keep = { ["resourceWood"] = 25, ["casinoCoin"] = 20000 }, Limits = { "casinoCoin" } };

@@ -380,6 +380,21 @@ namespace Workshop
         public bool CanUseGeneral(StorageGrid box) => !box.General && Lines.Any(line =>
             line.NeedsBox && box.HasRoomFor(line.PinItem));
 
+        public (string Before, string After)? ChangeTo(InventoryPlan fresh)
+        {
+            if (Total != fresh.Total) return ($"{Total:N0} items", $"{fresh.Total:N0} items");
+            if (Combined != fresh.Combined) return ($"Combine {Combined:N0}", $"Combine {fresh.Combined:N0}");
+            foreach (var line in Lines)
+            {
+                var next = fresh.Lines.FirstOrDefault(l => l.Name == line.Name && l.FromVehicle == line.FromVehicle);
+                if (next == null) continue;
+                var removed = line.Routes.Except(next.Routes).FirstOrDefault();
+                var added = next.Routes.Except(line.Routes).FirstOrDefault();
+                if (removed != null && added != null) return (removed, added);
+            }
+            return null;
+        }
+
         public bool Matches(InventoryPlan other)
         {
             if (grids.Length != other.grids.Length) return false;

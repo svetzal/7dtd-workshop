@@ -617,7 +617,12 @@ class ForgeInventory
             warehouse.SetLocked(0, true);
             Check(!proposed.Matches(Deposit()) && Deposit().Lines.Single().Routes.Last().StartsWith("Old stack +15"),
                 "Locked category slot accepted or did not fall back");
+            var rerouted = proposed.ChangeTo(Deposit());
+            Check(rerouted.HasValue && rerouted.Value.Before.StartsWith("Warehouse +15") &&
+                rerouted.Value.After.StartsWith("Old stack +15") && warehouse[0].IsEmpty(),
+                "A rerouted transfer hid its changed destination or moved stock");
             warehouse.SetLocked(0, false);
+            Check(proposed.ChangeTo(Deposit()) == null, "Identical routes reported a change");
             proposed.Apply();
             Check(warehouse[0].count == 15 && reserve[0].count == 6000 && pinBox[0].count == 6000 &&
                 ordinary[0].count == 200 && haul[0].IsEmpty(), "Wrong applied category destinations");
@@ -1412,7 +1417,7 @@ class ForgeInventory
         try { shown.Apply(refreshed, () => {}); throw new Exception("Applied changed preview"); }
         catch (LoadoutExchange.PreviewChanged error)
         {
-            Check(error.Message.Contains("Station craft") && gear[0].IsEmpty() && !locker[0].IsEmpty(), "Changed craft unexplained or spent");
+            Check(error.Message.Contains("Nothing moved") && error.Message.Contains("Station craft") && gear[0].IsEmpty() && !locker[0].IsEmpty(), "Changed craft unexplained or spent");
         }
         var confirmed = Exchange();
         confirmed.Preview.Add("Station craft 135 Building Blocks");

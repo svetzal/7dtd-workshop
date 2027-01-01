@@ -42,6 +42,36 @@ namespace Workshop
 
     internal static class CraftPlan
     {
+        // Compare costs and destinations, ignoring queue timers and surplus stock.
+        public static (string Before, string After)? Change(List<CraftRow> shown, List<CraftRow> fresh)
+        {
+            if (shown.Count != fresh.Count) return ($"{shown.Count} jobs", $"{fresh.Count} jobs");
+            foreach (var pair in shown.Zip(fresh, (before, after) => (before, after)))
+            {
+                var a = pair.before;
+                var b = pair.after;
+                if (a.Proposal != b.Proposal || a.Count != b.Count) return ($"{a.Count} {a.Name}", $"{b.Count} {b.Name}");
+                if (a.Site != b.Site) return (a.Site.Name, b.Site.Name);
+                if ((a.Warning == null) != (b.Warning == null)) return (a.Warning ?? "Ready", b.Warning ?? "Ready");
+                if (a.Warning != null) continue;
+                if (a.ByHand != b.ByHand) return (a.ByHand ? "Player" : "Station", b.ByHand ? "Player" : "Station");
+                var oldCosts = Costs(a).ToArray();
+                var newCosts = Costs(b).ToArray();
+                for (int i = 0; i < Math.Max(oldCosts.Length, newCosts.Length); i++)
+                    if (oldCosts.ElementAtOrDefault(i) != newCosts.ElementAtOrDefault(i))
+                        return (oldCosts.ElementAtOrDefault(i) ?? "No ingredient", newCosts.ElementAtOrDefault(i) ?? "No ingredient");
+            }
+            return null;
+        }
+
+        static IEnumerable<string> Costs(CraftRow row)
+        {
+            foreach (var item in row.Ingredients) yield return $"{item.Total:N0} {item.Name}";
+            if (row.Tree == null) yield break;
+            foreach (var part in row.Tree)
+                yield return $"{part.Need:N0} {part.Name}" + (part.Step == null ? "" : $" (make {part.Need - part.Have:N0})");
+        }
+
         public static string ShortageHint(List<CraftRow> jobs, CraftRow selected)
         {
             const string fallback = "Have excludes locked slots and earlier jobs. Resolve the red warning before submitting.";

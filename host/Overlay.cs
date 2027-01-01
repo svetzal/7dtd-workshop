@@ -124,7 +124,7 @@ namespace Workshop
                 selection = (run.ReserveIndex + 1) % ForgeRun.Reserves.Length;
             bool changeReserve = planner && selection.HasValue && selection.Value != run.ReserveIndex;
             var editor = view.Current as IPlanEditor;
-            bool dispatch = editor?.InvalidQuantity != true && request && open && !toggle && !blocked && !stale && captured != null &&
+            bool dispatch = editor != null && !editor.ChoosingLocation && !editor.InvalidQuantity && request && open && !toggle && !blocked && !stale && captured != null &&
                 tab == WorkshopTabs.Craft && view.Current is ICraftSubmission && Application.isFocused &&
                 !player.IsDead() && !GameManager.Instance.IsPaused();
             bool refreshKey = open && alt && Input.GetKeyDown(KeyCode.DownArrow);
@@ -178,7 +178,7 @@ namespace Workshop
                 try
                 {
                     if (changeReserve) Bases.SetReserve(selection.Value);
-                    if (dispatch) view.Current.Scan(reserve);
+                    if (dispatch && !editor.ReviewSubmission(reserve)) return;
                     var results = dispatch
                         ? XUiC_WorkshopPlan.SubmitPlan((ICraftSubmission)view.Current)
                         : null;
@@ -250,7 +250,7 @@ namespace Workshop
 
         void DrawSubmit()
         {
-            if (view.Count == 0 || tab != WorkshopTabs.Craft || !(view.Current is ICraftSubmission)) return;
+            if (view.Count == 0 || tab != WorkshopTabs.Craft || !(view.Current is ICraftSubmission) || (view.Current as IPlanEditor)?.ChoosingLocation == true) return;
             float scale = WorkshopLayout.Scale(Screen.width, Screen.height);
             bool enabled = GUI.enabled;
             try

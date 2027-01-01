@@ -73,6 +73,8 @@ To remove a target, click the trash icon at the right of its row.
 This clears the target immediately. The item stays in your backpack until you move it.
 Select **Undo removal** to restore the last target and its settings.
 Lock the slot first if you want to keep the item on your next Stash.
+To delete the whole loadout, select **Manage**, then **Delete loadout**.
+Select **Delete this loadout** to confirm or **Cancel** to keep it.
 
 1. Select **Find / add...** and type part of the item name.
    The search includes saved supplies, your backpack and unlocked slots in boxes at the selected base.
@@ -243,7 +245,7 @@ Workshop keeps the target between trips. Stash alone does not start another batc
 **Craft missing** starts on for each loadout, including existing ones.
 Workshop checks available stacks first. Preview shows the proposed craft
 quantity and direct ingredient costs. Apply loadout can queue missing
-stackable toolbelt items and backpack supplies. Apply restock does this for
+stackable toolbelt items and backpack supplies. Restock does this for
 backpack Carry quantities only. Turn the option off to use existing stock only.
 
 The [Immediate Restock shortcut](reference.md#backpack-shortcuts) also requires

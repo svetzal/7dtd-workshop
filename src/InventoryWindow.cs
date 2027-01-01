@@ -18,6 +18,7 @@ namespace Workshop
         EntityVehicle cargoVehicle;
         bool withBackpack;
         string inventoryMessage, editOverflow;
+        (string Before, string After)? inventoryChange;
         BoxChoice[] boxChoices;
         int boxIndex;
         bool boxDetail, transferOptions;
@@ -97,6 +98,7 @@ namespace Workshop
             pinLines.Clear();
             destination = null; pinChoices = null;
             picker = null;
+            inventoryChange = null;
             inventoryMessage = null;
             inventoryNeedsScan = true;
             inventoryWarning = false;
@@ -150,6 +152,7 @@ namespace Workshop
 
         void ScanInventory(bool apply, bool spend = true)
         {
+            inventoryChange = null;
             inventoryNeedsScan = false;
             loadingStorage = showingReceipt = false;
             var earlierOrganization = organization;
@@ -234,7 +237,8 @@ namespace Workshop
             if (previous == null || !previous.Matches(transfer) ||
                 !earlierOrders.SequenceEqual(supplyCrafts.Select(o => (o.Name, o.Recipe, o.Crafts, o.Summary))))
             {
-                inventoryMessage = "Inventory changed. Review the new preview before applying.";
+                inventoryChange = previous?.ChangeTo(transfer);
+                inventoryMessage = "Inventory or requirements changed. Nothing moved. Review before applying again.";
                 inventoryWarning = true;
                 return;
             }
@@ -270,6 +274,7 @@ namespace Workshop
         {
             try
             {
+                FinishQuantity();
                 bool finding = navigation.Inventory == InventoryPage.Find;
                 if (finding && GUI.enabled) stockFrame = Time.frameCount;
                 if (picker != null) { DrawPicker(); return; }
@@ -337,8 +342,9 @@ namespace Workshop
             if (loadingStorage) Text(new Rect(15, 515, 680, 49), "Loading base storage...", 16, Secondary);
             else if (!string.IsNullOrEmpty(inventoryMessage))
             {
-                Fill(new Rect(5, 515, 701, 49), inventoryWarning ? Blocked : Slate);
-                Text(new Rect(15, 515, 680, 49), inventoryMessage, 16, Color.white, wrap: true);
+                if (inventoryChange.HasValue && inventoryWarning)
+                    ChangedPreview(inventoryChange.Value, "Nothing moved. Review the updated preview before applying again.");
+                else ResultPanel(inventoryMessage, inventoryWarning);
             }
         }
 
@@ -390,7 +396,7 @@ namespace Workshop
             }
             Text(new Rect(16, 145, 282, 32), "ITEM", 15, Color.white, bold: true);
             Text(new Rect(300, 145, 180, 32), showingReceipt ? "BEFORE    MOVED" : "HELD       MOVING", 15, Color.white, bold: true);
-            Text(new Rect(492, 145, 240, 32), restock ? "FROM STORAGE" : "DESTINATION", 15, Color.white, bold: true);
+            Text(new Rect(492, 145, 240, 32), restock ? "FROM STORAGE" : showingReceipt ? "DESTINATION" : "SELECT TO CHOOSE A BOX", 15, Color.white, bold: true);
             if (transfer == null) return;
             if (!restock && !showingReceipt)
             {
@@ -500,11 +506,13 @@ namespace Workshop
                 Text(new Rect(14, 515, 685, 49), $"{inventory.Boxes.Count} containers    /    {transfer.Total:N0} items to move", 17, Secondary);
             if (showingReceipt)
             {
-                if (Button(new Rect(711, 515, 220, 49), "New preview")) ResetInventory();
+                if (FooterAction("New preview")) ResetInventory();
                 return;
             }
-            if ((CanCraft || transfer.Total > 0 || transfer.Combined > 0) && Button(new Rect(711, 515, 220, 49), restock ? "Apply restock" : transfer.Total == 0 ? "Combine stacks" : $"Stash {transfer.Total:N0} item" + (transfer.Total == 1 ? "" : "s")))
-                ScanInventory(true);
+            if (!CanCraft && transfer.Total == 0 && transfer.Combined == 0) return;
+            string action = transfer.Total == 0 ? "Combine stacks" : $"Stash {transfer.Total:N0} item" + (transfer.Total == 1 ? "" : "s");
+            if (restock) action = !CanCraft ? $"Restock {transfer.Total:N0}" : transfer.Total == 0 ? "Queue crafts" : "Restock + craft";
+            if (FooterAction(action)) ScanInventory(true);
         }
 
         void UseGeneral(int index)
@@ -583,10 +591,7 @@ namespace Workshop
                 Text(new Rect(355, y, 575, 26), "From   " + move.From, 15);
                 if (organization.PreviousDestinations.TryGetValue(i, out string previous))
                 {
-                    Text(new Rect(355, y + 26, 247, 26), previous, 15, Warn);
-                    if (Event.current.type == EventType.Repaint)
-                        Fill(new Rect(356, y + 39, Math.Min(242f, label.CalcSize(new GUIContent(previous)).x), 2), Warn);
-                    Text(new Rect(606, y + 26, 322, 26), ">  " + move.To, 15, Complete);
+                    Replacement(new Rect(355, y + 26, 247, 26), previous, move.To);
                 }
                 else Text(new Rect(355, y + 26, 575, 26), "To        " + move.To, 15, Complete);
             }
@@ -596,13 +601,13 @@ namespace Workshop
             Text(new Rect(14, 515, organization.Changed ? 565 : 685, 49), summary, 16, organization.Waiting > 0 ? Warn : Secondary, wrap: true);
             if (showingReceipt)
             {
-                if (Button(new Rect(711, 515, 220, 49), "New preview")) ResetInventory();
+                if (FooterAction("New preview")) ResetInventory();
             }
             else
             {
                 if (organization.Changed && Button(new Rect(585, 515, 118, 49), "Cancel"))
                 { OpenInventory(InventoryPage.Homes); return; }
-                if (moves.Count > 0 && Button(new Rect(711, 515, 220, 49), $"Apply {moves.Count} move" + (moves.Count == 1 ? "" : "s")))
+                if (moves.Count > 0 && FooterAction($"Apply {moves.Count} move" + (moves.Count == 1 ? "" : "s")))
                     ScanInventory(true);
             }
         }
@@ -648,7 +653,7 @@ namespace Workshop
                     row.Pins.Length > 0 ? Color.white : Secondary, wrap: true);
                 if (multiple && Button(new Rect(578, y + 5, 78, 42), $"{row.Index + 1}/{row.Pins.Length} >"))
                     row.Index = (row.Index + 1) % row.Pins.Length;
-                bool pin = home?.Pinned != true && Button(new Rect(661, y + 5, 123, 42), "Store here");
+                bool pin = home?.Pinned != true && Button(new Rect(661, y + 5, 123, 42), "Pin here");
                 if (pin || ((home?.Pinned == true || home?.EmptySince != null) && Button(new Rect(791, y + 5, 135, 42), "Forget here")))
                 {
                     CheckInventoryAccess(GameManager.Instance.World.GetPrimaryPlayer());
@@ -671,13 +676,26 @@ namespace Workshop
             Text(new Rect(22, 210, 271, 44), "Overflow box name", 18, Color.white);
             GUI.SetNextControlName("OverflowName");
             baseField ??= new GUIStyle(GUI.skin.textField) { fontSize = 20, alignment = TextAnchor.MiddleLeft };
-            editOverflow = GUI.TextField(new Rect(302, 210, 444, 44), editOverflow ?? inventoryOptions.Overflow, 40, baseField);
+            editOverflow = GUI.TextField(new Rect(302, 210, 324, 44), editOverflow ?? inventoryOptions.Overflow, 40, baseField);
             Typing = GUI.GetNameOfFocusedControl() == "OverflowName";
-            if (Button(new Rect(753, 210, 162, 44), "Save name")) { inventoryOptions.Overflow = editOverflow.Trim(); inventoryOptions.Save(); GUI.FocusControl(null); }
+            if (editOverflow != inventoryOptions.Overflow)
+            {
+                if (Button(new Rect(632, 210, 127, 44), "Discard")) { editOverflow = inventoryOptions.Overflow; GUI.FocusControl(null); }
+                if (Button(new Rect(765, 210, 150, 44), "Save name"))
+                {
+                    inventoryOptions.Overflow = editOverflow = editOverflow.Trim();
+                    inventoryOptions.Save();
+                    GUI.FocusControl(null);
+                }
+            }
+            else SaveStatus(new Rect(640, 210, 262, 44), false);
             Text(new Rect(22, 275, 275, 44), "Forget empty homes after", 18, Color.white);
-            if (Button(new Rect(302, 275, 64, 44), "-")) { inventoryOptions.Days = Math.Max(1, inventoryOptions.Days - 1); inventoryOptions.Save(); }
-            Text(new Rect(370, 275, 182, 44), inventoryOptions.Days + " game days", 17, Color.white, TextAnchor.MiddleCenter);
-            if (Button(new Rect(556, 275, 64, 44), "+")) { inventoryOptions.Days = Math.Min(99, inventoryOptions.Days + 1); inventoryOptions.Save(); }
+            QuantityInput(new Rect(357, 275, 124, 44), "MemoryDays", inventoryOptions.Days, 1, 99, days =>
+            {
+                inventoryOptions.Days = days;
+                inventoryOptions.Save();
+            });
+            Text(new Rect(547, 275, 300, 44), "game days (1–99)", 17, Secondary);
             Text(new Rect(22, 337, 272, 44), "Remote transfers", 18, Color.white);
             if (Button(new Rect(302, 337, 162, 44), inventoryOptions.Remote ? "ON" : "OFF", inventoryOptions.Remote))
             {

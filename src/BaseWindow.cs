@@ -13,12 +13,22 @@ namespace Workshop
 
         void Assign(CraftRow row, WorkshopBase site)
         {
+            craftChange = null;
             row.Proposal.Location = site;
             XUiC_WorkshopPlan.SaveDraft();
             Changed = true;
             comparing = false;
             detailPage = 0;
             results = null;
+        }
+
+        InventoryPicker CraftLocations(CraftRow row)
+        {
+            var labels = new System.Collections.Generic.List<string> { "Auto" };
+            foreach (var option in row.Choices) labels.Add(option.Site.Name);
+            return new InventoryPicker("Select crafting location", labels,
+                row.Choices.FindIndex(option => option.Site == row.Proposal.Location) + 1,
+                index => Assign(row, index == 0 ? null : row.Choices[index - 1].Site));
         }
 
         void DrawLocations(CraftRow row)
@@ -116,8 +126,9 @@ namespace Workshop
             }
 
             bool dirty = !adding && (baseName != editing.Name || editRadius != editing.Radius || shutDownIdle != editing.ShutDownIdle);
-            Text(new Rect(374, 106, 390, 41), adding ? "New base at your location" :
-                dirty ? $"Unsaved changes   /   Active {editing.Radius} m" : "Edit base   /   Saved", 19, dirty ? Warn : Color.white, bold: true);
+            var heading = new Rect(374, 106, 390, 41);
+            if (adding) Text(heading, "New base at your location", 19, Color.white, bold: true);
+            else SaveStatus(heading, dirty, $"   /   Active {editing.Radius} m");
             if (dirty && Button(new Rect(769, 106, 143, 41), "Discard")) { BeginEdit(false); return; }
             GUI.SetNextControlName("WorkshopBaseName");
             baseField ??= new GUIStyle(GUI.skin.textField) { fontSize = 20, alignment = TextAnchor.MiddleLeft };
@@ -131,8 +142,12 @@ namespace Workshop
             Text(new Rect(374, 339, 396, 44), "Turn off idle stations after 10 seconds", 17);
             if (Button(new Rect(782, 339, 130, 44), shutDownIdle ? "ON" : "OFF", shutDownIdle))
                 shutDownIdle = !shutDownIdle;
-            if (Button(new Rect(374, 397, 259, 44), adding ? "Pin base here" : "Save changes")) SaveBase(false);
-            if (!adding && Button(new Rect(646, 397, 266, 44), confirming ? "Confirm removal" : "Remove base"))
+            if (confirming)
+            {
+                if (Button(new Rect(374, 397, 259, 44), "Cancel")) confirming = false;
+            }
+            else if (Button(new Rect(374, 397, 259, 44), adding ? "Pin base here" : "Save changes")) SaveBase(false);
+            if (!adding && Button(new Rect(646, 397, 266, 44), confirming ? "Remove this base" : "Remove base"))
             {
                 if (confirming) SaveBase(true);
                 else confirming = true;

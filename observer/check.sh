@@ -39,7 +39,7 @@ assert [e["event"] for e in events if "details" not in e] == [
     "bookmark", "container.close", "panel.loadouts", "backpack", "panel.craft", "observer.gap", "observer.gap", "stop"]
 assert events[7]["slots"] == 0 and one("stash.receipt")["items"] == 20 and one("container")["units"] == 23
 assert events[11]["revision"] == 2 and one("bookmark")["ms"] == 5000
-assert [e["details"]["control"] for e in events if e["event"] == "button"] == ["Remove supply", "Apply loadout", "Apply loadout", "Apply loadout"]
+assert [e["details"]["control"] for e in events if e["event"] == "button"] == ["Remove supply", "Remove job", "Apply loadout", "Apply loadout", "Apply loadout"]
 assert one("inventory.applied")["details"]["changes"][0]["before"]["quantity"] == 20
 assert one("loadout.saved")["details"]["craftMissing"]
 scan = one("loadout.scan")["details"]

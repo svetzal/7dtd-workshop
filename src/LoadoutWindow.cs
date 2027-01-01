@@ -58,6 +58,8 @@ namespace Workshop
             try { preview.Apply(exchange, () => loadouts.Save(loadoutDirectory)); }
             catch (LoadoutExchange.PreviewChanged)
             {
+                if (preview.Changes != exchange.Changes && exchange.Blocker == null)
+                    inventoryChange = ($"{preview.Changes} slot changes", $"{exchange.Changes} slot changes");
                 // ScanInventory already replaced the preview. Preserve it for a new confirmation.
                 if (navigation.Inventory == InventoryPage.Loadouts) RequestedTab = WorkshopTabs.Inventory;
                 throw;
@@ -148,26 +150,9 @@ namespace Workshop
             else inventoryMessage = null;
         }
 
-        string editingNumber, numberText, supplyFeedback;
+        string supplyFeedback;
         Action undoRemoval;
         Loadout undoOwner;
-
-        Action commitNumber;
-        Rect editingField;
-
-        void FinishQuantity()
-        {
-            if (commitNumber == null) return;
-            var e = Event.current;
-            bool enter = e.type == EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter);
-            if (!enter && (e.type != EventType.MouseDown || editingField.Contains(e.mousePosition))) return;
-            var commit = commitNumber;
-            commitNumber = null;
-            editingNumber = null;
-            GUI.FocusControl(null);
-            if (enter) e.Use();
-            commit();
-        }
 
         void QuantityField(string key, int y, int current, int minimum, int maximum, Action<int> update)
         {
@@ -178,35 +163,14 @@ namespace Workshop
                 update(value);
                 SaveLoadout(loadoutView, false);
             }
-            if (Button(new Rect(589, y + 4, 50, 43), "-")) Set(Math.Max(minimum, current - 1));
-            number ??= new GUIStyle(GUI.skin.textField) { fontSize = 20, alignment = TextAnchor.MiddleCenter };
-            GUI.SetNextControlName(key);
-            string text = GUI.TextField(field, editingNumber == key ? numberText : current.ToString(), 10, number);
-            if (GUI.GetNameOfFocusedControl() == key)
-            {
-                Typing = true;
-                if (editingNumber != key)
-                {
-                    editingField = field;
-                    editingNumber = key;
-                    commitNumber = () => Set(Loadout.Quantity(numberText, current, minimum, maximum));
-                }
-                numberText = text;
-            }
-            if (Button(new Rect(773, y + 4, 50, 43), "+")) Set(current >= maximum ? maximum : current + 1);
+            QuantityInput(field, key, current, minimum, maximum, Set);
         }
 
         bool Trash(int y, string name)
         {
             var rect = new Rect(876, y + 4, 49, 43);
-            bool click = Button(rect, "");
-            var color = rect.Contains(Event.current.mousePosition) ? Warn : Color.white;
-            Fill(new Rect(896, y + 13, 9, 3), color);
-            Fill(new Rect(889, y + 17, 23, 3), color);
-            Fill(new Rect(892, y + 22, 17, 16), color);
-            for (int i = 0; i < 3; i++) Fill(new Rect(895 + 5 * i, y + 24, 2, 11), Ink);
             if (rect.Contains(Event.current.mousePosition)) supplyFeedback = "Remove " + ItemLabel(name) + " from this loadout only.";
-            return click;
+            return RemoveButton(rect);
         }
 
         InventoryPicker LoadoutPicker(bool home)
@@ -243,7 +207,6 @@ namespace Workshop
         {
             if (inventory == null || loadouts == null) return;
             var active = loadouts.Active;
-            FinishQuantity();
             supplyFeedback = null;
             if (Selector(new Rect(320, 100, 307, 41), active?.Name ?? "No loadout", () => LoadoutPicker(false))) return;
             if (outcome != null)
@@ -258,10 +221,10 @@ namespace Workshop
                     Fill(new Rect(5, y, 929, 51), i % 2 == 0 ? Slate : Ink);
                     Text(new Rect(16, y, 907, 51), lines[i], 16, wrap: true);
                 }
-                Text(new Rect(16, 515, 675, 49), showDetails ? "Still missing when you applied this loadout." :
+                ResultPanel(showDetails ? "Still missing when you applied this loadout." :
                     inventoryWarning ? "Check the crafting result above." : "Select Preview loadout to check what you carry now.",
-                    16, inventoryWarning ? Warn : Secondary);
-                if (outcome.Details.Count > 0 && Button(new Rect(707, 515, 223, 49), showDetails ? "Back to result" : "View details"))
+                    inventoryWarning);
+                if (outcome.Details.Count > 0 && FooterAction(showDetails ? "Back to result" : "View details"))
                 {
                     showDetails = !showDetails;
                     RequestedTab = WorkshopTabs.Inventory;
@@ -362,9 +325,8 @@ namespace Workshop
                     }
                     else
                     {
-                        bool carry = Button(new Rect(420, y + 4, 80, 43), "Carry", !limited);
-                        bool cap = Button(new Rect(502, y + 4, 80, 43), "Up to", limited);
-                        if ((carry || cap) && active.SetLimit(name, cap))
+                        bool cap = Choice(new Rect(420, y + 4, 162, 43), carryChoices, limited ? 1 : 0, 2) == 1;
+                        if (limited != cap && active.SetLimit(name, cap))
                         {
                             SaveLoadout(loadoutView, false);
                             limited = cap;
@@ -394,7 +356,7 @@ namespace Workshop
                     Text(new Rect(16, 515, 675, 49), CanCraft ? "Apply to move items and queue the crafts shown above." :
                         exchange.Changes == 0 ? exchange.RepairIssue ?? "No items to move." :
                         $"{exchange.Changes} slot changes   /   Apply to move items and pay repair costs.", 16, wrap: true);
-                    if ((CanCraft || exchange.Changes > 0) && Button(new Rect(707, 515, 223, 49), "Apply loadout"))
+                    if ((CanCraft || exchange.Changes > 0) && FooterAction("Apply loadout"))
                     {
                         string result = ApplyPreparation(GameManager.Instance.World.GetPrimaryPlayer(), true);
                         cargoVehicle = null;
@@ -406,7 +368,7 @@ namespace Workshop
             else if (inventoryMessage == null && loadoutView == LoadoutView.Supplies && undoRemoval != null && undoOwner == active)
             {
                 Text(new Rect(16, 515, 680, 49), ItemLabel(removedName) + " removed. Inventory unchanged.", 16);
-                if (Button(new Rect(710, 515, 220, 49), "Undo removal"))
+                if (FooterAction("Undo removal"))
                 {
                     undoRemoval();
                     undoRemoval = null;
@@ -445,9 +407,11 @@ namespace Workshop
             }
             Text(new Rect(20, 347, 895, 52), "Selecting a loadout sets Carry targets immediately. Preview before moving items. Choose No loadout to use normal Stash and Restock.", 16, wrap: true);
             if (active == null) return;
+            if (loadoutView == LoadoutView.Delete && Button(new Rect(438, 423, 183, 45), "Cancel"))
+                loadoutView = LoadoutView.Manage;
             if (Button(new Rect(20, 423, 405, 45), "Replace saved toolbelt with current"))
             { active.Belt = toolbelt.Before.Select(SavedItem.Capture).ToArray(); SaveLoadout(LoadoutView.Belt); }
-            else if (Button(new Rect(635, 423, 277, 45), loadoutView == LoadoutView.Delete ? "Confirm deletion" : "Delete loadout"))
+            else if (Button(new Rect(635, 423, 277, 45), loadoutView == LoadoutView.Delete ? "Delete this loadout" : "Delete loadout"))
             {
                 if (loadoutView != LoadoutView.Delete) { loadoutView = LoadoutView.Delete; return; }
                 loadouts.All.Remove(active);

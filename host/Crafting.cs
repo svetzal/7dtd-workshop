@@ -5,6 +5,8 @@ namespace Workshop
     public interface IPlanEditor
     {
         bool InvalidQuantity { get; }
+        bool ChoosingLocation { get; }
+        bool ReviewSubmission(int reserve);
         bool Changed { get; }
         int? RequestedTab { get; set; }
         int PageStep { get; set; }
@@ -29,11 +31,25 @@ namespace Workshop
     {
         static readonly List<CraftProposal> jobs = new List<CraftProposal>();
         public static IReadOnlyList<CraftProposal> Jobs => jobs;
+        static CraftProposal removedJob;
+        static int removedIndex;
+        public static bool CanUndoRemoval => removedJob != null;
+        public static bool UndoRemoval()
+        {
+            if (removedJob == null) return false;
+            jobs.Insert(removedIndex, removedJob);
+            SaveDraft();
+            return true;
+        }
+
         public static bool Remove(int index, int displayedCount)
         {
             if (jobs.Count != displayedCount || index < 0 || index >= jobs.Count) return false;
+            var removed = jobs[index];
             jobs.RemoveAt(index);
             SaveDraft();
+            removedJob = removed;
+            removedIndex = index;
             return true;
         }
         public static bool SetQuantity(int index, string text)
@@ -46,10 +62,11 @@ namespace Workshop
             return true;
         }
 
-        internal static void ResetPlan(ref ModEvents.SWorldShuttingDownData data) { jobs.Clear(); draft = null; DraftWarning = null; }
+        internal static void ResetPlan(ref ModEvents.SWorldShuttingDownData data) { removedJob = null; jobs.Clear(); draft = null; DraftWarning = null; }
 
         internal static List<string> SubmitPlan(ICraftSubmission target)
         {
+            removedJob = null;
             var results = new List<string>();
             for (int i = 0; i < jobs.Count;)
             {

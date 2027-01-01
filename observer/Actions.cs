@@ -70,7 +70,7 @@ namespace WorkshopObserver
         {
             if (!__result || active == null) return;
             Observe(s => s.Action("button", new {
-                control = string.IsNullOrEmpty(value) ? (rect.x == 876 && rect.width == 49 ? "Remove supply" : "Selection")
+                control = string.IsNullOrEmpty(value) ? (rect.x == 876 && rect.width == 49 ? "Remove supply" : rect.x == 289 && rect.width == 37 ? "Remove job" : "Selection")
                     : value.Split(new[] { "   /   " }, StringSplitOptions.None)[0],
                 x = rect.x, y = rect.y
             }));
@@ -97,7 +97,7 @@ namespace WorkshopObserver
                     "DrawProgress" => index == 0 ? "Player queue" : "Workshop order",
                     "DrawBranches" => "Order ingredient",
                     "DrawBoxList" => "Open box",
-                    "DrawJobs" => index == 0 ? "Remove job" : "Select job",
+                    "DrawJobs" => "Select job",
                     "ItemWithCategory" => "Item category",
                     _ => null
                 };

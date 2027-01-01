@@ -44,9 +44,10 @@ You can also set up pins here before your next trip.
 
 ![The Backpack tab for Parts shows Store here beside Engine](images/engine-choose.png)
 
-*Workshop v0.30.0. Select Store here to pin Engines to Parts.*
+*Workshop v0.30.0. The button labelled **Store here** is now **Pin here**.*
 
-Click **Store here** to link an item type to the selected box. Stash and Restock try
+Click **Pin here** to link an item type to the selected box. The rule saves immediately.
+Stash and Restock try
 that box first. A pin does not reserve a backpack slot. Items move only
 when you apply a transfer.
 
@@ -70,7 +71,7 @@ Click **All categories** in Stash, Restock, Storage, Organize or Loadouts > Supp
 Search the list or use the arrows to change categories. Counts show distinct
 item types in the current view. Storage keeps the filter when you switch boxes.
 
-**Stash** and **Apply restock** include only the selected category
+**Stash** and **Restock** include only the selected category
 across all pages. The [backpack shortcuts](reference.md#backpack-shortcuts) always start with all categories.
 The Supplies filter helps you edit Carry quantities. **Preview loadout** still
 checks the entire loadout.
@@ -148,7 +149,7 @@ the box still qualifies as a matching destination.
 Workshop learns the contents of accessible boxes when Workshop scans them.
 The countdown starts when Workshop observes the last stack disappear, including
 a manual withdrawal. Putting the item back resets the countdown. Remembered locations without stock
-expire after seven game days by default. Change the threshold in **Settings > Inventory**.
+expire after seven game days by default. In **Settings > Inventory**, type a number from 1 to 99 and press **Enter** to change the threshold.
 Pins never expire.
 
 Workshop saves associations by block type and position in the world's

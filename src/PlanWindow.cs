@@ -108,7 +108,7 @@ namespace Workshop
 
         public void Draw(int tab, int offset, int rows, string status)
         {
-            if (tab == WorkshopTabs.Craft && GUI.enabled && !Changed && Time.unscaledTime >= nextPreview)
+            if (tab == WorkshopTabs.Craft && GUI.enabled && !Changed && !craftChange.HasValue && Time.unscaledTime >= nextPreview)
             {
                 nextPreview = Time.unscaledTime + 1;
                 RefreshPanel(0);
@@ -131,15 +131,15 @@ namespace Workshop
                 DrawNavigation(tab, status);
                 Fill(new Rect(2, 44, 936, 48), Slate);
                 if (tab != WorkshopTabs.Inventory && !inventoryNeedsScan) RefreshInventory();
-                if (tab == WorkshopTabs.Home && picker != null) { DrawPicker(); return; }
-                if (tab != WorkshopTabs.Home && picker == null) Text(new Rect(17, 44, 350, 48), PanelTitle(tab), 22, Color.white, bold: true);
+                if ((tab == WorkshopTabs.Home || tab == WorkshopTabs.Craft) && picker != null) { DrawPicker(); return; }
+                if (tab != WorkshopTabs.Home && picker == null) Text(new Rect(17, 44, tab == WorkshopTabs.Craft ? 191 : 350, 48), PanelTitle(tab), 22, Color.white, bold: true);
                 if (tab == WorkshopTabs.Settings)
                 {
                     Typing = false;
-                    if (navigation.Settings == SettingsPage.Inventory) DrawInventoryOptions();
+                    if (navigation.Settings == SettingsPage.Inventory) { FinishQuantity(); DrawInventoryOptions(); }
                     else if (navigation.Settings == SettingsPage.Shortcuts) DrawShortcuts();
                     else DrawSettings();
-                    Text(new Rect(16, 574, 800, 32), navigation.Settings == SettingsPage.Inventory ? "Click Save name after editing the overflow box." : "Changes save automatically", 16, Secondary);
+                    Text(new Rect(16, 574, 800, 32), navigation.Settings == SettingsPage.Inventory && editOverflow != inventoryOptions.Overflow ? "Unsaved box name. Save or discard it. Other changes save immediately." : "Changes save immediately.", 16, Secondary);
                     Text(new Rect(800, 574, 124, 32), "Esc close", 16, Secondary, TextAnchor.MiddleRight);
                     return;
                 }
@@ -162,7 +162,7 @@ namespace Workshop
                 if (offset + rows < count && Button(new Rect(128, 575, 40, 31), ">")) PageStep = 1;
                 int skipped = tab == WorkshopTabs.Forges ? forgeSkipped : tab == WorkshopTabs.Craft ? scanSkipped : 0;
                 bool failed = refreshFailed;
-                string hint = tab == WorkshopTabs.Craft ? sourceChoices[(int)Settings.Sources] + "    /    Locked slots protected" :
+                string hint = tab == WorkshopTabs.Craft ? "Draft auto-saves. Submit spends materials." :
                     tab == WorkshopTabs.Inventory && navigation.Inventory == InventoryPage.Find ? "Read only    /    Refreshes every 2 seconds" :
                     tab == WorkshopTabs.Inventory ? "Stash   " + InventoryKeys.Label(false) + "      Restock   " + InventoryKeys.Label(true) :
                     tab == WorkshopTabs.Bases ? (navigation.Stations ? "Player and selected base" : "Select a location to manage its forges") :
@@ -189,6 +189,7 @@ namespace Workshop
 
         void SetCount(string value)
         {
+            craftChange = null;
             quantity = value;
             InvalidQuantity = !XUiC_WorkshopPlan.SetQuantity(selected, value);
             if (InvalidQuantity) return;
@@ -200,6 +201,7 @@ namespace Workshop
         void RemoveProposal(int index)
         {
             if (!XUiC_WorkshopPlan.Remove(index, jobs.Count)) return;
+            craftChange = null;
             jobs.RemoveAt(index);
             results = null;
             resultIndex = 0;
@@ -219,6 +221,7 @@ namespace Workshop
             Fill(new Rect(2, 96, 330, 418), Slate);
             Fill(new Rect(337, 96, 601, 418), Slate);
             Text(new Rect(16, 98, 292, 36), "PLANNED JOBS", 16, Color.white, TextAnchor.MiddleLeft, true);
+            string removeHint = null;
             if (jobs.Count == 0)
             {
                 if (Button(new Rect(393, 49, 320, 38), "Manage bases")) OpenLocations();
@@ -245,10 +248,8 @@ namespace Workshop
                     Text(new Rect(68, y + 29, 216, 25), $"{(job.ActualCrafts > 0 ? job.ActualCrafts : job.Count):N0} crafts    /    " +
                         job.Site.Name, 14, job.Warning == null ? Secondary : Color.white);
                     var remove = new Rect(289, y + 11, 37, 38);
-                    bool hover = remove.Contains(Event.current.mousePosition);
-                    Fill(remove, hover ? Blocked : Ink);
-                    Text(remove, "×", 24, hover ? Color.white : Secondary, TextAnchor.MiddleCenter, true);
-                    if (GUI.Button(remove, GUIContent.none, GUIStyle.none))
+                    if (remove.Contains(Event.current.mousePosition)) removeHint = "Remove " + job.Name + " from this plan only.";
+                    if (RemoveButton(remove))
                     {
                         RemoveProposal(i);
                         return;
@@ -256,12 +257,15 @@ namespace Workshop
                     if (GUI.Button(new Rect(3, y, 282, 60), GUIContent.none, GUIStyle.none)) SelectJob(i);
                 }
                 var row = jobs[selected];
-                if (Button(new Rect(393, 49, 320, 38), (row.Proposal.Location == null ? "Auto   /   " : "Base   /   ") + row.Site.Name + "   >"))
+                if (Selector(new Rect(393, 49, 320, 38),
+                    (row.Proposal.Location == null ? "Auto   /   " : "Base   /   ") + row.Site.Name,
+                    () => CraftLocations(row))) return;
+                if (Button(new Rect(212, 49, 174, 38), comparing ? "Back to job" : "Compare bases"))
                 {
                     comparing = !comparing;
                     choicePage = 0;
-                    Typing = false;
                     GUI.FocusControl(null);
+                    Typing = false;
                 }
                 if (comparing) DrawLocations(row);
                 else DrawJob(row);
@@ -269,17 +273,33 @@ namespace Workshop
             Fill(new Rect(2, 518, 936, 48), Cell);
             if ((history.Warning ?? XUiC_WorkshopPlan.DraftWarning) is string warning)
                 Text(new Rect(16, 518, 910, 48), warning, 16, Color.white, bold: true, wrap: true);
+            else if (craftChange.HasValue)
+                ChangedPreview(craftChange.Value, "Nothing queued. Review the plan before submitting again.");
+            else if (XUiC_WorkshopPlan.CanUndoRemoval)
+            {
+                Text(new Rect(16, 518, 680, 48), removeHint ?? "Job removed. Submitted orders are unchanged.", 16);
+                if (FooterAction("Undo removal") && XUiC_WorkshopPlan.UndoRemoval())
+                {
+                    selected = -1;
+                    Changed = true;
+                    comparing = false;
+                    GUI.FocusControl(null);
+                }
+            }
+            else if (jobs.Count > 0 && !comparing && (Typing || new Rect(639, 138, 107, 46).Contains(Event.current.mousePosition)))
+                Text(new Rect(16, 518, 910, 48), "Click the outlined number to type a quantity. Press Enter to finish.", 16);
+            else if (removeHint != null) Text(new Rect(16, 518, 910, 48), removeHint, 16);
             else if (jobs.Count > 0 && jobs[selected].Tree != null && (results == null || results.Count == 0))
                 Text(new Rect(16, 518, 910, 48), jobs[selected].Warning == null ? "Leave unlocked backpack space for pickup. Follow each step in Progress." : CraftPlan.ShortageHint(jobs, jobs[selected]), 16, Secondary, wrap: true);
             else if (results != null && results.Count > 0)
             {
-                Text(new Rect(16, 520, 728, 44), results[resultIndex], 16, Color.white, TextAnchor.MiddleLeft, true, true);
-                if (results.Count > 1 && Button(new Rect(754, 523, 175, 36), $"Result {resultIndex + 1}/{results.Count}  >"))
+                ResultPanel(results[resultIndex], false);
+                if (results.Count > 1 && FooterAction($"Result {resultIndex + 1}/{results.Count}  >"))
                     resultIndex = (resultIndex + 1) % results.Count;
             }
             else if (jobs.Count > 0 && jobs[selected].Comparison != null)
                 Text(new Rect(16, 518, 910, 48), jobs[selected].Comparison, 15, Secondary);
-            else Text(new Rect(16, 518, 910, 48), "Add jobs with the recipe hammer. Click × to remove a planned job. Submit checks stock and fuel.", 16);
+            else Text(new Rect(16, 518, 910, 48), "Add jobs with the recipe hammer. Use the trash button to remove a planned job. Submit checks stock and fuel.", 16);
         }
 
         void DrawJob(CraftRow row)
@@ -287,24 +307,11 @@ namespace Workshop
             Fill(new Rect(339, 98, 90, 91), Cell);
             Icon(new Rect(343, 102, 82, 82), row.Icon);
             Text(new Rect(441, 96, 484, 45), row.Name, 22, Color.white, TextAnchor.MiddleLeft, true);
-            Text(new Rect(441, 140, 96, 42), "Crafts\nClick to type", 14, Color.white, bold: true);
+            Text(new Rect(441, 140, 96, 42), "Crafts", 16, Color.white, bold: true);
             int count = row.Count;
             if (Button(new Rect(540, 140, 50, 42), "-10")) SetCount(Math.Max(1, count - 10).ToString());
-            if (Button(new Rect(594, 140, 40, 42), "-")) SetCount(Math.Max(1, count - 1).ToString());
-            number ??= new GUIStyle(GUI.skin.textField) { fontSize = 21, alignment = TextAnchor.MiddleCenter };
-            if (Typing && Event.current.type == EventType.KeyDown &&
-                (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter))
-            {
-                GUI.FocusControl(null);
-                Event.current.Use();
-            }
-            Fill(new Rect(639, 138, 107, 46), InvalidQuantity ? Red : Gold);
-            Fill(new Rect(641, 140, 103, 42), Ink);
-            GUI.SetNextControlName("WorkshopQuantity");
-            var typed = GUI.TextField(new Rect(641, 140, 103, 42), quantity, number);
-            Typing = GUI.GetNameOfFocusedControl() == "WorkshopQuantity";
-            if (typed != quantity) SetCount(typed);
-            if (Button(new Rect(751, 140, 40, 42), "+")) SetCount(Math.Min(short.MaxValue, count + 1).ToString());
+            QuantityInput(new Rect(641, 140, 103, 42), "WorkshopQuantity", count, 1, short.MaxValue,
+                value => SetCount(value.ToString()), quantity, InvalidQuantity);
             if (Button(new Rect(795, 140, 55, 42), "+10")) SetCount(Math.Min(short.MaxValue, count + 10).ToString());
             if (Button(new Rect(854, 140, 74, 42), "+100")) SetCount(Math.Min(short.MaxValue, count + 100).ToString());
             Fill(new Rect(338, 192, 599, 35), Ink);

@@ -91,7 +91,7 @@ namespace Workshop
                 return;
             }
             if (inventoryMessage != null) return;
-            Text(new Rect(14, 515, 604, 49), "General storage takes unmatched loot. Lock backpack slots to keep spare gear.", 15, Secondary, wrap: true);
+            Text(new Rect(14, 515, 604, 49), "Changes save immediately. General storage takes unmatched loot.", 15, Secondary, wrap: true);
             if (Button(new Rect(625, 515, 305, 49), box.General ? "Stop general storage" : "Use as general storage"))
             {
                 CheckBox(box, key);
@@ -115,8 +115,7 @@ namespace Workshop
                     "No eligible items in this view." : "No matches. Select All categories to see other items.", 17, Secondary);
 
             int count = storageView == StorageView.Contents ? homeItems.Count(r => r.Local?.Pinned != true) : 0;
-            if (count > 0 && Button(new Rect(711, 515, 220, 49),
-                filter.Selected == ItemCategories.All ? $"Pin all contents ({count})" : $"Pin filtered ({count})"))
+            if (count > 0 && FooterAction(filter.Selected == ItemCategories.All ? $"Pin all contents ({count})" : $"Pin filtered ({count})"))
             {
                 var current = CheckBox(box, key);
                 int added = StorageRow.PinContents(inventory.Memory, key, current, homeItems);
@@ -126,7 +125,7 @@ namespace Workshop
             }
             if (string.IsNullOrEmpty(inventoryMessage))
             {
-                Text(new Rect(14, 515, 690, 24), "Pins guide Stash and supply Restock. Equipment pins apply to Stash only.", 15);
+                Text(new Rect(14, 515, 690, 24), "Pin here saves immediately. No items move. Equipment pins apply to Stash only.", 15);
                 Text(new Rect(14, 539, 690, 24), loadouts.Active == null ?
                     "Restock tops up existing stacks. Set Carry in Loadouts to refill from zero." :
                     "Restock follows Carry quantities from " + loadouts.Active.Name + ".", 15, Secondary);

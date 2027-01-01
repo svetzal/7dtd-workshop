@@ -367,7 +367,7 @@ namespace Workshop
 
         internal sealed class PreviewChanged : InvalidOperationException
         {
-            public PreviewChanged(string reason) : base(reason + " Review the updated preview.") {}
+            public PreviewChanged(string reason) : base(reason + " Nothing moved. Review the updated preview.") {}
         }
 
         public void Apply(LoadoutExchange fresh, Action save)

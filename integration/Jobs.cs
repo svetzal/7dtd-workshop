@@ -122,7 +122,15 @@ class Jobs : ICraftSubmission
         var routes = CraftPlan.Preview(sites, pair, null);
         Check(routes[0].Site == cheapSite.Site && routes[1].Site == fast.Site &&
             routes.All(r => r.Warning == null), "Mixed plan lost explicit destinations");
+        Check(CraftPlan.Change(routes, CraftPlan.Preview(sites, pair, null)) == null,
+            "Identical plan demanded another confirmation");
+        var rerouted = CraftPlan.Change(routes, playerRows);
+        Check(rerouted.HasValue && rerouted.Value.Before != rerouted.Value.After && !slot.HasRecipe(),
+            "Changing the crafting destination did not request review");
         pack[0].count = 4;
+        var shortage = CraftPlan.Change(routes, CraftPlan.Preview(sites, pair, null));
+        Check(shortage.HasValue && shortage.Value.Before == "Ready" && pack[0].count == 4,
+            "Changed supply did not stop for review");
         Check(CraftPlan.Preview(sites, pair, null)[1].Warning != null, "Shared backpack double counted");
         fast.Bins.Clear();
         pack[0].count = 6;
@@ -1221,10 +1229,15 @@ class Jobs : ICraftSubmission
         XUiC_WorkshopPlan.Edit(true, false, dinner, 2, 1);
         Check(!XUiC_WorkshopPlan.Remove(1, 2) && !XUiC_WorkshopPlan.Remove(-1, 3) &&
             !XUiC_WorkshopPlan.Remove(3, 3) && jobs.Count == 3, "Stale removal changed the plan");
+        var original = jobs[1];
+        Check(XUiC_WorkshopPlan.Remove(1, 3) && XUiC_WorkshopPlan.UndoRemoval() &&
+            jobs.Count == 3 && jobs[1] == original && jobs[1].Count == 125 && !XUiC_WorkshopPlan.UndoRemoval(),
+            "Undo must restore the exact proposal once at its original position");
         Check(XUiC_WorkshopPlan.Remove(1, 3) && jobs.Count == 2 && jobs[0].Recipe == mix &&
             jobs[1].Recipe == dinner && jobs[1].Count == 2 && jobs[1].Tier == 1, "Removed wrong duplicate");
         var target = new Jobs();
         var results = XUiC_WorkshopPlan.SubmitPlan(target);
+        Check(!XUiC_WorkshopPlan.UndoRemoval(), "Submission left a stale undo");
         Check(results.Count == 2 && results[0].Contains("Out of cement") && results[1].Contains("Queued"),
             "Blocked job prevented next job");
         XUiC_WorkshopPlan.SubmitPlan(target);

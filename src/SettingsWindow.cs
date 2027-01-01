@@ -8,12 +8,8 @@ namespace Workshop
         static readonly string[] sourceChoices = { "Storage first", "Backpack first", "Storage only" };
         static readonly string[] deliveryChoices = { "Leave in Output", "At base", "Remote" };
 
-        int Choice(int y, string[] choices, int selectedIndex)
-        {
-            for (int i = 0; i < choices.Length; i++)
-                if (Button(new Rect(302 + i * 207, y, 201, 44), choices[i], selectedIndex == i)) return i;
-            return selectedIndex;
-        }
+        int Choice(int y, string[] choices, int selectedIndex) =>
+            Choice(new Rect(302, y, 615, 44), choices, selectedIndex);
 
         void DrawSettings()
         {

@@ -17,13 +17,18 @@ Start in the game's Crafting window. Each click on the hammer adds a separate jo
 5. Select a job on the left.
 6. Click the outlined number beside **Crafts**. Type a number from 1 to 32,767 and press **Enter**.
    For example, type `500` for 500 crafts. The step buttons also change the quantity.
-7. Click the location above the job details to compare bases or assign the job.
+7. Select **Compare bases** to check time and costs. Click the location name to search for a base.
 
 Plan updates once a second. Workshop recalculates the ingredients and the work for each station.
 In the [Forged Iron example](images/crafting-forged-iron.png), the game counter stays at one.
 Workshop can use smelted units in nearby forges.
 
-Click **×** to remove a planned job. Workshop recalculates the remaining jobs. Orders already in Progress keep running.
+Click the trash icon to remove a planned job. Orders in Progress keep running.
+Select **Undo removal** before you edit or submit the plan to restore the job in its original position.
+
+Workshop saves the draft automatically. If the location, ingredients or availability change
+when you select **Submit plan**, Workshop shows the change and queues nothing.
+Review the new plan before you submit again.
 
 ## Craft without a workbench
 

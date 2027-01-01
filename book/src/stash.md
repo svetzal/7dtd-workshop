@@ -58,12 +58,14 @@ On **Home**, choose **Stash loot** to put items away. Choose **Restock supplies*
 **Needs attention** shows shortages, partial moves and items without a destination.
 Expand **Keeping** to check locked slots and supplies reserved for your loadout.
 
-**Stash** and **Apply restock** affect every page in the selected category, including collapsed groups.
+**Stash** and **Restock** affect every page in the selected category, including collapsed groups.
 To limit a transfer, select **Change options** and choose a category. You can also change the base or vehicle here.
 
 1. Check the base and the source or destination.
 2. Review the quantities and boxes on each page. If the transfer changes, check the revised preview.
-3. Click **Stash** or **Apply restock**. Items that do not fit stay at their source.
+3. Check the button before you click. **Stash** and **Restock** move items.
+   **Restock + craft** also spends ingredients. **Queue crafts** starts crafting without a transfer.
+   Items that do not fit stay at their source.
 4. Check the quantities and boxes on the receipt. Stash shows how many slots you freed in each inventory.
    If you still need space, [choose a box for items with no matching storage](#give-an-engine-a-home).
 5. Click **New preview** to continue.
@@ -228,7 +230,7 @@ For example, you stash 2,000 Iron. If 200 fit in an existing stack, Workshop can
 
 **Existing stacks only** fills partial stacks. **Overflow** uses Allow new stacks first, then
 sends leftovers to containers labelled `[Overflow]`. To change that label, edit
-**Overflow box name** in **Settings > Inventory** and click **Save name**. Matching ignores case
+**Overflow box name** in **Settings > Inventory** and click **Save name**. Click **Discard** to keep the previous name. Matching ignores case
 and surrounding spaces. An overflow box is reserved for Overflow deposits and
 does not learn new homes. Restock can draw from it.
 

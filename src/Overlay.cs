@@ -130,6 +130,18 @@ namespace Workshop
             RequestedTab = Navigation.AfterSubmission(results.Count, jobs.Count);
         }
 
+        (string Before, string After)? craftChange;
+        public bool ChoosingLocation => picker != null && navigation.Current == WorkshopTabs.Craft;
+
+        public bool ReviewSubmission(int reserve)
+        {
+            var shown = jobs;
+            Scan(reserve);
+            craftChange = CraftPlan.Change(shown, jobs);
+            if (craftChange.HasValue) results = null;
+            return !craftChange.HasValue;
+        }
+
         public string Submit(CraftProposal proposal)
         {
             var world = GameManager.Instance.World;

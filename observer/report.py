@@ -2,7 +2,6 @@
 import argparse
 from html import escape
 import json
-import journey_review as journeys
 from pathlib import Path
 
 ROOT = Path.home() / ".workshop-observer"
@@ -26,7 +25,6 @@ def clock(ms):
 
 
 def review(events):
-    journeys = json.loads((Path(__file__).resolve().parents[1] / "capture/journeys.json").read_text())
     preview = receipt = None
     for index, event in enumerate(events):
         name = event["event"]
@@ -49,10 +47,7 @@ def review(events):
             yield index, "Review the Stash interruption"
         elif name == "stash.receipt":
             if preview and preview["source"] == event["source"] and event["items"]:
-                journey = "first_haul" if event["source"] == "backpack" else "unload_vehicle"
-                steps = [step["interaction"] for step in journeys[journey]]
-                if steps == ["review_haul", "stash"]:
-                    yield index, f'Possible {journey} · {clock(event["ms"] - preview["ms"])} from latest preview'
+                yield index, f'{event["items"]} items · {clock(event["ms"] - preview["ms"])} from latest preview'
             preview = None
             receipt = event if event["items"] else None
         elif name == "container.open" and receipt:
@@ -94,35 +89,50 @@ def format_row(row):
     return f"{mode} · {row['quantity']} {row['item']}"
 
 
-def session_review(path, events, stage, offline):
-    def phase(file):
-        tag = file.with_suffix(".stage")
-        return tag.read_text().strip() if tag.exists() else "unclassified"
-
-    if stage:
-        path.with_suffix(".stage").write_text(stage)
-    stage = phase(path)
-    history = []
-    skipped = 0
-    for file in path.parent.glob("*.jsonl"):
-        if file == path or phase(file) != stage:
+def friction(events):
+    panels = []
+    for i, event in enumerate(events):
+        name = event["event"]
+        if name.startswith("panel.") or name in ("workshop.close", "stop"):
+            panels.append((name, i))
+            if name in ("workshop.close", "stop"):
+                panels.clear()
+            if len(panels) >= 3 and panels[-3][0] == name != panels[-2][0]:
+                yield i, "Backtrack · " + " → ".join(p[6:] for p, _ in panels[-3:])
+    for i, event in enumerate(events):
+        if event["event"] != "stash.preview" or not event.get("items"):
             continue
-        try:
-            other = read_session(file.read_text(encoding="utf-8-sig"))
-            if other[-1]["event"] == "stop":
-                history.append(journeys.evidence(other))
-        except (OSError, ValueError, KeyError, TypeError):
-            skipped += 1
-    rows, source = journeys.catalog(offline)
-    result = journeys.comparison(events, history, rows, source, stage)
-    if skipped:
-        result += f"<p>Skipped {skipped} unreadable recordings.</p>"
-    return result
+        for j in range(i + 1, len(events)):
+            later = events[j]
+            if later["event"] in ("stash.preview", "stash.receipt", "stop"):
+                break
+            if later["ms"] - event["ms"] > 60000:
+                break
+            if later["event"] == "container.open":
+                yield i, "Container opened after a Stash preview without a receipt · check for a manual transfer"
+                break
+    # Group consecutive clicks even when saves or inventory samples fall between them.
+    clicks = [(i, e) for i, e in enumerate(events) if e["event"] in ("button", "workshop.close", "stop")
+              or e["event"].startswith("panel.")]
+    start = 0
+    while start < len(clicks):
+        i, e = clicks[start]
+        end = start + 1
+        if e["event"] == "button":
+            control = e["details"]["control"]
+            while (end < len(clicks) and clicks[end][1].get("details", {}).get("control") == control
+                   and clicks[end][1]["ms"] - clicks[end-1][1]["ms"] <= 10000):
+                end += 1
+            if end - start >= 3:
+                label = "Next page" if control == ">" and e["details"].get("y") == 575 else control
+                yield i, f"{end-start} consecutive clicks · {label}"
+        start = end
 
 
-def render(events, analysis=""):
+def render(events, stage="unclassified"):
+    clicks = sum(e["event"] == "button" for e in events)
     links = "".join(f'<li><a href="#e{i}">{clock(events[i]["ms"])} · {escape(reason)}</a></li>'
-                    for i, reason in sorted([*review(events), *journeys.friction(events)]))
+                    for i, reason in sorted([*review(events), *friction(events)]))
     rows = []
     for i, event in enumerate(events):
         detail = describe(event)
@@ -135,7 +145,7 @@ a,h2{{color:#9edbcb}}table{{border-collapse:collapse;width:100%;font-variant-num
 td,th{{text-align:left;padding:.5rem;border-bottom:1px solid #415056}}
 summary{{cursor:pointer;color:#9edbcb}}td{{overflow-wrap:anywhere}}tr:target{{background:#725328}}tr{{scroll-margin-top:35vh}}</style>
 <h1>Workshop Observer</h1>{state} · {clock(events[-1]['ms'])} elapsed
-{analysis}
+· {clicks} button clicks · Stage {escape(stage)}
 <h2>Moments to review</h2><ul>{links or '<li>No flagged moments</li>'}</ul>
 <p>Repeated clicks and backtracking can be deliberate. A later container visit may be unrelated.</p>
 <h2>Timeline</h2><p>Slots count occupied stacks. Units count individual items.
@@ -147,15 +157,17 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("session", type=Path, nargs="?")
     parser.add_argument("--stage", choices=["early", "mid", "late", "unclassified"],
-                        help="Remember this play stage for local comparisons")
-    parser.add_argument("--offline", action="store_true", help="Use the local capture map without ET")
+                        help="Remember this play stage beside the recording")
     args = parser.parse_args()
     path = args.session or max(ROOT.glob("*.jsonl"), key=lambda p: p.stat().st_mtime, default=None)
     if not path:
         parser.error("No sessions found. Enter a solo world with Observer installed.")
     try:
         events = read_session(path.read_text(encoding="utf-8-sig"))
-        html = render(events, session_review(path, events, args.stage, args.offline))
+        tag = path.with_suffix(".stage")
+        if args.stage:
+            tag.write_text(args.stage)
+        html = render(events, tag.read_text().strip() if tag.exists() else "unclassified")
     except (ValueError, OSError) as error:
         parser.error(str(error))
     output = path.with_suffix(".html")

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Workshop Session Review"
+  short_description: "Review Observer evidence against player journeys"
+  default_prompt: "Use $workshop-session-review to review the latest solo session for UX friction and compare it with ET journeys."

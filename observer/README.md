@@ -28,33 +28,21 @@ If a Workshop callback fails during a planner reload, **observer.gap** marks the
 gap in the timeline. Recording continues. Check later actions before you infer
 what the player did during the gap.
 
-## Compare sessions with ET
+## Review player journeys with an agent
+
+The HTML report runs offline and reads only the selected recording and its stage label.
+It shows elapsed time, button counts, transfers and moments worth checking.
+Regenerate an older report to remove its automatic journey labels.
 
 Run `python3 -B observer/report.py --stage mid` to label the latest recording.
 Choose `early`, `mid`, `late` or `unclassified`. The label stays beside the JSONL in a local
 `.stage` file. Pass a JSONL path to label or review an earlier recording.
-Reports compare finished sessions in the same folder and stage. Unlabelled sessions form their own group.
 
-The report reads `et list journeys --all --json` from the project root. No recording goes to ET.
-Use `--offline` to skip the lookup. If ET is unavailable, the report uses the local capture map.
-New or changed ET step sequences need an evidence mapping before they count.
-
-For **Switch gear for a different job**, Observer needs an earlier loadout name, a
-different selection, an applied exchange and a matching result. **View details**
-is evidence of checking the result. A player who leaves after reading the summary
-will show a partial journey even if they packed everything they needed.
-
-Expand a journey name to read the scenario. Follow the step links to inspect the timeline.
-Matches cover the observed sequence. Verify the intended goal and outcome with the player.
-For example, a backpack transfer can match the first haul after the player has built several bases.
-A partial sequence can mean a missing observation. Loadout saves can match a later ready receipt
-in the same recording. Other sequences reset on closing Workshop or reloading the planner.
-
-Review three or more consecutive clicks, backtracking and manual container visits for friction.
-Three distinct actions or panels within two minutes, including a recorded action, form a possible
-new path when they recur in two finished sessions. Check these against existing journeys.
-Retirement review requires three starts in separate finished sessions with another matched journey
-for the same ET goal and no matches for the candidate. Review the evidence before changing ET.
+Ask the agent to review the latest session or name the recordings to compare.
+The [Workshop session review skill](../.agents/skills/workshop-session-review/SKILL.md)
+uses the current ET narratives and steps to interpret the evidence. It can suggest
+new journeys, variations and candidates for retirement. Review these before editing ET.
+Generating a report never invokes an agent or contacts ET.
 
 ## What the record means
 
@@ -85,10 +73,6 @@ actions without a button event.
 A preview can repeat when Workshop checks the inventory again on Apply. A skipped craft can
 mean an existing job is already queued. The report links skipped crafts and failures at the top.
 Earlier recordings cannot provide these details.
-
-The report compares Stash previews and positive receipts with the two-step haul paths
-in [the capture map](../capture/journeys.json). It cannot establish intent, confirm the
-guide's exact items or recognize every detour. The recorder itself never contacts ET.
 
 ## Privacy and recovery
 

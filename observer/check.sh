@@ -18,7 +18,7 @@ dotnet "$sdk/Roslyn/bincore/csc.dll" -nologo -warnaserror -nostdlib "${refs[@]}"
 clang -arch x86_64 integration/mono.c -o "$work/mono"
 (cd "$work" && ./mono "$runtime/libmonobdwgc-2.0.dylib" "$managed" "$runtime/libmono-native.dylib" "$work/Checks.exe") > "$work/runtime.log" || { tail -30 "$work/runtime.log"; exit 1; }
 python3 -B -m unittest discover -s observer
-python3 -B observer/report.py --offline "$work/session.jsonl"
+python3 -B observer/report.py "$work/session.jsonl"
 python3 - "$work/session.jsonl" <<'PY'
 import json
 from pathlib import Path
@@ -56,7 +56,7 @@ assert one("loadout.apply")["details"]["spend"]
 assert "Inventory changed" in one("loadout.failed")["details"]["error"]
 html = path.with_suffix(".html").read_text()
 assert "Workshop observation gap" in html
-assert "Possible first_haul" in html and "Base &lt;Repair&gt;" in html and "Up to · 20000 casinoCoin" in html
+assert "first_haul" not in html and "20 items ·" in html and "Base &lt;Repair&gt;" in html and "Up to · 20000 casinoCoin" in html
 assert "resourceWood · Missing station" in html and "empty → 23 resourceWood" in html
 print("Observer transfer, reload, bookmark, clicks, loadout, craft decisions and timeline passed.")
 PY

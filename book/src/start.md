@@ -80,9 +80,9 @@ If you want to keep some Wood, put five more in a locked slot.
 2. Look under **Moving** for 30 Wood and the name of your box.
 3. If you locked a slot, expand **Keeping**. Check that the five Wood will stay with you.
 
-![Stash moves 30 Wood to Materials and leaves five Wood in a locked slot](images/first-keeping.png)
+![Stash 30 items will move 30 Wood to Materials and leave five Wood in a locked slot](images/first-keeping.png)
 
-*Workshop v0.33.0+r1. The locked stack stays in your backpack.*
+*Workshop v0.34.0+r1. The locked stack stays in your backpack.*
 
 **Stash** moves eligible items on every page of the selected category, including collapsed groups.
 Check the other moves first.

@@ -51,6 +51,10 @@ Check **Restocked** for the amounts Workshop added to your backpack.
 For example, you can start repairs with 1,000 Concrete Mix and 500 Cobblestone Rocks
 even if you still need ammo.
 
+![Base Repair result shows a Lead shortage for Robotic Turret Ammo above two restocked supplies](images/repair-result.png)
+
+*Workshop v0.34.0+r1. You received the building materials. Select **View details** to check how much ammo you still need.*
+
 The result shows the first two supplies Workshop skipped and the reasons.
 For example, if Vegetable Stew needs Murky Water, add it to an unlocked slot and apply again.
 Select **View details** to check all missed targets and their causes.
@@ -90,6 +94,10 @@ You need an Auger for base repairs. Save it in your backpack to keep your usual 
 2. Select **Find / add...** and search for Auger.
 3. Check the quality, box and slot. Select **Choose** beside the Auger you want.
 4. For a spare, select **+**. **Carry 2** includes your chosen Auger and one other Auger.
+
+![Base Repair supplies show one chosen Auger and none in the backpack](images/gear-saved.png)
+
+*Workshop v0.34.0+r1. The Auger is saved in the loadout. Apply the loadout to put it in your backpack.*
 
 If either Auger will do, select **Add / Auger / Any** in step 3.
 Workshop prefers higher quality, then less wear. Locked backpack tools count first.
@@ -143,9 +151,9 @@ Select **Preview loadout** to try again.
   is missing, Workshop keeps the current item in that slot and continues with other supplies.
   Protected slots and insufficient space for displaced items can still block the exchange.
 
-![Hunting supplies with Find / add, a Remove button for each item and Carry 5 for Vegetable Stew](images/loadouts.png)
+![Hunting supplies with Carry and Up to buttons, editable quantities and a trash icon on each row](images/loadouts.png)
 
-*Workshop v0.33.0+r1. You have two Vegetable Stew. Restock can take three more to reach five.*
+*Workshop v0.34.0+r1. You have two Vegetable Stew. Restock can take three more to reach five.*
 
 ## Prepare with one shortcut
 
@@ -250,9 +258,9 @@ The same loadout must be active, crafting must be on and the slot must accept th
 Keep the backpack and toolbelt slots unlocked. With **Leave in Output**, collect
 the items from **Output** at the workstation and apply the loadout again.
 
-![Hunting toolbelt with a quality 4 rifle in slot 1 and five First Aid Bandages in slot 4](images/toolbelt.png)
+![Hunting toolbelt with a quantity field set to five First Aid Bandages in slot 4](images/toolbelt.png)
 
-*Workshop v0.30.0. Change the quantity in slot 4 to adjust the bandages on your belt. Your backpack target stays the same.*
+*Workshop v0.34.0+r1. Change the quantity in slot 4 to adjust the bandages on your belt. Your backpack target stays the same.*
 
 ## Upgrade and repair gear
 

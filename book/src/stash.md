@@ -72,9 +72,9 @@ Stash counts a slot as free only when the whole stack leaves it. Combining two p
 
 A pin takes priority even if Restock just emptied a different box.
 
-![Stash shows Pin to box beside four proposed moves and two collapsed stacks under Keeping](images/stash.png)
+![Stash shows Select beside four proposed moves and two collapsed stacks under Keeping](images/stash.png)
 
-*Workshop v0.33.0+r1. Hunting keeps five First Aid Bandages. The pin sends the other three to Medical.*
+*Workshop v0.34.0+r1. Hunting keeps five First Aid Bandages. The pin sends the other three to Medical.*
 
 ![Restock preview for Hunting with 22 items coming from three boxes](images/restock.png)
 
@@ -123,9 +123,9 @@ You can pin Engines to a box without leaving Stash.
 1. Open **Home > Stash loot**. Find the Engine under **Needs attention**.
 2. If you use **Existing stacks only**, open **Change options** and select **Allow new stacks**.
 
-![Engine under Needs attention with No matching storage and a Pin to box button](images/engine-missing.png)
+![Engine under Needs attention with No matching storage and a Select button](images/engine-missing.png)
 
-*Workshop v0.33.0+r1. The Engine stays in your backpack until you apply the stash.*
+*Workshop v0.34.0+r1. The Engine stays in your backpack until you apply the stash.*
 
 <!-- journey place_engine choose_box -->
 
@@ -133,12 +133,20 @@ You can pin Engines to a box without leaving Stash.
    Check that **Destination** shows Parts. Select **Save rule for 1 type**.
    The Engine stays in your backpack.
 
+![Choose a box with Parts available and a reminder that nothing moves yet](images/engine-picker.png)
+
+*Workshop v0.34.0+r1. Select Parts to return to Stash. Check the destination before you save the rule.*
+
 For an Engine, the picker lists regular boxes with a free, unlocked slot.
 If none qualify, free a slot and select **Refresh**.
 
 <!-- journey place_engine review_haul -->
 
 4. Check the updated preview. Look for **Parts +1** and **Pinned**. Check the other moves too.
+
+![Stash shows Parts +1, Pinned and the Stash 1 item button](images/engine-review.png)
+
+*Workshop v0.34.0+r1. The pin is saved. The Engine is still in your backpack.*
 
 <!-- journey place_engine stash -->
 
@@ -165,9 +173,9 @@ To unload only the vehicle, select its name without **Backpack +**.
 7. Check the source below each held quantity. The category filter applies to both sources.
 8. Review the totals on all pages.
 
-![Combined Stash with Pin to box beside 30 Wood from the backpack and 70 from a Minibike](images/vehicle-stash.png)
+![Combined Stash with Select beside 30 Wood from the backpack and 70 from a Minibike](images/vehicle-stash.png)
 
-*Workshop v0.33.0+r1. Both stacks go to Materials. Expand **Keeping** to see what stays in your backpack.*
+*Workshop v0.34.0+r1. Both stacks go to Materials. Expand **Keeping** to see what stays in your backpack.*
 
 <!-- journey unload_vehicle stash -->
 

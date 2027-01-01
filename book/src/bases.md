@@ -20,9 +20,9 @@ For example, you can leave your forges running at Home and assign a crafting job
 Select a location on the left to rename it, change its radius or manage its forges.
 Each saved base keeps its own reserve. Auto-load starts off each session. You can run it at several bases at once.
 
-![Home, Outpost and Quarry with different radii and forge reserves](images/locations.png)
+![Home shows Saved and a 15 m radius beside the list of bases](images/locations.png)
 
-*Workshop v0.30.0. Home covers 15 m. Select Outpost to change its radius without changing Home.*
+*Workshop v0.34.0+r1. Home covers 15 m. Select Outpost to change its radius without changing Home.*
 
 ## Choose where to craft
 

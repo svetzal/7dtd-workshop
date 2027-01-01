@@ -123,9 +123,9 @@ without moving tools.
    Select **Cancel** to return to Storage.
 3. Review the receipt. Select **New preview** to check for remaining moves.
 
-![Three proposed moves combine Wood and route Glue and Wood to Materials](images/organize.png)
+![Apply 3 moves will combine Wood and route Glue and Wood to Materials](images/organize.png)
 
-*Workshop v0.30.0. Read the moves in order. Workshop combines 30 Wood with 80 in Supplies, then moves all 110 to Materials. The three moves free three slots.*
+*Workshop v0.34.0+r1. Read the moves in order. Workshop combines 30 Wood with 80 in Supplies, then moves all 110 to Materials. The three moves free three slots.*
 
 **Combine** packs compatible partial stacks together in the same box.
 **Pinned** moves an item to a box you pinned for it. **Category** uses a Stash

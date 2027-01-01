@@ -53,6 +53,7 @@ namespace Workshop
                     !File.Exists(Path.Combine(save, "WorkshopBases.txt")) &&
                     !File.Exists(Path.Combine(save, "WorkshopBase.txt"))) return;
                 view.Refresh(Payload, 25);
+                Bases.Restore((IForgeAutomation)view.Current);
                 stale = false;
             }
             catch (Exception error) { stale = true; Debug.LogException(error); }
@@ -135,8 +136,16 @@ namespace Workshop
                 offset = 0;
             }
             bool refresh = dispatch || toggle || refreshKey;
-            if (planner && !changeReserve && (click || (alt && Input.GetKeyDown(KeyCode.Backslash))))
-                run.Toggle(world, view.Current as IForgeAutomation, stale);
+            if (planner && !stale && !changeReserve && (click || (alt && Input.GetKeyDown(KeyCode.Backslash))) &&
+                view.Current is IForgeAutomation automation)
+            {
+                try { Bases.Toggle(automation); }
+                catch (Exception error)
+                {
+                    Debug.LogException(error);
+                    GameManager.ShowTooltip(player, "Could not save Auto-load. Previous setting kept.", false, false, 4f);
+                }
+            }
             foreach (var site in Bases.Locations)
             {
                 if (!site.Automatic) continue;
@@ -161,7 +170,7 @@ namespace Workshop
                 {
                     Debug.LogException(failure);
                     stale = true;
-                    Bases.StopAll();
+                    Bases.PauseAll("Background update failed");
                 }
             }
             if (blocked || (toggle && open))
@@ -184,11 +193,8 @@ namespace Workshop
                         : null;
                     bool changed = view.Refresh(Payload, reserve);
                     if (results != null && view.Current is ICraftSubmission updated) updated.ShowResults(results);
-                    if (changed)
-                    {
-                        Bases.StopAll();
-                        Debug.Log($"[Workshop] Loaded diagnostics revision {view.Revision}.");
-                    }
+                    Bases.Restore((IForgeAutomation)view.Current, changed);
+                    if (changed) Debug.Log($"[Workshop] Loaded diagnostics revision {view.Revision}.");
                     stale = false;
                     if (shortcut && view.Current is IInventoryView storage)
                     {
@@ -208,7 +214,7 @@ namespace Workshop
                 catch (Exception failure)
                 {
                     Debug.LogException(failure);
-                    Bases.StopAll();
+                    Bases.PauseAll("Refresh failed");
                     stale = true;
                 }
                 if (toggle) tab = WorkshopTabs.Opening(shortcut && !stale && view.Current is IInventoryView,
@@ -223,7 +229,7 @@ namespace Workshop
                 catch (Exception failure)
                 {
                     Debug.LogException(failure);
-                    Bases.StopAll();
+                    Bases.PauseAll("Scan failed");
                     stale = true;
                 }
             }

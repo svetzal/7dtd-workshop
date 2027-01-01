@@ -37,6 +37,8 @@ def review(events):
         details = event.get("details", {})
         if name in ("craft.skipped", "craft.failed", "loadout.failed"):
             yield index, " · ".join(filter(None, (details.get("item"), details.get("reason") or details.get("error"))))
+        if name == "forge.auto" and details["state"] == "paused":
+            yield index, f'{details["location"]} · Auto-load paused · {details["reason"]}'
         if name == "loadout.scan" and details.get("blocked"):
             yield index, details["blocked"]
         if name == "stash.preview":

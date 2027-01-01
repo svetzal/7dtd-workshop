@@ -37,6 +37,11 @@ assert [e["event"] for e in events if "details" not in e] == [
     "start", "backpack", "planner", "panel.stash", "stash.preview", "stash.warning",
     "backpack", "stash.receipt", "container.open", "container", "planner", "workshop.close",
     "bookmark", "container.close", "panel.loadouts", "backpack", "panel.craft", "observer.gap", "observer.gap", "stop"]
+forge = [e["details"] for e in events if e["event"] == "forge.auto"]
+assert [(e["state"], e["reason"], e["reserve"]) for e in forge] == [
+    ("on", "Switched on", 25), ("on", "Reserve changed", 75),
+    ("paused", "Workshop error", 75), ("off", "Switched off", 75)]
+assert all(e["location"] == "Base 1" for e in forge)
 assert events[7]["slots"] == 0 and one("stash.receipt")["items"] == 20 and one("container")["units"] == 23
 assert events[11]["revision"] == 2 and one("bookmark")["ms"] == 5000
 assert [e["details"]["control"] for e in events if e["event"] == "button"] == ["Remove supply", "Remove job", "Apply loadout", "Apply loadout", "Apply loadout"]

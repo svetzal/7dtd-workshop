@@ -4,6 +4,11 @@ using UnityEngine;
 
 namespace Workshop
 {
+    public interface IForgeAutomation
+    {
+        string Replenish(WorkshopBase site, int reserve, HashSet<TileEntityWorkstation> lit);
+    }
+
     // A saved location owns its observer and Auto run independently of the UI selection.
     public sealed class WorkshopBase
     {
@@ -18,6 +23,9 @@ namespace Workshop
         public int Radius { get; internal set; }
         public int Reserve => Run.Reserve;
         public bool Automatic => Run.Active;
+        public string AutoPause => Run.PauseReason;
+        internal bool AutoLoad;
+        internal readonly HashSet<TileEntityWorkstation> Lit = new HashSet<TileEntityWorkstation>();
         public bool Active => observer != null;
         public string Coordinates => $"{Math.Floor(center.x)}, {Math.Floor(center.y)}, {Math.Floor(center.z)}";
         int Reach => (Radius + 15) / 16;

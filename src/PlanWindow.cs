@@ -406,7 +406,12 @@ namespace Workshop
                 Text(new Rect(x + 53, 115, 98, 23), $"{board.Stock.Unlocked[material]:N0}", 18, Color.white, TextAnchor.MiddleLeft, true);
                 Text(new Rect(x + 53, 138, 98, 17), $"Usable {board.Stock.Auto[material]:N0}", 13);
             }
-            Text(new Rect(12, 156, 920, 31), board.Summary, 16, Secondary);
+            if (Bases.Selected?.AutoPause is string reason)
+            {
+                Fill(new Rect(3, 156, 936, 31), Blocked);
+                Text(new Rect(12, 156, 920, 31), $"Paused: {reason}. Check the log. Refresh, then turn off and on to retry.", 15);
+            }
+            else Text(new Rect(12, 156, 920, 31), board.Summary, 16, Secondary);
             Text(new Rect(12, 184, 920, 30), board.Fuel, 16);
             if (board.Rows.Count == 0)
                 Text(new Rect(15, 325, 910, 48), $"No forges within {Radius} m", 22, Secondary, TextAnchor.MiddleCenter);

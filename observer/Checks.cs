@@ -170,6 +170,14 @@ class Checks
         Set(loader, "<Revision>k__BackingField", 2);
         record.Sample(14, bag, box, host);
         record.Bookmark(15);
+        var forgeWorld = (World)FormatterServices.GetUninitializedObject(typeof(World));
+        Bases.Open(".", forgeWorld, 15);
+        Bases.Add("private-box", default, 15);
+        Bases.Toggle(view);
+        Bases.SetReserve(3);
+        Bases.PauseAll("Workshop error");
+        Bases.Toggle(view);
+        Bases.Close();
         record.Sample(16, bag, null, null);
         var button = AccessTools.Method(typeof(Diagnostics), "Button");
         var game = new Harmony("Observer.Checks");

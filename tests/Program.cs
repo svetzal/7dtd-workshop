@@ -278,10 +278,10 @@ Check(LoadOrder.FuelItems(101, 100, 10) == 2 && LoadOrder.FuelItems(101, 100, 1)
 var auto = new ForgeRun();
 var session = new object();
 int passes = 0;
-string Pass() => (++passes).ToString();
+string Pass(int reserve) => (++passes).ToString();
 auto.Tick(session, true, false, 0);
 Check(passes == 0 && !auto.Active, "No transfers before opt-in");
-auto.Start(session, Pass);
+auto.Start(session, Pass, "Switched on");
 auto.Tick(session, true, false, 0);
 auto.Tick(session, true, false, 1);
 auto.Tick(session, true, true, 2);
@@ -291,17 +291,17 @@ Check(passes == 2, "Resume after access ends");
 auto.Tick(session, false, false, 5);
 auto.Tick(session, true, false, 7);
 Check(passes == 2 && !auto.Active, "A visitor ends the run until re-enabled");
-auto.Start(session, Pass);
+auto.Start(session, Pass, "Switched on");
 auto.Tick(new object(), true, false, 9);
 Check(!auto.Active && passes == 2, "Never carry an active run into another world");
-auto.Start(session, Pass);
+auto.Start(session, Pass, "Switched on");
 auto.Stop();
 auto.Tick(session, true, false, 10);
 Check(passes == 2, "Stop survives the next pass");
-auto.Start(session, () => throw new InvalidOperationException());
+auto.Start(session, _ => throw new InvalidOperationException(), "Switched on");
 try { auto.Tick(session, true, false, 11); }
 catch (InvalidOperationException) {}
-Check(!auto.Active && auto.Status.Contains("Stopped"), "Stop on a transfer error");
+Check(!auto.Active && auto.Status == "Paused" && auto.PauseReason.Contains("InvalidOperationException"), "Stop on a transfer error");
 
 // A large iron reserve elsewhere must not make this forge keep taking lead.
 var local = BatchForge(1);
@@ -332,37 +332,17 @@ Check(mixed.Any(b => b.Forge == lowLead && b.Material == MaterialKind.Lead) &&
     "Send lead to the forge that is low on it");
 
 var button = new ForgeRun();
-var factory = new SelectedStrategy();
-Check(button.ButtonLabel == "Auto-load OFF", "Start with a visible off state");
-Check(button.Reserve == 25, "Protect a quarter stack by default");
-button.Select(3);
-button.Toggle(session, factory, true);
-Check(!button.Active, "Stale scans cannot start a run");
-button.Toggle(session, null, false);
-Check(!button.Active, "A view without automation cannot start a run");
-button.Toggle(session, factory, false);
-button.Tick(session, true, false, 20);
-Check(button.ButtonLabel == "Auto-load ON" && button.Status == "On   75%", "Click starts selected reserve");
-button.Toggle(session, factory, false);
-button.Tick(session, true, false, 25);
-Check(button.ButtonLabel == "Auto-load OFF" && button.Status == "Off", "Second click stops replenishment");
-button.Select(0);
-button.Toggle(session, factory, false);
-button.Tick(session, true, false, 30);
-Check(button.Status == "On   0%", "Restart with the newly selected strategy");
-
+Check(button.ButtonLabel == "Auto-load OFF" && button.Reserve == 25, "Default off with a quarter reserved");
+button.Start(session, percent => $"{percent}%", "Switched on");
+double forgeTime = 20;
 foreach (var (index, expected) in new[] { (4, "100%"), (1, "25%"), (3, "75%"), (2, "50%"), (0, "0%") })
 {
     button.Select(index);
-    Check(!button.Active, "Changing strategy stops automatic loading");
-    button.Toggle(session, factory, false);
+    button.Tick(session, true, false, forgeTime);
     button.Select(index);
-    button.Tick(session, true, false, 40);
-    Check(button.Active && button.Status == "On   " + expected,
-        "A direct choice starts the requested strategy and reselecting it keeps it running");
+    Check(button.ButtonLabel == "Auto-load ON" && button.Status == "On   " + expected,
+        "A running forge must use the revised reserve without a restart");
+    forgeTime += 2;
 }
-
-sealed class SelectedStrategy : IForgeAutomation
-{
-    public Func<string> CreatePass(int percent) => () => $"{percent}%";
-}
+button.Stop();
+Check(button.ButtonLabel == "Auto-load OFF" && button.Status == "Off", "Explicit stop");

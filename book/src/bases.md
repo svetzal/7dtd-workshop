@@ -20,7 +20,9 @@ For example, you can leave your forges running at Home and assign a crafting job
 Select a location on the left to rename it, change its radius or manage its forges.
 Select **Save changes** to keep your edits or **Discard** to restore the saved values.
 
-Each saved base keeps its own reserve. Auto-load starts off each session. You can run it at several bases at once.
+Each saved base keeps its own reserve and Auto-load setting.
+When you enter the solo world, Workshop resumes Auto-load at each base where you enabled it.
+**Nearby** starts off each session.
 
 ![Home shows Saved and a 15 m radius beside the list of bases](images/locations.png)
 
@@ -54,7 +56,7 @@ forges, running Auto-load or tracking work and pickup. It releases idle location
 A radius up to 15 m requires 9 active chunks. Larger radii require 25. Loading
 several bases at once can affect game performance.
 
-Workshop stores names, positions, radii, reserves and idle shutdown settings in the world's
+Workshop stores names, positions, radii, reserves, Auto-load and idle shutdown settings in the world's
 `WorkshopBases.txt`. It imports the previous single pin as **Home Base**.
 
 Before you resize or remove a base, finish its orders and turn off Auto-load.

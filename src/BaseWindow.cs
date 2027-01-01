@@ -114,7 +114,7 @@ namespace Workshop
                 Fill(rect, site == editing ? Selected : rect.Contains(Event.current.mousePosition) ? Cell : Ink);
                 Text(new Rect(16, y, 228, 36), site.Name, 18, Color.white, bold: true);
                 Text(new Rect(246, y, 90, 36), $"{site.Radius} m", 16, Secondary, TextAnchor.MiddleRight);
-                string status = site.Automatic ? "Auto-load on" : site.Active ? "Active" : "Idle";
+                string status = site.AutoPause != null ? "Auto paused" : site.Automatic ? "Auto-load on" : site.Active ? "Active" : "Idle";
                 Text(new Rect(16, y + 34, 319, 32), (site == Bases.Nearby ? "Around you" : site.Coordinates) +
                     $"   /   {status}   /   {site.Reserve}%", 14, Secondary);
                 if (GUI.Button(rect, GUIContent.none, GUIStyle.none))

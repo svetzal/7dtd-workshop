@@ -18,13 +18,18 @@ namespace WorkshopObserver
 
         internal static void Attach(Session session, Type view, Type loader, Type overlay)
         {
+            bool starting = active != session;
             active = session;
             if (installed.Add(loader))
             {
                 After(loader, "Refresh", nameof(Refresh));
+                var run = loader.Assembly.GetType("Workshop.ForgeRun");
+                if (run?.GetMethod("Transition", BindingFlags.NonPublic | BindingFlags.Instance) != null)
+                    After(run, "Transition", nameof(AutoLoad));
                 DirectButtons(overlay, "DrawSubmit", "DrawForgeControls");
             }
             Install(view);
+            if (starting) Observe(s => s.ForgeState(loader.Assembly, null));
         }
 
         internal static void Detach(Session session)
@@ -65,6 +70,9 @@ namespace WorkshopObserver
 
         static void Refresh(object __instance) =>
             Observe(s => Install(AccessTools.Property(__instance.GetType(), "Current").GetValue(__instance).GetType()));
+
+        static void AutoLoad(object __instance) =>
+            Observe(s => s.ForgeState(__instance.GetType().Assembly, __instance));
 
         static void Clicked(bool __result, Rect rect, string value)
         {
@@ -136,6 +144,26 @@ namespace WorkshopObserver
     internal sealed partial class Session
     {
         internal string ActionFailure;
+
+        internal void ForgeState(Assembly assembly, object changed)
+        {
+            var bases = assembly.GetType("Workshop.Bases");
+            if (!(bases?.GetProperty("Locations")?.GetValue(null) is IEnumerable locations)) return;
+            int index = -1;
+            foreach (var site in locations)
+            {
+                index++;
+                var run = Read(site, "Run");
+                if (changed != null && run != changed) continue;
+                var reason = run.GetType().GetProperty("Reason")?.GetValue(run) as string;
+                if (reason == null) continue;
+                Action("forge.auto", new {
+                    location = index == 0 ? "Nearby" : "Base " + index,
+                    state = (bool)Read(run, "Active") ? "on" : Read(run, "PauseReason") != null ? "paused" : "off",
+                    reserve = Read(run, "Reserve"), reason, snapshot = changed == null
+                });
+            }
+        }
 
         internal void Action(string name, object details)
         {

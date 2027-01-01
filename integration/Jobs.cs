@@ -4,8 +4,11 @@ using System.Linq;
 using System.Runtime.Serialization;
 using Workshop;
 
-class Jobs : ICraftSubmission
+class Jobs : ICraftSubmission, IForgeAutomation
 {
+    public string Replenish(WorkshopBase site, int reserve, HashSet<TileEntityWorkstation> lit) =>
+        site.Name + " " + reserve;
+
     public void ShowResults(List<string> results) {}
     public int successful, submitted;
     public string Submit(CraftProposal proposal)
@@ -865,17 +868,29 @@ class Jobs : ICraftSubmission
         Watch(148, 158);
         Check(!stove.isBurning, "Removing the overlap did not restore shutdown");
         stove.isBurning = true;
-        mine.Run.Start(world, () => "Mine");
+        var automation = new Jobs();
+        Bases.Select(mine);
+        Bases.Toggle(automation);
         Bases.Select(firstBase);
-        firstBase.Run.Start(world, () => "Home");
+        Bases.Toggle(automation);
         Bases.SetReserve(2);
         Manage(true, false, true);
-        Check(firstBase.Active && !firstBase.Automatic && mine.Automatic && mine.Active && mine.Reserve == 75,
+        Check(firstBase.Active && firstBase.Automatic && mine.Automatic && mine.Active && mine.Reserve == 75,
             "One base changed another base's automation or unloaded active work");
+        Manage(true, false, false);
+        Check(firstBase.Active && mine.Active, "Changing reserve unloaded an active base");
+        Bases.Restore(new Jobs(), true);
+        firstBase.Run.Tick(world, true, false, 1);
+        mine.Run.Tick(world, true, false, 1);
+        Check(firstBase.Run.Status.EndsWith(" 50") && mine.Run.Status == "On   Mine 75",
+            "Reload ran the wrong base or reserve");
+        Bases.Toggle(automation);
         Manage(true, false, false);
         Check(!firstBase.Active && mine.Active, "Idle base retained chunks");
         Manage(false, false, false);
         Check(chunks.m_ObservedEntities.Single() == other && !mine.Automatic, "Observer or Auto leaked into multiplayer");
+        Bases.Restore(automation);
+        Check(!mine.Automatic && mine.AutoPause != null, "Reload cleared the solo safety pause");
         try { Bases.Edit("Hilltop", 30, true, false); throw new Exception("Changed radius during an order"); }
         catch (ArgumentException) { }
         Bases.Edit("Hilltop", 30, false, false);
@@ -900,13 +915,31 @@ class Jobs : ICraftSubmission
         Bases.Close();
         System.IO.File.WriteAllText(System.IO.Path.Combine(secondSave, "WorkshopBases.txt"), "Old pin\t1 2 3\t15\t75");
         Bases.Open(secondSave, world, 15);
-        Check(Bases.Selected.ShutDownIdle && Bases.Selected.Reserve == 75 && Bases.Selected.Name == "Old pin",
+        Bases.Restore(automation);
+        Check(!Bases.Selected.Automatic && Bases.Selected.ShutDownIdle && Bases.Selected.Reserve == 75 && Bases.Selected.Name == "Old pin",
             "Existing saved bases should default to idle shutdown");
         Bases.Close();
         Bases.Open(save, world, 5);
         Check(Bases.Selected.Name == "Hilltop" && Bases.Selected.Radius == 30 && Bases.Selected.Reserve == 50 &&
             !Bases.Selected.ShutDownIdle && Bases.Locations[2].ShutDownIdle && Bases.Locations[2].Name == "Mine" && Bases.Locations[2].Reserve == 75 &&
             Bases.Locations.All(b => !b.Active && !b.Automatic), "Base settings did not persist independently");
+        Bases.Restore(automation);
+        Check(!Bases.Selected.Automatic && Bases.Locations[2].Automatic && !Bases.Nearby.Automatic,
+            "Saved automation did not resume independently");
+        Bases.Select(Bases.Locations[2]);
+        var blockedFile = System.IO.Path.Combine(save, "WorkshopBases.txt.tmp");
+        System.IO.Directory.CreateDirectory(blockedFile);
+        try { Bases.Toggle(automation); throw new Exception("Disabled Auto-load without saving"); }
+        catch (Exception error) when (error is UnauthorizedAccessException || error is System.IO.IOException) {}
+        finally { System.IO.Directory.Delete(blockedFile); }
+        Check(Bases.Selected.Automatic && Bases.Selected.AutoLoad, "Failed save changed the running preference");
+        Bases.Toggle(automation);
+        Bases.Select(Bases.Nearby);
+        Bases.Toggle(automation);
+        Bases.Close();
+        Bases.Open(save, world, 5);
+        Bases.Restore(automation);
+        Check(Bases.Locations.All(b => !b.Automatic), "Explicit stop or session-only Nearby lost");
         XUiC_WorkshopPlan.Edit(true, false, Make(1), 1, 0);
         XUiC_WorkshopPlan.Jobs[0].Location = Bases.Selected;
         try { Bases.Remove(false); throw new Exception("Removed assigned location"); }

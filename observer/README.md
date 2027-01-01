@@ -56,6 +56,15 @@ means Workshop accepted a click. The panel is the last sampled panel. Unlabelled
 use a generic label and the control position within Workshop. Keyboard shortcuts can run
 actions without a button event.
 
+## Investigate a forge pause
+
+Find **forge.auto** in the timeline. Each entry includes the state, reason and reserve.
+**Nearby** and numbered bases identify locations without recording their names or coordinates.
+The number follows the current base list and can change if you remove a base.
+
+A snapshot shows the last known state when recording began. A paused run also appears
+in the report highlights. A normal wait between loads does not change the switch.
+
 ## Investigate a missing craft
 
 1. Select the loadout and open **Preview loadout**. Bookmark the moment and select **Apply loadout**.

@@ -14,7 +14,11 @@ If you chose **Leave in Output**, collect the bars from **Output** at the forge.
 
 ## Check the next load
 
-Auto-load starts off. Press **Alt+J**. Open **Crafting > Forges** to see the next proposed load.
+Press **Alt+J**. Open **Crafting > Forges** to see the next proposed load.
+
+Auto-load starts off for new bases and for older saves without an Auto-load setting.
+After you enable it at a saved base, it resumes when you enter that solo world.
+You do not need to open Workshop. **Nearby** starts off each session.
 The preview leaves the station queues and storage unchanged.
 
 Each material box shows the unlocked total in accessible storage at the selected base.
@@ -29,7 +33,7 @@ Workshop keeps your page selected while it still has forges.
 Auto-load can relight a forge you put out by hand if material remains. Stop Auto-load before you work on a forge yourself.
 
 1. Under **Keep / box**, choose **0%**, **25%** (default), **50%**, **75%** or **100%**.
-   Changing the reserve refreshes the preview and stops Auto-load. Clicking the highlighted reserve leaves Auto-load unchanged.
+   If Auto-load is on, the next load uses the new reserve.
 2. Check the proposed loads.
 3. Click **Auto-load OFF** at the top right to start. The switch moves right and reads **Auto-load ON**.
 4. Press **Esc** to close Workshop and resume character control. Auto-load keeps running.
@@ -40,8 +44,13 @@ Auto-load can relight a forge you put out by hand if material remains. Stop Auto
 
 Every two seconds, Workshop checks the forges and storage within the selected radius.
 With Nearby, walking away stops new transfers to out-of-range forges. Returning resumes them. An open game window or a paused game suspends transfers.
-If another player joins, the world changes, the reserve changes, new code loads or an
-update fails, start again with **Alt+Backslash**.
+A planner reload keeps Auto-load running at each enabled base.
+
+If another player joins or a transfer fails, Workshop pauses Auto-load.
+When you are back in solo play, open **Crafting > Forges** and read the reason.
+For an error, check the game log and press **Alt+Down** to refresh.
+Select **Turn off** to clear the pause. Check the reserve and proposed loads
+before you select **Auto-load OFF** to restart.
 
 Only unlocked storage slots supply plain raw materials, coal and wood. Workshop uses
 coal first, then wood, crediting the burn time already in each forge. It skips busy forges,

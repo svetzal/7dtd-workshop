@@ -152,12 +152,10 @@ namespace Workshop
             return error == null ? null : row.Site.Name + "   /   " + error;
         }
 
-        public Func<string> CreatePass(int reservePercent)
+        public string Replenish(WorkshopBase site, int reserve, HashSet<TileEntityWorkstation> lit)
         {
-            var lit = new HashSet<TileEntityWorkstation>();
             var world = GameManager.Instance.World;
-            var site = Bases.Selected;
-            return () => Survey.Replenish(world, world.GetPrimaryPlayer(), reservePercent, lit, site);
+            return Survey.Replenish(world, world.GetPrimaryPlayer(), reserve, lit, site);
         }
 
         public int LineCount(int tab) => tab switch

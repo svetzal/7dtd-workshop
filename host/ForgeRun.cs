@@ -3,51 +3,49 @@ using System;
 namespace Workshop
 {
     // The host owns the cadence. A refreshed view can never start a second loop.
-    public interface IForgeAutomation
-    {
-        Func<string> CreatePass(int reservePercent);
-    }
-
     internal sealed class ForgeRun
     {
-        Func<string> pass;
+        Func<int, string> pass;
         object world;
         double due;
         public bool Active => pass != null;
         public string Status { get; private set; } = "Off";
-
+        public string PauseReason { get; private set; }
+        public string Reason { get; private set; }
         public static readonly int[] Reserves = { 0, 25, 50, 75, 100 };
         public int ReserveIndex { get; private set; } = 1;
         public int Reserve => Reserves[ReserveIndex];
+        public string ButtonLabel => Active ? "Auto-load ON" : PauseReason != null ? "Turn off" : "Auto-load OFF";
 
         public void Select(int index)
         {
             if (index == ReserveIndex) return;
-            Stop();
             ReserveIndex = index;
+            if (Active) Transition("Reserve changed");
         }
 
-        public string ButtonLabel => Active ? "Auto-load ON" : "Auto-load OFF";
-
-        public void Toggle(object session, IForgeAutomation automation, bool stale)
-        {
-            if (Active) Stop();
-            else if (!stale && automation != null) Start(session, automation.CreatePass(Reserve));
-        }
-
-        public void Start(object session, Func<string> replenish)
+        public void Start(object session, Func<int, string> replenish, string reason)
         {
             world = session;
             pass = replenish;
             due = 0;
-            Status = "Starting";
+            PauseReason = null;
+            Transition(reason);
         }
 
-        public void Stop(string status = "Off")
+        public void Stop(string reason = "Switched off", bool pause = false)
         {
+            if (!Active && PauseReason == null) return;
             pass = null;
             world = null;
-            Status = status;
+            PauseReason = pause ? reason : null;
+            Transition(reason);
+        }
+
+        void Transition(string reason)
+        {
+            Reason = reason;
+            Status = Active ? "Starting" : PauseReason != null ? "Paused" : "Off";
         }
 
         public void Tick(object session, bool solo, bool paused, double now)
@@ -55,15 +53,15 @@ namespace Workshop
             if (!Active) return;
             if (!solo || !ReferenceEquals(world, session))
             {
-                Stop();
+                Stop(solo ? "World changed" : "Solo play required", true);
                 return;
             }
             if (paused || now < due) return;
             due = now + 2;
-            try { Status = "On   " + pass(); }
-            catch
+            try { Status = "On   " + pass(Reserve); }
+            catch (Exception error)
             {
-                Stop("Stopped - check game log");
+                Stop("Transfer failed (" + error.GetType().Name + ")", true);
                 throw;
             }
         }

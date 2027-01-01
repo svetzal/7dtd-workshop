@@ -3,6 +3,11 @@ from report import read_session, render
 
 
 class Timeline(unittest.TestCase):
+    def test_forge_pause_names_the_cause(self):
+        html = render([dict(ms=0, event="forge.auto", details={
+            "location": "Base 2", "state": "paused", "reason": "Workshop error"})])
+        self.assertIn("Base 2 · Auto-load paused · Workshop error", html)
+
     def test_automatic_stages_are_separate_from_submissions_and_pickup(self):
         events = [dict(ms=i, event="craft." + name, details={"plan": 1})
                   for i, name in enumerate(["queued", "stage", "stage", "completed"])]

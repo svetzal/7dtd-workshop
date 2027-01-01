@@ -7,6 +7,9 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Saved bases remember Auto-load across solo sessions. Nearby starts off each session.
+  Changing the reserve or reloading the planner keeps Auto-load running.
+  Forges shows why a run paused and how to restart it.
 - Type quantities in outlined fields, including the number of days to remember empty boxes.
   Discard an unsaved overflow name or cancel removal of a base or loadout.
 - Search for a crafting location or select **Compare bases**. Use the trash icon

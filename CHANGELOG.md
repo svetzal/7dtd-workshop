@@ -18,6 +18,10 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Click the outlined **Crafts** field to type a batch size. The plan identifies
+  shared shortages and names the recipe that needs a missing ingredient.
+- See skipped supplies and their causes directly on the loadout result.
+
 - Select several item types in Stash, check the destination and save one rule
   before moving anything. Select all unmatched items to give them the same home.
 - Type supply and toolbelt quantities. Choose **Carry** or **Up to** side by side

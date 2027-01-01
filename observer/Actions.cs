@@ -127,8 +127,8 @@ namespace WorkshopObserver
         static void Transferred(object __instance) => Observe(s => s.Moved(__instance, false));
         static void Decision(object __result, int shortage) => Observe(s => s.Decision(__result, shortage));
 
-        static void Station(Recipe original, int count, int plan, object preview, bool byHand, string __result) =>
-            Observe(s => s.Attempt(original, count, byHand ? "Player" : "Station", preview != null, plan, __result));
+        static void Station(Recipe original, int count, int plan, object preview, bool byHand, object continuation, string __result) =>
+            Observe(s => s.Attempt(original, count, byHand ? "Player" : "Station", preview != null, plan, __result, continuation != null));
         static void Player(Recipe recipe, int requested, object preview, string __result) =>
             Observe(s => s.Attempt(recipe, requested, "Player", preview != null, null, __result));
     }
@@ -186,6 +186,62 @@ namespace WorkshopObserver
             });
         }
 
+        readonly HashSet<(string item, string ingredient)> shortages = new HashSet<(string, string)>();
+
+        void PlanShortages(object view)
+        {
+            if (!(Read(view, "jobs") is IEnumerable jobs)) return;
+            var visible = new HashSet<(string, string)>();
+            foreach (var job in jobs)
+            {
+                if (!(Read(job, "Tree") is IEnumerable tree)) continue;
+                string item = (string)Read(job, "Name");
+                foreach (var row in tree)
+                {
+                    if (!(row.GetType().GetField("Shortage")?.GetValue(row) is true)) continue;
+                    string ingredient = (string)Read(row, "Name");
+                    visible.Add((item, ingredient));
+                    if (shortages.Add((item, ingredient)))
+                        Action("craft.shortage", new { item, ingredient });
+                }
+            }
+            shortages.IntersectWith(visible);
+        }
+
+        sealed class OrderState
+        {
+            public int Number;
+            public bool Complete, Delivered;
+        }
+
+        readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, OrderState> orders =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<object, OrderState>();
+        int nextOrder;
+
+        // Read the live history without patching station or inventory transactions.
+        void TrackOrders(object view)
+        {
+            var history = Read(view, "history");
+            if (history == null) return;
+            foreach (object job in (IEnumerable)Read(history, "Jobs"))
+            {
+                var state = orders.GetValue(job, _ => new OrderState { Number = ++nextOrder });
+                if (state.Delivered) continue;
+                var parts = (IList)Read(job, "Stations");
+                if (parts.Count == 0) continue;
+                bool complete = !state.Complete && (int)Read(job, "Done") == (int)Read(job, "Total");
+                if (!complete && !state.Complete) continue;
+                bool delivered = parts.Cast<object>().All(part => (bool)Read(part, "Delivered"));
+                if (!complete && !delivered) continue;
+                var details = new { order = state.Number, plan = Read(job, "Plan"), item = Read(job, "Name"),
+                    crafts = Read(job, "Total"), revision };
+                if (complete) Action("craft.completed", details);
+                if (delivered) Action("craft.delivered", details);
+                state.Complete = true;
+                state.Delivered = delivered;
+            }
+        }
+
         internal void Decision(object order, int shortage)
         {
             bool possible = Read(order, "Recipe") != null;
@@ -195,9 +251,9 @@ namespace WorkshopObserver
             });
         }
 
-        internal void Attempt(Recipe recipe, int crafts, string queue, bool preview, int? plan, string error)
+        internal void Attempt(Recipe recipe, int crafts, string queue, bool preview, int? plan, string error, bool continuation = false)
         {
-            Action(preview ? "craft.checked" : error == null ? "craft.queued" : "craft.failed", new {
+            Action(preview ? "craft.checked" : error != null ? "craft.failed" : continuation ? "craft.stage" : "craft.queued", new {
                 item = recipe.GetOutputItemClass().GetItemName(), recipe.craftingArea, queue, crafts,
                 plan = !preview && error == null && queue == "Station" ? plan : null, error,
                 ingredients = recipe.ingredients?.Select(i => new {

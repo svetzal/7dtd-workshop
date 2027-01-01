@@ -42,6 +42,19 @@ namespace Workshop
 
     internal static class CraftPlan
     {
+        public static string ShortageHint(List<CraftRow> jobs, CraftRow selected)
+        {
+            const string fallback = "Have excludes locked slots and earlier jobs. Resolve the red warning before submitting.";
+            if (selected.Tree == null) return fallback;
+            foreach (var row in selected.Tree.Where(r => r.Shortage))
+            {
+                var other = jobs.FirstOrDefault(j => j != selected && j.Tree?.Any(r =>
+                    r.Shortage && r.Ingredient.itemValue.type == row.Ingredient.itemValue.type) == true);
+                if (other != null) return $"Also short of {row.Name} in {other.Name}. Add supplies to unlocked slots and refresh.";
+            }
+            return fallback;
+        }
+
         // One proposed entry costs one queue slot, regardless of its multiplier.
         public static Dictionary<CraftStation, int> Split(List<CraftStation> stations, Recipe recipe,
             int count, double seconds, Func<CraftStation, int> capacity)

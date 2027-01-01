@@ -270,7 +270,7 @@ namespace Workshop
             if ((history.Warning ?? XUiC_WorkshopPlan.DraftWarning) is string warning)
                 Text(new Rect(16, 518, 910, 48), warning, 16, Color.white, bold: true, wrap: true);
             else if (jobs.Count > 0 && jobs[selected].Tree != null && (results == null || results.Count == 0))
-                Text(new Rect(16, 518, 910, 48), jobs[selected].Warning == null ? "Leave unlocked backpack space for pickup. Follow each step in Progress." : "Have excludes locked slots and earlier jobs. Resolve the red warning before submitting.", 16, Secondary);
+                Text(new Rect(16, 518, 910, 48), jobs[selected].Warning == null ? "Leave unlocked backpack space for pickup. Follow each step in Progress." : CraftPlan.ShortageHint(jobs, jobs[selected]), 16, Secondary, wrap: true);
             else if (results != null && results.Count > 0)
             {
                 Text(new Rect(16, 520, 728, 44), results[resultIndex], 16, Color.white, TextAnchor.MiddleLeft, true, true);
@@ -287,10 +287,10 @@ namespace Workshop
             Fill(new Rect(339, 98, 90, 91), Cell);
             Icon(new Rect(343, 102, 82, 82), row.Icon);
             Text(new Rect(441, 96, 484, 45), row.Name, 22, Color.white, TextAnchor.MiddleLeft, true);
-            Text(new Rect(441, 141, 80, 40), "Crafts", 17, Secondary);
+            Text(new Rect(441, 140, 96, 42), "Crafts\nClick to type", 14, Color.white, bold: true);
             int count = row.Count;
-            if (Button(new Rect(517, 140, 54, 42), "-10")) SetCount(Math.Max(1, count - 10).ToString());
-            if (Button(new Rect(574, 140, 42, 42), "-")) SetCount(Math.Max(1, count - 1).ToString());
+            if (Button(new Rect(540, 140, 50, 42), "-10")) SetCount(Math.Max(1, count - 10).ToString());
+            if (Button(new Rect(594, 140, 40, 42), "-")) SetCount(Math.Max(1, count - 1).ToString());
             number ??= new GUIStyle(GUI.skin.textField) { fontSize = 21, alignment = TextAnchor.MiddleCenter };
             if (Typing && Event.current.type == EventType.KeyDown &&
                 (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter))
@@ -298,13 +298,15 @@ namespace Workshop
                 GUI.FocusControl(null);
                 Event.current.Use();
             }
+            Fill(new Rect(639, 138, 107, 46), InvalidQuantity ? Red : Gold);
+            Fill(new Rect(641, 140, 103, 42), Ink);
             GUI.SetNextControlName("WorkshopQuantity");
-            var typed = GUI.TextField(new Rect(619, 140, 104, 42), quantity, number);
+            var typed = GUI.TextField(new Rect(641, 140, 103, 42), quantity, number);
             Typing = GUI.GetNameOfFocusedControl() == "WorkshopQuantity";
             if (typed != quantity) SetCount(typed);
-            if (Button(new Rect(726, 140, 43, 42), "+")) SetCount(Math.Min(short.MaxValue, count + 1).ToString());
-            if (Button(new Rect(772, 140, 62, 42), "+10")) SetCount(Math.Min(short.MaxValue, count + 10).ToString());
-            if (Button(new Rect(837, 140, 91, 42), "+100")) SetCount(Math.Min(short.MaxValue, count + 100).ToString());
+            if (Button(new Rect(751, 140, 40, 42), "+")) SetCount(Math.Min(short.MaxValue, count + 1).ToString());
+            if (Button(new Rect(795, 140, 55, 42), "+10")) SetCount(Math.Min(short.MaxValue, count + 10).ToString());
+            if (Button(new Rect(854, 140, 74, 42), "+100")) SetCount(Math.Min(short.MaxValue, count + 100).ToString());
             Fill(new Rect(338, 192, 599, 35), Ink);
             if (row.Tree != null && !InvalidQuantity)
             {

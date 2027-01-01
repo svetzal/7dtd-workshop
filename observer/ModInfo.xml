@@ -3,5 +3,5 @@
   <DisplayName value="Workshop Observer"/>
   <Description value="Records solo Workshop clicks, loadouts, transfers and crafting locally. Alt+F9 toggles recording. Alt+F10 bookmarks."/>
   <Author value="svetzal"/>
-  <Version value="0.3.0"/>
+  <Version value="0.4.0"/>
 </xml>

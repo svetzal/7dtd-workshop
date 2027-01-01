@@ -18,17 +18,19 @@ namespace Workshop
             Summary = ready ? active.Name + " ready." : active.Name + "   /   " +
                 (current.Ready ? current.Summary : $"Applied   /   {current.Gaps.Count} still to fix");
             Packed.Add(exchange.TransferSummary);
+            var skipped = orders.Where(o => o.Recipe == null).Select(o => label(o.Name) + "   /   " + o.Summary).ToList();
+            Packed.AddRange(skipped.Take(2));
             Packed.AddRange(exchange.Restocked.Select(item => "Restocked   /   " + item));
             Packed.AddRange(exchange.EquipmentChanges);
             if (crafting.Length > 0) Packed.Add(crafting);
             if (exchange.RepairIssue != null) Details.Add(exchange.RepairIssue);
             Details.AddRange(current.Gaps);
-            foreach (var order in orders.Where(o => o.Recipe == null))
-                Details.Add(label(order.Name) + "   /   " + order.Summary);
+            Details.AddRange(skipped);
             Message = Summary + " " + (exchange.Restocked.Count == 0 ? exchange.TransferSummary :
                 "Restocked " + string.Join(", ", exchange.Restocked.Take(2)) +
                 (exchange.Restocked.Count > 2 ? $" +{exchange.Restocked.Count - 2} more." : "."));
             if (crafting.Length > 0) Message += " " + crafting;
+            if (skipped.Count > 0) Message += " " + skipped[0];
         }
     }
 

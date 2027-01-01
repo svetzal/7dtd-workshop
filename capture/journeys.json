@@ -30,7 +30,7 @@
       "interaction": "check_pack",
       "frames": ["repair-result", "repair-details"],
       "checkpoint": "repair-result",
-      "check": "The result confirms 1,000 Concrete Mix and 500 Cobblestone Rocks. View details identifies the remaining ammo shortage."
+      "check": "The result confirms 1,000 Concrete Mix and 500 Cobblestone Rocks. The result identifies the Lead shortage. View details shows how much ammo is missing."
     }
   ],
   "first_haul": [

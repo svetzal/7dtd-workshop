@@ -70,6 +70,13 @@ actions without a button event.
    that transfer only. **craft.queued** confirms submission, not completion. **craft.failed** or
    **loadout.failed** shows a failure. **loadout.result** contains Workshop's receipt.
 
+The report groups shared shortages across plan ingredients and loadout checks.
+**craft.stage** records successful automatic follow-up stages. **craft.completed** records
+a station order when all its stations finish. **craft.delivered** requires confirmed pickup
+from every station. The order number links completion and pickup within a recording.
+A restored order can appear without a submission. Player queue pickup and manual collection
+cannot be confirmed. Earlier recordings include automatic stages in **craft.queued**.
+
 A preview can repeat when Workshop checks the inventory again on Apply. A skipped craft can
 mean an existing job is already queued. The report links skipped crafts and failures at the top.
 Earlier recordings cannot provide these details.

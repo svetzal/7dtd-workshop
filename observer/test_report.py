@@ -3,6 +3,18 @@ from report import read_session, render
 
 
 class Timeline(unittest.TestCase):
+    def test_automatic_stages_are_separate_from_submissions_and_pickup(self):
+        events = [dict(ms=i, event="craft." + name, details={"plan": 1})
+                  for i, name in enumerate(["queued", "stage", "stage", "completed"])]
+        self.assertIn("Submissions 1 · Automatic stages 2 · Station orders completed 1 · Delivered 0", render(events))
+        self.assertNotIn("Delivered 0", render(events[:1]))
+
+    def test_shared_shortages_ignore_repeated_checks(self):
+        plan = dict(ms=10, event="craft.shortage", details={"item": "Glue", "ingredient": "Water"})
+        skip = dict(ms=20, event="craft.skipped", details={"item": "Stew", "reason": "Water   /   Short 4"})
+        self.assertNotIn("Shared shortages", render([plan, plan]))
+        self.assertIn("Water · Glue, Stew", render([plan, skip, skip]))
+
     def test_vehicle_and_follow_up(self):
         html = render([dict(ms=0, event="stash.preview", unmatched=2, source="both"),
                        dict(ms=3200, event="stash.receipt", items=9, source="both"),

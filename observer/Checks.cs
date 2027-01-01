@@ -212,6 +212,24 @@ class Checks
         game.Patch(AccessTools.Method(typeof(Survey), "Submit"), prefix: new HarmonyMethod(typeof(Checks), nameof(Accepted)));
         Survey.Submit(null, null, recipe, 1, 1, 42, null, preview: _ => {});
         Survey.Submit(null, null, recipe, 1, 1, 42, null);
+        Set(host, "tab", WorkshopTabs.Craft);
+        Set(view, "jobs", new List<CraftRow> { new CraftRow { Name = "Glue", Tree = new List<IngredientRow> {
+            new IngredientRow { Name = "Bone" }, new IngredientRow { Name = "Water", Shortage = true } } } });
+        record.Sample(16, bag, null, host);
+        record.Sample(16, bag, null, host);
+        var tracking = new CraftHistory();
+        var job = new SubmittedJob(42, recipe, new Dictionary<CraftStation, int>(), 1);
+        tracking.Jobs.Add(job);
+        Set(view, "history", tracking);
+        record.Sample(16, bag, null, host);
+        Survey.Submit(null, null, recipe, 1, 1, 42, null, new CraftContinuation(job, new Dictionary<int, long>()));
+        var part = (StationProgress)FormatterServices.GetUninitializedObject(typeof(StationProgress));
+        job.Stations.Add(part);
+        Set(part, "<Done>k__BackingField", 1);
+        record.Sample(16, bag, null, host);
+        record.Sample(16, bag, null, host);
+        Set(part, "<Delivered>k__BackingField", true);
+        record.Sample(17, bag, null, host);
         var apply = AccessTools.Method(typeof(Diagnostics), "ApplyPreparation");
         game.Patch(apply, prefix: new HarmonyMethod(typeof(Checks), nameof(Rejected)) { priority = Priority.Last });
         try { apply.Invoke(view, new object[] { null, true }); throw new Exception("Swallowed game failure"); }

@@ -51,7 +51,9 @@ Check **Restocked** for the amounts Workshop added to your backpack.
 For example, you can start repairs with 1,000 Concrete Mix and 500 Cobblestone Rocks
 even if you still need ammo.
 
-Select **View details** to check which targets you missed and why.
+The result shows the first two supplies Workshop skipped and the reasons.
+For example, if Vegetable Stew needs Murky Water, add it to an unlocked slot and apply again.
+Select **View details** to check all missed targets and their causes.
 Select **Back to result** to see what moved.
 Queued items count only after you receive them. Check **Crafting > Progress** for pending jobs.
 Select **Preview loadout** to check your current supplies again.

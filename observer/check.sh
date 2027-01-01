@@ -36,7 +36,7 @@ def one(name):
 assert [e["event"] for e in events if "details" not in e] == [
     "start", "backpack", "planner", "panel.stash", "stash.preview", "stash.warning",
     "backpack", "stash.receipt", "container.open", "container", "planner", "workshop.close",
-    "bookmark", "container.close", "panel.loadouts", "backpack", "observer.gap", "observer.gap", "stop"]
+    "bookmark", "container.close", "panel.loadouts", "backpack", "panel.craft", "observer.gap", "observer.gap", "stop"]
 assert events[7]["slots"] == 0 and one("stash.receipt")["items"] == 20 and one("container")["units"] == 23
 assert events[11]["revision"] == 2 and one("bookmark")["ms"] == 5000
 assert [e["details"]["control"] for e in events if e["event"] == "button"] == ["Remove supply", "Apply loadout", "Apply loadout", "Apply loadout"]
@@ -52,6 +52,10 @@ assert one("craft.failed")["details"]["queue"] == "Player"
 assert one("craft.checked")["details"]["item"] == "resourceWood"
 assert one("craft.checked")["details"]["plan"] is None
 assert one("craft.queued")["details"]["plan"] == 42
+assert one("craft.shortage")["details"] == {"item": "Glue", "ingredient": "Water"}
+assert one("craft.stage")["details"]["plan"] == 42
+assert one("craft.completed")["details"] == one("craft.delivered")["details"]
+assert one("craft.completed")["ms"] < one("craft.delivered")["ms"]
 assert one("craft.queued")["details"]["ingredients"] == [{"item": "resourceWood", "quantity": 1}]
 assert one("loadout.applied")["details"]["changes"][0]["after"]["quantity"] == 23
 assert one("loadout.apply")["details"]["spend"]

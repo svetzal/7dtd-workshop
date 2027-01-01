@@ -960,6 +960,10 @@ class ForgeInventory
         Check(outcome.Message.Contains("Restocked 9 " + names[1]) && outcome.Message.Contains("1 still to fix") &&
             outcome.Details.Single().Contains("Need 3") && outcome.Packed.Last().Contains("Plan 2 queued") &&
             !outcome.Message.Contains("ready."), "Queued supplies counted as carried or hid the vehicle refill");
+        var blocked = new LoadoutOutcome(hunt, trip, new LoadoutReadiness(hunt, suppliesBag.items, noBelt.items, n => n),
+            "", new[] { new SupplyCraft { Name = "Stew", Summary = "Water   /   Short 3" } }, n => n);
+        Check(blocked.Packed[1].Contains("Stew") && blocked.Message.Contains("Water") &&
+            blocked.Details.Contains(blocked.Packed[1]), "Hidden shortage on loadout receipt");
         hunt.Keep[names[1]] = 12;
         var readyTrip = Pack(false);
         readyTrip.Apply(Pack(false), () => {});

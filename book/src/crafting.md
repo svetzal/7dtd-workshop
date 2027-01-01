@@ -15,7 +15,8 @@ Start in the game's Crafting window. Each click on the hammer adds a separate jo
 3. Close the crafting window.
 4. Press **Alt+J**.
 5. Select a job on the left.
-6. Enter 1 to 32,767 crafts or use the step buttons.
+6. Click the outlined number beside **Crafts**. Type a number from 1 to 32,767 and press **Enter**.
+   For example, type `500` for 500 crafts. The step buttons also change the quantity.
 7. Click the location above the job details to compare bases or assign the job.
 
 Plan updates once a second. Workshop recalculates the ingredients and the work for each station.
@@ -89,7 +90,9 @@ the search budget of 512 recipe choices per tree.
 ## Check requirements
 
 If a job cannot start, the first missing ingredient may be something Workshop can make.
-Follow its branches until you find the red warning. That row tells you what to supply or unlock.
+Follow its branches until you find the red warning.
+For example, **Water / Short 5 for Glue** means you need five more Water to make Glue.
+If another job also lacks Water, the message below the tree names that job.
 
 If no recipe for a component can run, Workshop prefers one that only needs supplies.
 It shows the recipe with the fewest missing item types.

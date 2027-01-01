@@ -473,10 +473,16 @@ class Jobs : ICraftSubmission
         var dry = Bellows(0, 100, 0);
         Check(dry.Single(r => r.Blocked).Name == "Water" && dry.Single(r => r.Name == "Water").Action == "Short 5" &&
             dry.Any(r => r.Name == "Bone" && r.Need == 20), "Bellows should ask for water alone");
+        var blockedBellows = new CraftRow { Name = "Bellows", Tree = dry };
+        var blockedKits = new CraftRow { Name = "Kits", Tree = Bellows(0, 20, 0) };
+        var drafts = new List<CraftRow> { blockedBellows, blockedKits };
+        Check(CraftPlan.ShortageHint(drafts, blockedBellows).Contains("Also short of Water in Kits"), "Shared shortage hidden");
+        blockedKits.Tree = Bellows(5, 100, 0);
+        Check(!CraftPlan.ShortageHint(drafts, blockedBellows).Contains("Kits"), "Ready job flagged as short");
         Check(Bellows(5, 100, 0).All(r => !r.Blocked), "Water did not unblock bone glue");
         Check(Bellows(5, 0, 10).Single(r => r.Name == "Glue").Step.Original == cornGlue, "Available corn glue was skipped");
         string error = Submit(null);
-        Check(error != null && error.Contains("Cotton") && error.Contains("Short 1") &&
+        Check(error != null && error.Contains("Cotton") && error.Contains("Short 1 for Cloth") &&
             bag[4].count == 772 && !history.Jobs.Any(), "Missing leaf spent resources or wrong message: " + error);
         RecipeOption partial = null;
         Check(Submit(null, supplyPreview: choice => partial = choice) == null && partial?.Crafts == 19 &&
@@ -943,6 +949,7 @@ class Jobs : ICraftSubmission
         XUiC_WorkshopPlan.Edit(true, false, mix, 0, 0);
         Check(jobs.Count == 0, "Accepted multiplayer or missing selection");
         XUiC_WorkshopPlan.Edit(true, false, mix, 1, 0);
+        Check(XUiC_WorkshopPlan.SetQuantity(0, "500") && jobs[0].Count == 500, "Typed batch size lost");
         Check(XUiC_WorkshopPlan.SetQuantity(0, "6"), "Cannot raise a single craft without inventory");
         XUiC_WorkshopPlan.Edit(true, false, dinner, 3, 1);
         Check(jobs.Count == 2 && jobs[0].Recipe == mix && jobs[1].Tier == 1, "Lost selection");

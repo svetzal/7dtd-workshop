@@ -101,9 +101,10 @@ namespace WorkshopGuide
                     "gear-preview" => view.exchange.Changes == 2 && view.readiness.Gaps.Count == 1,
                     "gear-result" => view.readiness.Ready && view.outcome.Packed.Last().Contains("Auger"),
                     "repair-preview" => view.exchange.Changes == 4 && view.readiness.Gaps.Count == 3,
-                    "repair-result" => view.outcome.Packed.Count == 3 && view.outcome.Packed[1].Contains("resourceConcreteMix") &&
-                        view.outcome.Packed[2].Contains("500 resourceCobblestones") && view.outcome.Summary.Contains("1 still to fix") &&
-                        !view.outcome.Message.Contains("ammoJunkTurretRegular"),
+                    "repair-result" => view.outcome.Packed.Count == 4 && view.outcome.Packed[1].Contains("Lead") &&
+                        view.outcome.Packed[2].Contains("resourceConcreteMix") &&
+                        view.outcome.Packed[3].Contains("500 resourceCobblestones") && view.outcome.Summary.Contains("1 still to fix") &&
+                        view.outcome.Message.Contains("ammoJunkTurretRegular"),
                     "repair-details" => view.showDetails && view.outcome.Details.First().Contains("Need 100") &&
                         view.outcome.Details.Last().Contains("Lead"),
                     "hunting-return" => view.readiness.Gaps.Count == 3 && view.readiness.Gaps.First().Contains("Need 5"),

@@ -2,6 +2,7 @@
 import argparse
 from html import escape
 import json
+import re
 from pathlib import Path
 
 ROOT = Path.home() / ".workshop-observer"
@@ -129,8 +130,34 @@ def friction(events):
         start = end
 
 
+def shared_shortages(events):
+    affected = {}
+    for event in events:
+        data = event.get("details", {})
+        if event["event"] == "craft.shortage":
+            ingredient = data.get("ingredient")
+        elif event["event"] == "craft.skipped":
+            match = re.match(r"^(.+?)\s+/\s+Short [0-9]", data.get("reason") or "")
+            ingredient = match[1] if match else None
+        else:
+            continue
+        if ingredient and data.get("item"):
+            affected.setdefault(ingredient, set()).add(data["item"])
+    return "".join(f"<li>{escape(name)} · {escape(', '.join(sorted(items)))}</li>"
+                   for name, items in affected.items() if len(items) > 1)
+
+
 def render(events, stage="unclassified"):
     clicks = sum(e["event"] == "button" for e in events)
+    shared = shared_shortages(events)
+    lifecycle = ""
+    if any(e["event"] in ("craft.stage", "craft.completed", "craft.delivered") for e in events):
+        counts = {key: sum(e["event"] == "craft." + key for e in events)
+                  for key in ("queued", "stage", "completed", "delivered")}
+        lifecycle = (f'<h2>Crafting</h2><p>Submissions {counts["queued"]} · Automatic stages {counts["stage"]} · '
+                     f'Station orders completed {counts["completed"]} · Delivered {counts["delivered"]}</p>'
+                     '<p>Completion and delivery count station orders observed in this session, including restored orders. '
+                     'Player queue submissions have no delivery tracking.</p>')
     links = "".join(f'<li><a href="#e{i}">{clock(events[i]["ms"])} · {escape(reason)}</a></li>'
                     for i, reason in sorted([*review(events), *friction(events)]))
     rows = []
@@ -146,10 +173,10 @@ td,th{{text-align:left;padding:.5rem;border-bottom:1px solid #415056}}
 summary{{cursor:pointer;color:#9edbcb}}td{{overflow-wrap:anywhere}}tr:target{{background:#725328}}tr{{scroll-margin-top:35vh}}</style>
 <h1>Workshop Observer</h1>{state} · {clock(events[-1]['ms'])} elapsed
 · {clicks} button clicks · Stage {escape(stage)}
-<h2>Moments to review</h2><ul>{links or '<li>No flagged moments</li>'}</ul>
+{lifecycle}{f"<h2>Shared shortages</h2><ul>{shared}</ul>" if shared else ""}<h2>Moments to review</h2><ul>{links or '<li>No flagged moments</li>'}</ul>
 <p>Repeated clicks and backtracking can be deliberate. A later container visit may be unrelated.</p>
 <h2>Timeline</h2><p>Slots count occupied stacks. Units count individual items.
-Expand supplies, previews and changes for details. Only craft.queued confirms a successful queue submission.</p>
+Expand supplies, previews and changes for details. A queue event alone does not confirm pickup. Older recordings can include automatic stages in craft.queued.</p>
 <table><tr><th>Elapsed</th><th>Observation</th><th>Details</th></tr>{''.join(rows)}</table>"""
 
 

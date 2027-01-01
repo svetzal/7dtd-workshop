@@ -131,6 +131,12 @@ namespace WorkshopObserver
                 page = panel;
                 Emit(panel == null ? "workshop.close" : "panel." + panel);
             }
+            if (current != null)
+            {
+                TrackOrders(current);
+                if (panel == "craft") PlanShortages(current);
+                else shortages.Clear();
+            }
             if (panel != "stash" && panel != "restock") return;
             var transfer = Read(current, "transfer");
             if ((bool)Read(current, "inventoryNeedsScan")) return;

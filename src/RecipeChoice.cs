@@ -300,6 +300,11 @@ namespace Workshop
             {
                 WaitForStation = blocker.WaitForStation;
                 reason = blocker.Name + "   /   " + blocker.Action;
+                if (blocker.Shortage && blocker.Depth > 0)
+                {
+                    var parent = rows.TakeWhile(r => r != blocker).LastOrDefault(r => r.Depth == blocker.Depth - 1);
+                    if (parent != null) reason += " for " + parent.Name;
+                }
                 return null;
             }
             var missing = rows.Where(r => r.Step != null).ToList();

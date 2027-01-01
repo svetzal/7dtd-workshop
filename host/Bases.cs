@@ -58,14 +58,15 @@ namespace Workshop
                     foreach (string line in File.ReadAllLines(path))
                     {
                         var fields = line.Split('\t');
-                        if (fields.Length < 4 || fields.Length > 6) throw new InvalidDataException("Invalid Workshop base");
+                        if (fields.Length < 4 || fields.Length > 7) throw new InvalidDataException("Invalid Workshop base");
                         var site = new WorkshopBase(fields[0], Position(fields[1]), int.Parse(fields[2]));
                         Validate(site.Name, site.Radius, null);
                         int index = Array.IndexOf(ForgeRun.Reserves, int.Parse(fields[3]));
                         if (index < 0) throw new InvalidDataException("Invalid reserve");
                         site.Run.Select(index);
                         if (fields.Length >= 5) site.ShutDownIdle = bool.Parse(fields[4]);
-                        if (fields.Length == 6) site.AutoLoad = bool.Parse(fields[5]);
+                        if (fields.Length >= 6) site.AutoLoad = bool.Parse(fields[5]);
+                        if (fields.Length == 7) site.AutoWater = bool.Parse(fields[6]);
                         locations.Add(site);
                     }
                     if (locations.Count > 1) Selected = locations[1];
@@ -92,7 +93,7 @@ namespace Workshop
             {
                 var p = b.Origin(default);
                 int reserve = b == Selected ? selectedReserve ?? b.Reserve : b.Reserve;
-                return FormattableString.Invariant($"{b.Name}\t{p.x:R} {p.y:R} {p.z:R}\t{b.Radius}\t{reserve}\t{b.ShutDownIdle}\t{b.AutoLoad}");
+                return FormattableString.Invariant($"{b.Name}\t{p.x:R} {p.y:R} {p.z:R}\t{b.Radius}\t{reserve}\t{b.ShutDownIdle}\t{b.AutoLoad}\t{b.AutoWater}");
             }));
             if (File.Exists(path)) File.Replace(temp, path, null);
             else File.Move(temp, path);
@@ -156,6 +157,15 @@ namespace Workshop
             }
         }
 
+        public static void ToggleWater()
+        {
+            var site = Selected;
+            site.AutoWater = !site.AutoWater;
+            try { if (site != Nearby) Save(); }
+            catch { site.AutoWater = !site.AutoWater; throw; }
+            site.PauseWater(null);
+        }
+
         internal static void SetReserve(int index)
         {
             if (Selected != Nearby) Save(ForgeRun.Reserves[index]);
@@ -169,8 +179,8 @@ namespace Workshop
             name = name.Trim();
             Validate(name, radius, site);
             var old = (site.Name, site.Radius, site.ShutDownIdle);
-            if (site.Radius != radius && (busy || site.AutoLoad))
-                throw new ArgumentException("Finish orders and turn off Auto-load before changing radius.");
+            if (site.Radius != radius && (busy || site.AutoLoad || site.AutoWater))
+                throw new ArgumentException("Finish orders and turn off forge and dew automation before changing radius.");
             site.Name = name;
             site.Radius = radius;
             site.ShutDownIdle = shutDownIdle;
@@ -183,8 +193,8 @@ namespace Workshop
         public static void Remove(bool busy)
         {
             var site = Selected;
-            if (site == Nearby || site.AutoLoad || busy || XUiC_WorkshopPlan.Jobs.Any(j => j.Location == site))
-                throw new ArgumentException("Turn off Auto-load, finish orders and reassign proposals first.");
+            if (site == Nearby || site.AutoLoad || site.AutoWater || busy || XUiC_WorkshopPlan.Jobs.Any(j => j.Location == site))
+                throw new ArgumentException("Turn off forge and dew automation, finish orders and reassign proposals first.");
             int index = locations.IndexOf(site);
             locations.RemoveAt(index);
             try { Save(); }
@@ -202,16 +212,20 @@ namespace Workshop
                 if (!solo)
                 {
                     if (site.Automatic) site.Run.Stop("Solo play required", true);
+                    if (site.CollectingWater) site.PauseWater("Solo play required");
                     site.ResetIdle();
                 }
-                site.Observe(world, solo && (site.Automatic || planning || (forges && site == Selected) || busy(site)));
+                site.Observe(world, solo && (site.Automatic || site.CollectingWater || planning || (forges && site == Selected) || busy(site)));
             }
         }
 
         internal static void PauseAll(string reason)
         {
             foreach (var site in locations)
+            {
                 if (site.Automatic) site.Run.Stop(reason, true);
+                if (site.CollectingWater) site.PauseWater(reason);
+            }
         }
 
         internal static void Suspend()
@@ -220,7 +234,7 @@ namespace Workshop
             {
                 site.Run.Stop("Session ended");
                 site.Lit.Clear();
-                if (site == Nearby) site.AutoLoad = false;
+                if (site == Nearby) site.AutoLoad = site.AutoWater = false;
                 site.Release();
             }
         }

@@ -52,14 +52,14 @@ in plan order and checks again at submission. A manual assignment never switches
 to another location to fill a shortage.
 
 Workshop keeps the relevant chunks active while comparing a plan, viewing
-forges, running Auto-load or tracking work and pickup. It releases idle locations.
+forges, running Auto-load, tending dew collectors or tracking work and pickup. It releases idle locations.
 A radius up to 15 m requires 9 active chunks. Larger radii require 25. Loading
 several bases at once can affect game performance.
 
-Workshop stores names, positions, radii, reserves, Auto-load and idle shutdown settings in the world's
+Workshop stores names, positions, radii, reserves, Auto-load, dew collector Auto and idle shutdown settings in the world's
 `WorkshopBases.txt`. It imports the previous single pin as **Home Base**.
 
-Before you resize or remove a base, finish its orders and turn off Auto-load.
+Before you resize or remove a base, finish its orders and turn off both forge Auto-load and [dew collector Auto](forges.md#run-dew-collectors).
 Reassign any planned jobs before removal.
 To remove a location, select **Remove base**, then **Remove this base** or **Cancel**. To move a base, remove it and pin the new location.
 

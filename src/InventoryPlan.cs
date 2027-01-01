@@ -316,7 +316,7 @@ namespace Workshop
 
         enum Destination { Pinned, Category, Existing, Remembered, General, Overflow, Skip }
 
-        static void Stash(StorageGrid cargo, int slot, List<StorageGrid> boxes, StashMode mode, InventoryLine line, int limit, bool single = false)
+        internal static void Stash(StorageGrid cargo, int slot, List<StorageGrid> boxes, StashMode mode, InventoryLine line, int limit, bool single = false)
         {
             string name = line.Name;
             line.PinItem = cargo.Before[slot];

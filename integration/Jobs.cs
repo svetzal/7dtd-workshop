@@ -916,7 +916,7 @@ class Jobs : ICraftSubmission, IForgeAutomation
         System.IO.File.WriteAllText(System.IO.Path.Combine(secondSave, "WorkshopBases.txt"), "Old pin\t1 2 3\t15\t75");
         Bases.Open(secondSave, world, 15);
         Bases.Restore(automation);
-        Check(!Bases.Selected.Automatic && Bases.Selected.ShutDownIdle && Bases.Selected.Reserve == 75 && Bases.Selected.Name == "Old pin",
+        Check(!Bases.Selected.AutoWater && !Bases.Selected.Automatic && Bases.Selected.ShutDownIdle && Bases.Selected.Reserve == 75 && Bases.Selected.Name == "Old pin",
             "Existing saved bases should default to idle shutdown");
         Bases.Close();
         Bases.Open(save, world, 5);
@@ -929,17 +929,29 @@ class Jobs : ICraftSubmission, IForgeAutomation
         Bases.Select(Bases.Locations[2]);
         var blockedFile = System.IO.Path.Combine(save, "WorkshopBases.txt.tmp");
         System.IO.Directory.CreateDirectory(blockedFile);
+        try { Bases.ToggleWater(); throw new Exception("Enabled dew without saving"); }
+        catch (Exception error) when (error is UnauthorizedAccessException || error is System.IO.IOException) {}
+        Check(!Bases.Selected.AutoWater, "Failed save enabled water transfers");
         try { Bases.Toggle(automation); throw new Exception("Disabled Auto-load without saving"); }
         catch (Exception error) when (error is UnauthorizedAccessException || error is System.IO.IOException) {}
         finally { System.IO.Directory.Delete(blockedFile); }
         Check(Bases.Selected.Automatic && Bases.Selected.AutoLoad, "Failed save changed the running preference");
         Bases.Toggle(automation);
+        Bases.ToggleWater();
         Bases.Select(Bases.Nearby);
+        Bases.ToggleWater();
         Bases.Toggle(automation);
         Bases.Close();
         Bases.Open(save, world, 5);
         Bases.Restore(automation);
         Check(Bases.Locations.All(b => !b.Automatic), "Explicit stop or session-only Nearby lost");
+        Check(Bases.Locations[2].CollectingWater && !Bases.Selected.AutoWater && !Bases.Nearby.AutoWater,
+            "Dew automation did not resume independently");
+        Bases.Select(Bases.Locations[2]);
+        try { Bases.Remove(false); throw new Exception("Removed active dew base"); }
+        catch (ArgumentException) {}
+        Bases.ToggleWater();
+        Bases.Select(Bases.Locations[1]);
         XUiC_WorkshopPlan.Edit(true, false, Make(1), 1, 0);
         XUiC_WorkshopPlan.Jobs[0].Location = Bases.Selected;
         try { Bases.Remove(false); throw new Exception("Removed assigned location"); }

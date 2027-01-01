@@ -1,4 +1,8 @@
-# Run your forges
+# Run forges and dew collectors
+
+For empty jars and water, see [Run dew collectors](#run-dew-collectors).
+
+## Run your forges
 
 You have plenty of Iron in storage, but you need Forged Iron for Repair Kits.
 The raw Iron has to melt in a forge before you can craft the bars.
@@ -100,3 +104,24 @@ amounts of wood or coal, rounded up per forge. Compare those figures with the
 unlocked fuel above the reserve. The preview assumes enough fuel for the full load.
 
 [Configure idle shutdown at a saved base](bases.md#idle-stations).
+
+## Run dew collectors
+
+A collector stops when it runs out of empty jars or has no room for water.
+Workshop can refill the jars and move finished water into storage while you are away.
+
+1. Put empty jars in unlocked slots in your own storage boxes within the base radius.
+2. Put a sample of **Murky Water** or **Water** in the destination box for each type you collect.
+   You can also [set a storage rule](storage.md) if Stash allows new stacks.
+3. Open **Crafting > Dew collectors** and select the base. Check **Next transfer** for each collector.
+4. Click **Auto OFF** to start. Check **Last transfer** for the number of jars loaded and water stored.
+5. Click **Auto ON** to stop. Jars already in the collectors stay there.
+
+Workshop checks every five seconds during active solo play. It supplies one jar per collector
+before it adds a second for double yields. It leaves your backpack alone.
+Saved bases remember Auto. **Nearby** follows you and resets when you quit.
+
+If water stays in a collector, check the Stash rules and make room in the destination box.
+With **Existing stacks only**, leave a partial stack of the same water type in an unlocked slot.
+Close any open container. Workshop tries again on the next check.
+If Auto pauses after an error, check the game log, click **Turn off**, then click **Auto OFF**.

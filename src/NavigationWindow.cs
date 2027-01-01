@@ -37,6 +37,7 @@ namespace Workshop
             WorkshopTabs.Craft => $"Craft plan   /   {jobs.Count}",
             WorkshopTabs.Progress => "Craft progress",
             WorkshopTabs.Forges => "Forge plan",
+            WorkshopTabs.Dew => "Dew collectors",
             WorkshopTabs.Inventory => inventoryPages[(int)navigation.Inventory],
             WorkshopTabs.Bases => navigation.Stations ? "Workstations" : "Locations",
             _ => settingsPages[(int)navigation.Settings] + " settings"
@@ -85,9 +86,9 @@ namespace Workshop
                     for (int i = 0; i < Navigation.CraftPanels.Length; i++)
                     {
                         int panel = Navigation.CraftPanels[i];
-                        string title = panel == WorkshopTabs.Craft ? "Plan" : panel == WorkshopTabs.Forges ? "Forges" :
+                        string title = panel == WorkshopTabs.Craft ? "Plan" : panel == WorkshopTabs.Forges ? "Forges" : panel == WorkshopTabs.Dew ? "Dew collectors" :
                             active == 0 ? "Progress" : $"Progress ({active})";
-                        if (Button(new Rect(8 + i * 156, 9, 152, 31), title, tab == panel)) RequestedTab = panel;
+                        if (Button(new Rect(8 + i * 140, 9, 136, 31), title, tab == panel)) RequestedTab = panel;
                     }
                     break;
                 case Section.Manage:

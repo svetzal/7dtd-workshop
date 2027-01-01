@@ -4,13 +4,13 @@ namespace Workshop
 {
     public static class WorkshopTabs
     {
-        public const int Craft = 0, Forges = 1, Progress = 2, Bases = 3, Inventory = 4, Settings = 5, Home = 6;
+        public const int Craft = 0, Forges = 1, Progress = 2, Bases = 3, Inventory = 4, Settings = 5, Home = 6, Dew = 7;
 
         // The loader cycles through these indices with the arrow keys.
         static readonly (string Label, int Width)[] tabs =
         {
             ("CRAFT", 78), ("FORGES", 88), ("PROGRESS", 109),
-            ("BASES", 75), ("INVENTORY", 121), ("SETTINGS", 103), ("HOME", 75)
+            ("BASES", 75), ("INVENTORY", 121), ("SETTINGS", 103), ("HOME", 75), ("DEW", 75)
         };
 
         public static int Opening(bool inventoryShortcut, bool hasDraft) =>

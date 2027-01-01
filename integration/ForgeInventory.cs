@@ -14,6 +14,51 @@ class ForgeInventory
     static ItemStack Stack(int type, int count) =>
         new ItemStack(new ItemValue(0, false) { type = type }, count);
 
+    static void CheckDew()
+    {
+        ItemClass.list[1].pName = "drinkJarEmpty";
+        ItemClass.list[2].pName = "drinkJarRiverWater";
+        ItemClass.list[3].pName = "drinkJarBoiledWater";
+        TileEntityCollector Tile(params ItemStack[] output)
+        {
+            var tile = (TileEntityCollector)FormatterServices.GetUninitializedObject(typeof(TileEntityCollector));
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+            typeof(TileEntity).GetField("bDisableModifiedCheck", flags).SetValue(tile, true);
+            typeof(TileEntityCollector).GetField("fuelSlotsInternal", flags).SetValue(tile, new[] { ItemStack.Empty });
+            typeof(TileEntityCollector).GetField("itemsInternal", flags).SetValue(tile, output);
+            return tile;
+        }
+        var a = Tile(Stack(2, 2), Stack(3, 1), Stack(4, 3));
+        var b = Tile(ItemStack.Empty);
+        var busy = Tile(Stack(2, 1));
+        var box = new ItemStackGrid { items = new[] { Stack(1, 8), Stack(1, 2), Stack(2, 1), Stack(3, 6000) } };
+        box.SetSlotLocks(new PackedBoolArray(4));
+        box.SetLocked(0, true);
+        List<DewCollector> Run(bool apply)
+        {
+            var rows = new List<DewCollector> { new DewCollector("A", a, false), new DewCollector("B", b, false),
+                new DewCollector("Busy", busy, true) };
+            DewCollector.Transfer(rows, new List<StorageGrid> { new StorageGrid(box, "Water") }, StashMode.TopUp, apply);
+            return rows;
+        }
+        var preview = Run(false);
+        Check(preview[0].Stored == 2 && preview[1].Loaded == 1 && box[1].count == 2 &&
+            a.FuelSlots[0].IsEmpty() && a.Items[0].count == 2, "Dew preview changed inventory or ignored capacity");
+        Run(true);
+        Check(a.FuelSlots[0].count == 1 && b.FuelSlots[0].count == 1 && box[0].count == 8 && box[1].IsEmpty() &&
+            busy.FuelSlots[0].IsEmpty() && busy.Items[0].count == 1, "Jar distribution or access protection failed");
+        Check(box[2].count == 3 && a.Items[0].IsEmpty() && a.Items[1].count == 1 &&
+            a.Items[2].count == 3, "Collector lost blocked water or unrelated items");
+        box[3] = Stack(3, 1);
+        box.SetLocked(0, false);
+        Run(true);
+        Run(true);
+        Check(box[3].count == 2 && a.Items[1].IsEmpty() && box[0].count == 6 &&
+            a.FuelSlots[0].count == 2 && b.FuelSlots[0].count == 2, "Dew retry duplicated water or overfilled jars");
+        Console.WriteLine("Dew preview, locked jars, busy collector, full storage and retry passed.");
+    }
+
     static void Main()
     {
         var menu = new InControl.OneAxisInputControl();
@@ -44,6 +89,8 @@ class ForgeInventory
             item.Stacknumber = new DataItem<int>(6000);
             ItemClass.list[i] = item;
         }
+        CheckDew();
+        for (int i = 1; i < names.Length; i++) ItemClass.list[i].pName = names[i];
         var grid = new ItemStackGrid { items = new[] {
             Stack(1, 30), Stack(1, 40), Stack(2, 2), Stack(3, 8), Stack(4, 20), Stack(1, 80) } };
         grid.SetSlotLocks(new PackedBoolArray(6));

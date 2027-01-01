@@ -131,7 +131,7 @@ namespace Workshop
                 DrawNavigation(tab, status);
                 Fill(new Rect(2, 44, 936, 48), Slate);
                 if (tab != WorkshopTabs.Inventory && !inventoryNeedsScan) RefreshInventory();
-                if ((tab == WorkshopTabs.Home || tab == WorkshopTabs.Craft) && picker != null) { DrawPicker(); return; }
+                if ((tab == WorkshopTabs.Home || tab == WorkshopTabs.Dew || tab == WorkshopTabs.Craft) && picker != null) { DrawPicker(); return; }
                 if (tab != WorkshopTabs.Home && picker == null) Text(new Rect(17, 44, tab == WorkshopTabs.Craft ? 191 : 350, 48), PanelTitle(tab), 22, Color.white, bold: true);
                 if (tab == WorkshopTabs.Settings)
                 {
@@ -146,6 +146,7 @@ namespace Workshop
                 if (tab != WorkshopTabs.Craft) Typing = false;
                 if (tab == WorkshopTabs.Home) { DrawHome(); return; }
                 if (tab == WorkshopTabs.Craft) DrawJobs(offset, rows);
+                else if (tab == WorkshopTabs.Dew) DrawDew(offset, rows);
                 else if (tab == WorkshopTabs.Forges) DrawForges(offset, rows);
                 else if (tab == WorkshopTabs.Bases && navigation.Stations) DrawWorkstations(offset, rows);
                 else if (tab == WorkshopTabs.Bases) DrawBases(offset, rows);
@@ -163,6 +164,7 @@ namespace Workshop
                 int skipped = tab == WorkshopTabs.Forges ? forgeSkipped : tab == WorkshopTabs.Craft ? scanSkipped : 0;
                 bool failed = refreshFailed;
                 string hint = tab == WorkshopTabs.Craft ? "Draft auto-saves. Submit spends materials." :
+                    tab == WorkshopTabs.Dew ? "Storage only    /    Locked slots protected" :
                     tab == WorkshopTabs.Inventory && navigation.Inventory == InventoryPage.Find ? "Read only    /    Refreshes every 2 seconds" :
                     tab == WorkshopTabs.Inventory ? "Stash   " + InventoryKeys.Label(false) + "      Restock   " + InventoryKeys.Label(true) :
                     tab == WorkshopTabs.Bases ? (navigation.Stations ? "Player and selected base" : "Select a location to manage its forges") :

@@ -18,7 +18,7 @@ namespace Workshop
         float nextPickup;
         public int Radius => Settings.Radius;
 
-        public bool HasWork => history.Expedition != null || history.Jobs.Any(e => e.BeltOrder != null && e.Stations.Count > 0 && e.Stations.All(p => p.PickupFinished)) ||
+        public bool HasWork => Bases.Locations.Any(site => site.CollectingWater) || history.Expedition != null || history.Jobs.Any(e => e.BeltOrder != null && e.Stations.Count > 0 && e.Stations.All(p => p.PickupFinished)) ||
             Bases.Locations.Any(site => site != Bases.Nearby && site.ShutDownIdle) ||
             (history.AwaitingPickup && Bases.Locations.Any(NeedsBase));
         public bool NeedsBase(WorkshopBase site) => history.NeedsBase(site) ||
@@ -56,6 +56,7 @@ namespace Workshop
         {
             if (now < nextPickup || history != CraftHistory.For(world)) return;
             nextPickup = now + 1;
+            ServiceDew(world, player, now);
             foreach (var site in Bases.Locations)
             {
                 bool crafting = history.NeedsBase(site) && site.Ready(world);
@@ -97,6 +98,7 @@ namespace Workshop
                 {
                     if (jobs.Count > 0) (jobs, board, scanSkipped) = Survey.Read(world, player, true);
                 }
+                else if (tab == WorkshopTabs.Dew) ReadDew(world, player);
                 else if (tab == WorkshopTabs.Forges)
                     (_, board, forgeSkipped) = Survey.Read(world, player, false);
                 else if (tab == WorkshopTabs.Bases || tab == WorkshopTabs.Home)
@@ -162,6 +164,7 @@ namespace Workshop
         {
             WorkshopTabs.Craft => jobs.Count,
             WorkshopTabs.Forges => board.Rows.Count,
+            WorkshopTabs.Dew => dewRows.Count,
             WorkshopTabs.Progress => history.Jobs.Count + PlayerRows,
             WorkshopTabs.Bases => navigation.Stations ? stationRows.Count : Bases.Locations.Count,
             WorkshopTabs.Inventory => InventoryCount,

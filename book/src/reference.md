@@ -66,7 +66,7 @@ Select **Home** to return to your daily tasks. Manage opens Storage. Crafting an
 | Section | Panels |
 | --- | --- |
 | Home | Stash loot, Restock supplies, Find an item |
-| Crafting | Plan, Progress, Forges |
+| Crafting | Plan, Progress, Forges, [Dew collectors](forges.md#run-dew-collectors) |
 | Manage | Storage, Organize, Loadouts, Bases, Workstations |
 | Settings | Crafting, Inventory, Shortcuts |
 

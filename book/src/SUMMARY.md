@@ -13,7 +13,7 @@
 
 - [Plan a crafting job](crafting.md)
 - [Track and recover orders](progress.md)
-- [Run your forges](forges.md)
+- [Run forges and dew collectors](forges.md)
 - [Set up a base](bases.md)
 
 # Help

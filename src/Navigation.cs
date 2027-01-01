@@ -8,7 +8,7 @@ namespace Workshop
     internal sealed class Navigation
     {
         public static readonly string[] Titles = { "HOME", "CRAFTING", "MANAGE", "SETTINGS" };
-        public static readonly int[] CraftPanels = { WorkshopTabs.Craft, WorkshopTabs.Progress, WorkshopTabs.Forges };
+        public static readonly int[] CraftPanels = { WorkshopTabs.Craft, WorkshopTabs.Progress, WorkshopTabs.Forges, WorkshopTabs.Dew };
         public int Current { get; private set; } = WorkshopTabs.Craft;
         int crafting = WorkshopTabs.Craft;
         public InventoryPage Inventory { get; set; }

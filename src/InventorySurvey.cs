@@ -114,18 +114,24 @@ namespace Workshop
             if (!site.Ready(world)) throw new InvalidOperationException("Base chunks loading. Refresh to try again.");
             Bag = new StorageGrid(player.bag.ItemGrid, "Backpack");
             Memory = Bases.Storage;
+            ReadBoxes(world, player, site, options, categories, Boxes, Containers);
+        }
+
+        internal static void ReadBoxes(World world, EntityPlayerLocal player, WorkshopBase site,
+            InventoryOptions options, ItemCategories categories, List<StorageGrid> boxes, List<BoxChoice> containers = null)
+        {
+            var memory = Bases.Storage;
             foreach (var (box, grid, key, sign, coordinates) in AccessibleBoxes(world, player, site))
             {
                 bool overflow = !string.IsNullOrWhiteSpace(options.Overflow) &&
                     string.Equals(sign, options.Overflow.Trim(), StringComparison.OrdinalIgnoreCase);
                 string label = (string.IsNullOrWhiteSpace(sign) ? "Box" : sign) + $" ({coordinates})";
-                var memory = Memory;
                 Dictionary<string, Home> Observe() => memory.Observe(key,
                     StorageRow.StoredNames(grid),
                     GameUtils.WorldTimeToTotalMinutes(world.GetWorldTime()), (ulong)options.Days * 1440);
                 if (overflow) memory.ForgetLearned(key);
-                Containers.Add(new BoxChoice(Boxes.Count, key, sign, coordinates));
-                Boxes.Add(new StorageGrid(grid, label, box.SetModified, overflow ? null : Observe(), overflow,
+                containers?.Add(new BoxChoice(boxes.Count, key, sign, coordinates));
+                boxes.Add(new StorageGrid(grid, label, box.SetModified, overflow ? null : Observe(), overflow,
                     name => categories.RouteFor(key, name), categories.IsGeneral(key)));
                 memory.Track(box, grid, key, overflow ? null : (Action)(() =>
                 {
@@ -134,7 +140,7 @@ namespace Workshop
                     memory.Save();
                 }));
             }
-            Memory.Save();
+            memory.Save();
         }
 
         public InventoryPlan Plan(EntityVehicle vehicle, bool restock, StashMode mode, Loadout loadout, CategoryFilter filter, bool withBackpack = false)

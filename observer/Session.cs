@@ -37,7 +37,7 @@ namespace WorkshopObserver
         object plan;
         ItemStackGrid box;
         (int slots, long units)? pack, contents;
-        static readonly string[] Tabs = { "craft", "forges", "progress", "bases", "inventory", "settings", "home" };
+        static readonly string[] Tabs = { "craft", "forges", "progress", "bases", "inventory", "settings", "home", "dew" };
         static readonly string[] Pages = { "stash", "restock", "storage", "loadouts", "find", "organize" };
 
         internal Session(TextWriter writer, float now)

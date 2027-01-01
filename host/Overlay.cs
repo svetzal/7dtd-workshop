@@ -117,7 +117,7 @@ namespace Workshop
             var player = world?.GetPrimaryPlayer();
             bool solo = player != null && ConnectionManager.Instance.IsSinglePlayer;
             Bases.Manage(world, solo, open && tab == WorkshopTabs.Craft && XUiC_WorkshopPlan.Jobs.Count > 0,
-                (open && tab == WorkshopTabs.Forges) || ((pendingTransfer.HasValue || (open && tab == WorkshopTabs.Inventory)) && solo &&
+                (open && (tab == WorkshopTabs.Forges || tab == WorkshopTabs.Dew)) || ((pendingTransfer.HasValue || (open && tab == WorkshopTabs.Inventory)) && solo &&
                     view.Current is IInventoryView inventory && inventory.CanLoadStorage(player)), site => activity?.NeedsBase(site) == true);
             bool blocked = !solo || LocalPlayerUI.AnyCursorWindowOpen();
             bool planner = run != null && !blocked && open && tab == WorkshopTabs.Forges && !toggle;

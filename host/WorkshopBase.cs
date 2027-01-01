@@ -26,6 +26,15 @@ namespace Workshop
         public string AutoPause => Run.PauseReason;
         internal bool AutoLoad;
         internal readonly HashSet<TileEntityWorkstation> Lit = new HashSet<TileEntityWorkstation>();
+        public string WaterResult { get; set; }
+        public bool AutoWater { get; internal set; }
+        public string WaterPause { get; private set; }
+        public bool CollectingWater => AutoWater && WaterPause == null;
+        public void PauseWater(string reason)
+        {
+            WaterPause = reason;
+        }
+
         public bool Active => observer != null;
         public string Coordinates => $"{Math.Floor(center.x)}, {Math.Floor(center.y)}, {Math.Floor(center.z)}";
         int Reach => (Radius + 15) / 16;

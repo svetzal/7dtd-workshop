@@ -124,8 +124,8 @@ Check(WorkshopTabs.Opening(false, false) == WorkshopTabs.Home && WorkshopTabs.Op
     WorkshopTabs.Opening(true, true) == WorkshopTabs.Inventory, "Preserve draft and shortcut entry points");
 var nav = new Navigation();
 Check(Navigation.Titles.SequenceEqual(new[] { "HOME", "CRAFTING", "MANAGE", "SETTINGS" }) &&
-    Navigation.CraftPanels.SequenceEqual(new[] { WorkshopTabs.Craft, WorkshopTabs.Progress, WorkshopTabs.Forges }),
-    "Plan, Progress and Forges belong together under Crafting");
+    Navigation.CraftPanels.SequenceEqual(new[] { WorkshopTabs.Craft, WorkshopTabs.Progress, WorkshopTabs.Forges, WorkshopTabs.Dew }),
+    "Plan, Progress, Forges and Dew collectors belong together under Crafting");
 nav.Visit(WorkshopTabs.Progress);
 Check(nav.Arrow(false, false, true) == WorkshopTabs.Inventory && nav.Arrow(false, true, false) == WorkshopTabs.Home,
     "Arrows must leave the entire crafting section");

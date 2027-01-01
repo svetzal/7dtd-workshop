@@ -18,7 +18,7 @@ namespace Workshop
                     chunk.InProgressUnloading || chunk.InProgressRegeneration) continue;
                 foreach (var tile in chunk.GetTileEntities().list)
                 {
-                    if (!(tile is TileEntityComposite || tile is TileEntityWorkstation)) continue;
+                    if (!(tile is TileEntityComposite || tile is TileEntityWorkstation || tile is TileEntityCollector)) continue;
                     var p = tile.ToWorldPos();
                     if (Report.InRange(p.x + .5f - origin.x, p.y + .5f - origin.y, p.z + .5f - origin.z, radius))
                         yield return tile;

@@ -49,6 +49,13 @@ namespace WorkshopGuide
                 typeof(XMLData.Item.ItemData).GetField("pId", BindingFlags.Instance | BindingFlags.Public |
                     BindingFlags.NonPublic).SetValue(item, i);
                 item.Stacknumber = new DataItem<int>(i == 13 || i == 14 || names[i] == "meleeToolPickT3Auger" ? 1 : 6000);
+                if (names[i] == "meleeToolPickT3Auger")
+                {
+                    item.Effects = (MinEffectController)FormatterServices.GetUninitializedObject(typeof(MinEffectController));
+                    var tier = (MinEffectGroup)FormatterServices.GetUninitializedObject(typeof(MinEffectGroup));
+                    tier.OwnerTiered = true;
+                    item.Effects.EffectGroups = new List<MinEffectGroup> { tier };
+                }
                 if (names[i] == "smallEngine") item.Groups = new[] { "Resources" };
                 ItemClass.list[i] = registry[names[i]] = item;
             }
@@ -82,7 +89,8 @@ namespace WorkshopGuide
                 if (scene.Tab == WorkshopTabs.Inventory && (view.inventoryNeedsScan || view.InventoryCount == 0 && scene.Name != "hunting-save"))
                     throw new Exception("Empty or live inventory");
                 bool valid = scene.Name switch {
-                    "gear-saved" => view.supplies.Single() == "meleeToolPickT3Auger",
+                    "gear-saved" => view.supplies.Single() == "meleeToolPickT3Auger" &&
+                        view.loadouts.Active.Equipment[view.supplies.Single()].Specific.Single().Quality == 4,
                     "gear-preview" => view.exchange.Changes == 2 && view.readiness.Gaps.Count == 1,
                     "gear-result" => view.readiness.Ready && view.outcome.Packed.Last().Contains("Auger"),
                     "repair-preview" => view.exchange.Changes == 4 && view.readiness.Gaps.Count == 3,

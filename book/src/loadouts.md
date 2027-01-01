@@ -8,7 +8,7 @@ Select the loadout for your next trip. Select **Prepare** on **Home** to preview
 
 Open **Manage > Loadouts**. If you already have a loadout, select **Manage** below its name. Enter a name. Choose **From backpack**, **From locked slots** or **Empty**.
 Both capture options record your toolbelt positions, including empty slots.
-They save the first eligible backpack item of each equipment type.
+They save each eligible tool, including multiple tools of the same type.
 An empty loadout leaves your toolbelt alone until you capture it in **Manage**.
 
 Use **Manage** to rename, duplicate or delete a loadout.
@@ -84,15 +84,23 @@ You need an Auger for base repairs. Save it in your backpack to keep your usual 
 
 1. Open **Manage > Loadouts**. Select **Base Repair**, then **Supplies**.
 2. Select **Find / add...** and search for Auger.
-3. Check the quality, box and slot. Select **Add** beside the Auger you want.
+3. Check the quality, box and slot. Select **Choose** beside the Auger you want.
+4. For a spare, select **+**. **Carry 2** includes your chosen Auger and one other Auger.
 
-You can save one backpack tool of each type. To choose another Auger, remove the saved one first.
+If either Auger will do, select **Add / Auger / Any** in step 3.
+Workshop prefers higher quality, then less wear. Locked backpack tools count first.
+Workshop packs what it can. If a chosen Auger is missing, its place stays reserved.
+
+Select **Carry** to see your choices. Select **Choose** for another specific tool.
+The total increases only when you choose more tools than the current target.
+**Use any** releases a choice and keeps the total. **Remove** clears the entire target.
+
 If your Auger is on the toolbelt, move it to your backpack and update the saved belt first.
 
 <!-- journey pack_specialist prepare -->
 
 **Upgrade + repair** can replace your tool and spend repair materials.
-Turn it off to keep the exact tool and its current wear.
+Turn it off to keep a chosen tool and its current wear. **Any** still selects the best available tools.
 
 1. Select **Preview loadout**. Check the backpack move, toolbelt slots and costs.
 2. Select **Apply loadout**.
@@ -102,7 +110,7 @@ Review the changes before you select **Apply loadout** again.
 
 <!-- journey pack_specialist check_pack -->
 
-Check **Restocked** for the Auger. Stash keeps the saved tool while this loadout is active.
+Check **Restocked** for each Auger that moved. Stash keeps the saved tool while this loadout is active.
 If the tool is missing, unlock its storage slot and free a backpack slot.
 Select **Preview loadout** to try again.
 
@@ -247,7 +255,7 @@ the items from **Output** at the workstation and apply the loadout again.
 If you find a better version of your tool, Workshop can put it in the same slot and move your mods across.
 
 **Upgrade + repair** starts on for each new loadout. Workshop looks for
-the saved item by type, quality and seed. It can exchange it for a higher
+the saved item by type, quality and seed. For matching backpack tools, it prefers the saved mods and dye. It can exchange it for a higher
 quality item of the same type with empty, compatible mod and cosmetic slots.
 The original goes into the replacement's source slot. The active loadout then
 remembers the replacement.

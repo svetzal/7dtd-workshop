@@ -41,7 +41,7 @@ namespace Workshop
         public bool Ready => Gaps.Count == 0;
 
         public LoadoutReadiness(Loadout target, ItemStack[] bag, ItemStack[] belt, Func<string, string> label,
-            Func<ItemValue, int> durability = null)
+            Func<ItemValue, int> durability = null, bool[] locked = null)
         {
             if (!target.Configured)
             {
@@ -60,13 +60,17 @@ namespace Workshop
                 else if (held >= pair.Value) supplies++;
                 else Gaps.Add($"Backpack   /   {label(pair.Key)}   {held:N0} of {pair.Value:N0}   /   Need {pair.Value - held:N0}");
             }
-            foreach (var item in target.Equipment.Values)
+            foreach (var pair in target.Equipment)
             {
-                var stack = bag.FirstOrDefault(s => LoadoutExchange.Exact(s, item));
-                if (stack == null) Gaps.Add($"Backpack   /   {label(item.Name)} Q{item.Quality}   /   Need saved item");
-                else if (target.Upgrades && LoadoutExchange.NeedsRepair(stack.itemValue, durability))
-                    Gaps.Insert(0, $"Backpack   /   Repair {label(item.Name)}");
-                else supplies++;
+                var matches = pair.Value.Select(pair.Key, bag, locked).ToList();
+                int missing = pair.Value.Count - matches.Count;
+                int pins = pair.Value.Specific.Count - matches.Count(m => m.Pin >= 0);
+                int repairs = target.Upgrades ? matches.Count(m => LoadoutExchange.NeedsRepair(bag[m.Slot].itemValue, durability)) : 0;
+                string title = "Backpack   /   " + label(pair.Key);
+                if (missing > 0) Gaps.Add($"{title}   {matches.Count} of {pair.Value.Count}   /   Need {missing}" +
+                    (pins > 0 ? $" ({pins} chosen)" : ""));
+                if (repairs > 0) Gaps.Insert(0, $"{title}   /   Repair {repairs}");
+                if (missing == 0 && repairs == 0) supplies++;
             }
             if (target.Belt.Length > 0 && target.Belt.Length != belt.Length)
                 Gaps.Add("Toolbelt size changed. Capture the current toolbelt in Manage.");

@@ -184,6 +184,11 @@ namespace Workshop
                 }
                 return;
             }
+            var protectedSlots = new HashSet<int>();
+            if (loadout != null)
+                foreach (var pair in loadout.Equipment)
+                    foreach (var match in pair.Value.Select(pair.Key, cargo.After, cargo.Locked))
+                        protectedSlots.Add(match.Slot);
             for (int slot = 0; slot < cargo.Before.Length; slot++)
             {
                 var stack = cargo.After[slot];
@@ -199,7 +204,7 @@ namespace Workshop
                 {
                     if (restock) line.Keep("Restock skips single-slot items");
                     else if (active != null && (active.Belt.Any(item => item != null && LoadoutExchange.Exact(stack, item)) ||
-                        active.WantsEquipment(stack)))
+                        protectedSlots.Contains(slot) || (!backpack && active.WantsEquipment(stack))))
                         line.Keep("Carry for " + active.Name);
                     else if (mode == StashMode.TopUp) line.Note = "Select Allow new stacks to use a free slot";
                     else Stash(cargo, slot, boxes, mode, line, 1, single: true);

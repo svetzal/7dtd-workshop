@@ -4,7 +4,7 @@
       "interaction": "choose_gear",
       "frames": ["gear-saved"],
       "checkpoint": "gear-saved",
-      "check": "Base Repair lists the saved Q4 Auger in Supplies."
+      "check": "Base Repair lists the Auger in Supplies with Carry 1 and one chosen tool."
     },
     {
       "interaction": "prepare",

@@ -1364,7 +1364,7 @@ class ForgeInventory
         toolPicker.Choose(0);
         book.Save(".");
         book = Loadouts.Read(".");
-        Check(!Condition().Ready && book.Active.Equipment[names[4]].Quality == 2, "Lost saved backpack tool");
+        Check(!Condition().Ready && book.Active.Equipment[names[4]].Specific.Single().Quality == 2, "Lost saved backpack tool");
         locker.SetLocked(0, true);
         Check(Exchange().Changes == 0, "Took a locked tool or substituted another");
         locker.SetLocked(0, false);
@@ -1404,6 +1404,104 @@ class ForgeInventory
             locker[2].IsEmpty() && Condition().Ready, "Backpack upgrade or repair failed");
         book.Active.RemoveSupply(names[4]);
         Check(!book.Active.Configured && !gear[0].IsEmpty(), "Remove must only clear the target");
+        void SpecialistEquipment()
+        {
+            // Version 4 stored one specific item per equipment type.
+            using (var writer = new System.IO.BinaryWriter(System.IO.File.Create("WorkshopLoadouts.bin")))
+            {
+                writer.Write(4);
+                writer.Write("Old");
+                writer.Write("Old");
+                writer.Write(false);
+                writer.Write(true);
+                writer.Write((ushort)0);
+                writer.Write(0);
+                writer.Write((ushort)1);
+                writer.Write(names[4]);
+                writer.Write((ushort)2);
+                writer.Write((ushort)2);
+            }
+            book = Loadouts.Read(".");
+            gear = Slots(0, 0);
+            locker = Slots(0, 0, 0, 0);
+            locker[0] = Tool(2);
+            locker[0].itemValue.SetModification(0, Stack(1, 1).itemValue);
+            locker[1] = Tool(6);
+            locker[1].itemValue.UseTimes = 40;
+            locker[2] = Tool(6);
+            locker[2].itemValue.Seed = 10;
+            locker[2].itemValue.UseTimes = 5;
+            locker[3] = Tool(5);
+            locker.SetLocked(3, true);
+            Exchange().Apply(Exchange(), () => {});
+            Check(Condition().Ready && gear[0].itemValue.HasMods() && gear[1].IsEmpty(), "Legacy selection became any tool");
+            book.Active.RemoveSupply(names[4]);
+            void Choose(string text, bool edit = false)
+            {
+                var choices = book.Active.FindSupply(Array.Empty<string>(), n => n, _ => {},
+                    gear.items.Concat(locker.items).Select((stack, i) => (stack, "Slot " + i)), edit ? names[4] : null);
+                choices.Filter(text);
+                Check(choices.Matches.Length == 1, "Missing or ambiguous choice " + text);
+                choices.Choose(0);
+            }
+            Choose("Any");
+            var goal = book.Active.Equipment[names[4]];
+            goal.Count = 2;
+            Choose("Slot 0", true);
+            Check(goal.Count == 2 && goal.Specific.Count == 1, "A specific choice inflated the target");
+            book.Save(".");
+            book = Loadouts.Read(".");
+            var copy = book.Active.Copy();
+            copy.Equipment[names[4]].Specific.Clear();
+            Exchange().Apply(Exchange(), () => {});
+            Check(Condition().Ready && gear[0].itemValue.HasMods() && gear[1].itemValue.Seed == 10 &&
+                locker[1].itemValue.UseTimes == 40 && Exchange().Changes == 0, "Mixed selection lost the chosen tool or best spare");
+            Choose("Use any", true);
+            Exchange().Apply(Exchange(), () => {});
+            Check(gear[0].itemValue.Quality == 6 && gear[1].itemValue.Quality == 6 && locker[1].itemValue.HasMods() &&
+                Condition().Ready, "Full bag exchange lost the original or ignored rank");
+            gear.SetLocked(0, true);
+            gear[0] = Tool(1);
+            book.Active.Equipment[names[4]].Count = 1;
+            gear[0].itemValue.UseTimes = 60;
+            book.Active.Upgrades = true;
+            Check(!new LoadoutReadiness(book.Active, gear.items, belt.items, n => n, _ => 100,
+                new[] { true, false }).Ready, "Readiness ignored worn locked tool");
+            var lockedTrip = Exchange();
+            lockedTrip.Apply(Exchange(), () => {});
+            Check(gear[0].itemValue.Quality == 1 && gear[1].IsEmpty() && lockedTrip.RepairIssue.Contains("Unlock") &&
+                locker.items.Any(s => !s.IsEmpty() && s.itemValue.Seed == 10), "Stash must retain the locked tool and store the spare");
+            book.Active.Upgrades = false;
+            book.Active.Equipment[names[4]].Count = 4;
+            gear = Slots(0, 0, 0, 0);
+            locker = Slots(0, 0, 0);
+            locker[0] = Tool(2);
+            locker[1] = Tool(2);
+            locker[2] = Tool(6);
+            locker.SetLocked(2, true);
+            locker[1].itemValue.SetModification(0, Stack(1, 1).itemValue);
+            Choose("Slot 5", true);
+            book.Save(".");
+            book = Loadouts.Read(".");
+            Check(book.Active.Equipment[names[4]].Select(names[4], locker.items).First().Slot == 1,
+                "Selection lost the modified tool when quality and seed matched");
+            Choose("Slot 4", true);
+            Exchange().Apply(Exchange(), () => book.Save("."));
+            book = Loadouts.Read(".");
+            Check(Condition().Gaps.Single().Contains("Need 2") && Capture(false).Equipment[names[4]].Specific.Count == 2 &&
+                locker[2].itemValue.Quality == 6, "Duplicate identities, partial stock or locks failed");
+            gear[1] = Tool(1);
+            gear[2] = Tool(4);
+            gear[3] = Tool(5);
+            Check(Condition().Gaps.Single().Contains("Need 1"), "One tool fulfilled two specific choices");
+            var stashBox = Slots(0, 0, 0, 0);
+            var stash = new InventoryPlan(new StorageGrid(gear, "Bag"), new List<StorageGrid> {
+                new StorageGrid(stashBox, "Box", general: true) }, false, StashMode.Expand, true, book.Active);
+            stash.Apply();
+            Check(stash.Total == 1 && stashBox[0].itemValue.Quality == 1 && gear[0].itemValue.Quality == 2,
+                "Stash failed to keep the specific tool and highest-ranked spares");
+        }
+        SpecialistEquipment();
         Console.WriteLine("Loadout capture, quantities, toolbelt, upgrades, repair and rollback passed.");
     }
 }

@@ -70,7 +70,7 @@ namespace Workshop
             int start = list.Page * list.PageSize;
             int count = Math.Min(list.PageSize, list.Matches.Length - start);
             if (count == 0)
-                Text(new Rect(16, 150, 900, 48), "No matches. Clear the search to see all choices.", 18, Secondary, TextAnchor.MiddleCenter);
+                Text(new Rect(16, 150, 900, 48), list.Labels.Length == 0 ? "No choices available." : "No matches. Clear the search to see all choices.", 18, Secondary, TextAnchor.MiddleCenter);
             int columns = list.Columns;
             int height = 408 / list.Rows;
             int width = 924 / columns;

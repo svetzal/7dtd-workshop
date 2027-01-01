@@ -107,7 +107,7 @@ class Checks
         Click("Apply loadout");
         var book = new Loadouts();
         var target = new Loadout { Keep = { ["resourceWood"] = 25, ["casinoCoin"] = 20000 }, Limits = { "casinoCoin" } };
-        target.Equipment.Add("meleeToolPickT3Auger", new SavedItem { Name = "meleeToolPickT3Auger", Count = 1, Quality = 4 });
+        target.PinEquipment(new SavedItem { Name = "meleeToolPickT3Auger", Count = 1, Quality = 4 });
         book.Name(target, "Base <Repair>");
         Set(view, "loadouts", book);
         Set(view, "loadoutDirectory", ".");

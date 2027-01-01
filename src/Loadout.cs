@@ -10,6 +10,18 @@ namespace Workshop
         public string Name;
         public int Count;
         public ushort Seed, Quality;
+        public string Attachments = "";
+
+        // Distinguish otherwise identical tools without losing a selection when the player changes a mod.
+        public static string Parts(ItemValue item)
+        {
+            if (!item.HasMods() && !item.HasCosmetics()) return "";
+            string Names(int count, Func<int, ItemValue> get) => string.Join(",",
+                Enumerable.Range(0, count).Select(get).Where(part => part != null && !part.IsEmpty())
+                    .Select(part => part.ItemClass.GetItemName()).OrderBy(name => name, StringComparer.Ordinal));
+            return Names(item.ModificationCount, i => item.GetModification(i)) + "/" +
+                Names(item.CosmeticModCount, i => item.GetCosmeticMod(i));
+        }
 
         public int StackLimit
         {
@@ -31,8 +43,46 @@ namespace Workshop
 
         public static SavedItem Capture(ItemStack stack) => stack.IsEmpty() ? null : new SavedItem {
             Name = stack.itemValue.ItemClass.GetItemName(), Count = stack.count,
-            Seed = stack.itemValue.Seed, Quality = stack.itemValue.Quality
+            Seed = stack.itemValue.Seed, Quality = stack.itemValue.Quality, Attachments = Parts(stack.itemValue)
         };
+    }
+
+    internal sealed class EquipmentTarget
+    {
+        public int Count;
+        public readonly List<SavedItem> Specific = new List<SavedItem>();
+
+        public void Pin(SavedItem item)
+        {
+            Specific.Add(item);
+            Count = Math.Max(Count, Specific.Count);
+        }
+
+        public EquipmentTarget Copy()
+        {
+            var copy = new EquipmentTarget { Count = Count };
+            copy.Specific.AddRange(Specific);
+            return copy;
+        }
+
+        // Assign each physical slot once, even if two tools have identical quality and seed.
+        public IEnumerable<(int Slot, int Pin)> Select(string name, ItemStack[] items, bool[] locked = null)
+        {
+            var available = Enumerable.Range(0, items.Length).Where(i => StorageGrid.SingleSlot(items[i]) &&
+                items[i].itemValue.HasQuality && items[i].itemValue.ItemClass.GetItemName() == name)
+                .OrderByDescending(i => locked?[i] == true)
+                .ThenByDescending(i => items[i].itemValue.Quality).ThenBy(i => items[i].itemValue.UseTimes).ToList();
+            for (int pin = 0; pin < Specific.Count; pin++)
+            {
+                int index = available.FindIndex(i => LoadoutExchange.Exact(items[i], Specific[pin]) &&
+                    SavedItem.Parts(items[i].itemValue) == Specific[pin].Attachments);
+                if (index < 0) index = available.FindIndex(i => LoadoutExchange.Exact(items[i], Specific[pin]));
+                if (index < 0) continue;
+                yield return (available[index], pin);
+                available.RemoveAt(index);
+            }
+            foreach (int slot in available.Take(Count - Specific.Count)) yield return (slot, -1);
+        }
     }
 
     internal sealed class Loadout
@@ -40,7 +90,7 @@ namespace Workshop
         public string Name;
         public bool Upgrades = true, CraftMissing = true;
         public SavedItem[] Belt = Array.Empty<SavedItem>();
-        public Dictionary<string, SavedItem> Equipment = new Dictionary<string, SavedItem>();
+        public Dictionary<string, EquipmentTarget> Equipment = new Dictionary<string, EquipmentTarget>();
         public int SupplyCount => Keep.Count + Equipment.Count;
         public bool Configured => SupplyCount > 0 || Belt.Length > 0;
         public Dictionary<string, int> Keep = new Dictionary<string, int>();
@@ -48,7 +98,13 @@ namespace Workshop
         public HashSet<string> Limits = new HashSet<string>();
 
         public bool WantsEquipment(ItemStack stack) => !stack.IsEmpty() &&
-            Equipment.TryGetValue(stack.itemValue.ItemClass.GetItemName(), out var item) && LoadoutExchange.Exact(stack, item);
+            Equipment.TryGetValue(stack.itemValue.ItemClass.GetItemName(), out var target) && target.Specific.Any(item => LoadoutExchange.Exact(stack, item));
+
+        public void PinEquipment(SavedItem item)
+        {
+            if (!Equipment.TryGetValue(item.Name, out var target)) Equipment.Add(item.Name, target = new EquipmentTarget());
+            target.Pin(item);
+        }
 
         public void SelectSupply(string name)
         {
@@ -64,26 +120,60 @@ namespace Workshop
         }
 
         public InventoryPicker FindSupply(IEnumerable<string> available, Func<string, string> label, Action<string> selected,
-            IEnumerable<(ItemStack Stack, string Location)> equipment = null)
+            IEnumerable<(ItemStack Stack, string Location)> equipment = null, string edit = null)
         {
-            var choices = Keep.Keys.Concat(Equipment.Keys).Concat(available).Distinct()
-                .Select(name => (Name: name, Item: (SavedItem)null, Label:
-                    (Keep.ContainsKey(name) || Equipment.ContainsKey(name) ? "Edit" : "Add") + " / " + label(name))).ToList();
-            foreach (var (stack, location) in equipment ?? Array.Empty<(ItemStack, string)>())
+            var choices = new List<(string Name, string Label, Action Apply)>();
+            if (edit != null)
             {
-                if (!StorageGrid.SingleSlot(stack) || !stack.itemValue.HasQuality) continue;
+                var target = Equipment[edit];
+                for (int i = 0; i < target.Specific.Count; i++)
+                {
+                    int pin = i;
+                    choices.Add((edit, $"Use any / {label(edit)} Q{target.Specific[i].Quality} / #{i + 1}",
+                        () => target.Specific.RemoveAt(pin)));
+                }
+            }
+            else
+            {
+                foreach (string name in Keep.Keys.Concat(Equipment.Keys).Concat(available).Distinct())
+                {
+                    bool saved = Keep.ContainsKey(name) || Equipment.ContainsKey(name);
+                    choices.Add((name, (saved ? "Edit" : "Add") + " / " + label(name),
+                        () => { if (!saved) SelectSupply(name); }));
+                }
+            }
+            var offered = new HashSet<string>();
+            var tools = (equipment ?? Array.Empty<(ItemStack Stack, string Location)>())
+                .Where(c => StorageGrid.SingleSlot(c.Stack) && c.Stack.itemValue.HasQuality &&
+                    (edit == null || c.Stack.itemValue.ItemClass.GetItemName() == edit) &&
+                    !Belt.Any(b => b != null && LoadoutExchange.Exact(c.Stack, b))).ToArray();
+            var items = tools.Select(tool => tool.Stack).ToArray();
+            var chosen = Equipment.SelectMany(pair => pair.Value.Select(pair.Key, items))
+                .Where(match => match.Pin >= 0).ToDictionary(match => match.Slot, match => match.Pin);
+            for (int slot = 0; slot < tools.Length; slot++)
+            {
+                var (stack, location) = tools[slot];
                 var item = SavedItem.Capture(stack);
-                if (Equipment.ContainsKey(item.Name) || Belt.Any(b => b != null && LoadoutExchange.Exact(stack, b))) continue;
-                choices.Add((item.Name, item, $"Add / {label(item.Name)} Q{item.Quality} / {location}"));
+                string name = item.Name;
+                if (!Equipment.ContainsKey(name) && offered.Add(name))
+                    choices.Add((name, $"Add / {label(name)} / Any", () => Equipment.Add(name, new EquipmentTarget { Count = 1 })));
+                if (chosen.TryGetValue(slot, out int pin))
+                {
+                    if (edit != null)
+                        choices[pin] = (name, $"Use any / {label(name)} Q{item.Quality} / {location}", choices[pin].Apply);
+                    continue;
+                }
+                choices.Add((name, $"Choose / {label(name)} Q{item.Quality} / {location}", () => PinEquipment(item)));
             }
             var rows = choices.OrderBy(c => label(c.Name)).ToArray();
-            return new InventoryPicker("Find or add a supply", rows.Select(c => c.Label), -1, index =>
+            return new InventoryPicker(edit == null ? "Find or add a supply" : "Choose equipment", rows.Select(c => c.Label), -1, index =>
             {
                 var row = rows[index];
-                if (row.Item != null) Equipment.Add(row.Name, row.Item);
-                else if (!Keep.ContainsKey(row.Name) && !Equipment.ContainsKey(row.Name)) SelectSupply(row.Name);
+                row.Apply();
                 selected(row.Name);
-            });
+            }) { Hint = edit == null ? "Any picks the best available. Choose saves a specific item." :
+                rows.Length == 0 ? "Put a tool in your backpack or unlock one in storage, then refresh." :
+                "Choose saves a specific item. Use any keeps the quantity." };
         }
 
         public static Loadout Capture(StorageGrid bag, StorageGrid belt, bool lockedOnly)
@@ -96,7 +186,7 @@ namespace Workshop
                 if (StorageGrid.SingleSlot(stack) && stack.itemValue.HasQuality)
                 {
                     var item = SavedItem.Capture(stack);
-                    if (!result.Equipment.ContainsKey(item.Name)) result.Equipment.Add(item.Name, item);
+                    result.PinEquipment(item);
                     continue;
                 }
                 if (!StorageGrid.Plain(stack)) continue;
@@ -108,7 +198,7 @@ namespace Workshop
         }
 
         public Loadout Copy() => new Loadout { Belt = (SavedItem[])Belt.Clone(), Upgrades = Upgrades, CraftMissing = CraftMissing,
-            Equipment = new Dictionary<string, SavedItem>(Equipment), Keep = new Dictionary<string, int>(Keep), Limits = new HashSet<string>(Limits) };
+            Equipment = Equipment.ToDictionary(p => p.Key, p => p.Value.Copy()), Keep = new Dictionary<string, int>(Keep), Limits = new HashSet<string>(Limits) };
     }
 
     internal sealed class Loadouts
@@ -133,7 +223,7 @@ namespace Workshop
             if (!File.Exists(path)) return result;
             using var input = new BinaryReader(File.OpenRead(path));
             int version = input.ReadInt32();
-            if (version < 1 || version > 4) throw new InvalidOperationException("Unknown loadout format.");
+            if (version < 1 || version > 5) throw new InvalidOperationException("Unknown loadout format.");
             string active = input.ReadString();
             while (input.BaseStream.Position < input.BaseStream.Length)
             {
@@ -155,9 +245,14 @@ namespace Workshop
                     int equipment = input.ReadUInt16();
                     for (int i = 0; i < equipment; i++)
                     {
-                        var item = new SavedItem { Name = input.ReadString(), Count = 1,
-                            Quality = input.ReadUInt16(), Seed = input.ReadUInt16() };
-                        entry.Equipment.Add(item.Name, item);
+                        string name = input.ReadString();
+                        var target = new EquipmentTarget { Count = version == 4 ? 1 : input.ReadInt32() };
+                        int pins = version == 4 ? 1 : input.ReadUInt16();
+                        if (target.Count < 1 || pins > target.Count) throw new InvalidDataException("Invalid equipment quantity.");
+                        for (int pin = 0; pin < pins; pin++)
+                            target.Pin(new SavedItem { Name = name, Count = 1, Quality = input.ReadUInt16(),
+                                Seed = input.ReadUInt16(), Attachments = version == 4 ? "" : input.ReadString() });
+                        entry.Equipment.Add(name, target);
                     }
                 }
                 result.All.Add(entry);
@@ -173,7 +268,7 @@ namespace Workshop
             {
                 bool hasEquipment = All.Any(entry => entry.Equipment.Count > 0);
                 bool hasLimits = hasEquipment || All.Any(entry => entry.Limits.Count > 0);
-                output.Write(hasEquipment ? 4 : hasLimits ? 3 : 2);
+                output.Write(hasEquipment ? 5 : hasLimits ? 3 : 2);
                 output.Write(Active?.Name ?? "");
                 foreach (var entry in All)
                 {
@@ -199,11 +294,17 @@ namespace Workshop
                     }
                     if (!hasEquipment) continue;
                     output.Write(checked((ushort)entry.Equipment.Count));
-                    foreach (var item in entry.Equipment.Values)
+                    foreach (var pair in entry.Equipment)
                     {
-                        output.Write(item.Name);
-                        output.Write(item.Quality);
-                        output.Write(item.Seed);
+                        output.Write(pair.Key);
+                        output.Write(pair.Value.Count);
+                        output.Write(checked((ushort)pair.Value.Specific.Count));
+                        foreach (var item in pair.Value.Specific)
+                        {
+                            output.Write(item.Quality);
+                            output.Write(item.Seed);
+                            output.Write(item.Attachments);
+                        }
                     }
                 }
             }

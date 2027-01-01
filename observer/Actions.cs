@@ -70,7 +70,7 @@ namespace WorkshopObserver
         {
             if (!__result || active == null) return;
             Observe(s => s.Action("button", new {
-                control = string.IsNullOrEmpty(value) ? (rect.x == 424 && rect.width == 128 ? "Switch Carry / Up to" : "Selection")
+                control = string.IsNullOrEmpty(value) ? (rect.x == 424 && rect.width == 128 ? "Carry options" : "Selection")
                     : value.Split(new[] { "   /   " }, StringSplitOptions.None)[0],
                 x = rect.x, y = rect.y
             }));
@@ -166,7 +166,12 @@ namespace WorkshopObserver
             // Older planners have no backpack equipment field.
             if (target.GetType().GetField("Equipment")?.GetValue(target) is IDictionary equipment)
                 foreach (DictionaryEntry pair in equipment)
-                    supplies.Add(new { item = (string)pair.Key, quantity = 1, mode = "Equipment Q" + Read(pair.Value, "Quality") });
+                {
+                    var pins = pair.Value.GetType().GetField("Specific")?.GetValue(pair.Value) as IList;
+                    string mode = pins == null ? "Equipment Q" + Read(pair.Value, "Quality") :
+                        "Equipment / " + pins.Count + " chosen";
+                    supplies.Add(new { item = (string)pair.Key, quantity = (int)Read(pair.Value, "Count"), mode });
+                }
             var belt = ((IEnumerable)Read(target, "Belt")).Cast<object>().Select((item, i) => item == null ? null :
                 new { slot = i + 1, item = Read(item, "Name"), quantity = Read(item, "Count") }).Where(x => x != null);
             var settings = view.GetType().Assembly.GetType("Workshop.Settings");

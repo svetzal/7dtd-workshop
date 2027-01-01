@@ -38,13 +38,13 @@ assert [e["event"] for e in events if "details" not in e] == [
     "bookmark", "container.close", "panel.loadouts", "backpack", "observer.gap", "observer.gap", "stop"]
 assert events[7]["slots"] == 0 and one("stash.receipt")["items"] == 20 and one("container")["units"] == 23
 assert events[11]["revision"] == 2 and one("bookmark")["ms"] == 5000
-assert [e["details"]["control"] for e in events if e["event"] == "button"] == ["Switch Carry / Up to", "Apply loadout", "Apply loadout", "Apply loadout"]
+assert [e["details"]["control"] for e in events if e["event"] == "button"] == ["Carry options", "Apply loadout", "Apply loadout", "Apply loadout"]
 assert one("inventory.applied")["details"]["changes"][0]["before"]["quantity"] == 20
 assert one("loadout.saved")["details"]["craftMissing"]
 scan = one("loadout.scan")["details"]
 assert scan["name"] == "Base <Repair>" and scan["spend"] and scan["preview"]
 assert {"item": "casinoCoin", "mode": "Up to", "quantity": 20000} in scan["supplies"]
-assert {"item": "meleeToolPickT3Auger", "mode": "Equipment Q4", "quantity": 1} in scan["supplies"]
+assert {"item": "meleeToolPickT3Auger", "mode": "Equipment / 1 chosen", "quantity": 1} in scan["supplies"]
 assert one("craft.skipped")["details"]["reason"] == "Missing station"
 assert one("craft.proposed")["details"]["crafts"] == 1
 assert one("craft.failed")["details"]["queue"] == "Player"

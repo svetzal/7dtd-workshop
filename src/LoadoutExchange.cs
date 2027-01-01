@@ -15,7 +15,8 @@ namespace Workshop
         readonly bool spend;
         readonly Func<ItemValue, int> durability;
         readonly SavedItem[] assignments;
-        readonly Dictionary<string, SavedItem> equipment;
+        readonly Dictionary<string, EquipmentTarget> equipment;
+        readonly HashSet<(StorageGrid Grid, int Slot)> reserved = new HashSet<(StorageGrid, int)>();
         public readonly Dictionary<string, int> Missing = new Dictionary<string, int>();
         public readonly Dictionary<int, int> BeltNeeds = new Dictionary<int, int>();
 
@@ -46,7 +47,7 @@ namespace Workshop
             this.boxes = boxes;
             this.target = target;
             this.label = label;
-            equipment = new Dictionary<string, SavedItem>(target.Equipment);
+            equipment = target.Equipment.ToDictionary(p => p.Key, p => p.Value.Copy());
             assignments = (SavedItem[])target.Belt.Clone();
             grids = new[] { belt, bag }.Concat(boxes).ToArray();
             if (grids.Select(g => g.Grid).Distinct().Count() != grids.Length)
@@ -101,39 +102,51 @@ namespace Workshop
         int PackEquipment()
         {
             int packed = 0;
-            foreach (var item in target.Equipment.Values)
+            foreach (var pair in target.Equipment)
             {
-                int slot = Array.FindIndex(bag.After, stack => Exact(stack, item));
-                bool retrieved = slot < 0;
-                if (retrieved)
+                var candidates = grids.Skip(1).SelectMany(grid => Enumerable.Range(0, grid.After.Length)
+                    .Where(i => (grid == bag || !grid.Locked[i]) && StorageGrid.SingleSlot(grid.After[i]) &&
+                        grid.After[i].itemValue.ItemClass.GetItemName() == pair.Key)
+                    .Select(i => (Grid: grid, Slot: i))).ToArray();
+                var choices = pair.Value.Select(pair.Key, candidates.Select(c => c.Grid.After[c.Slot]).ToArray(),
+                    candidates.Select(c => c.Grid.Locked[c.Slot]).ToArray()).ToList();
+                foreach (var choice in choices) reserved.Add(candidates[choice.Slot]);
+                if (choices.Count < pair.Value.Count)
+                    Preview.Add($"{label(pair.Key)}   /   Short {pair.Value.Count - choices.Count}   /   Check storage and slot locks");
+                foreach (var choice in choices)
                 {
-                    var source = Sources().FirstOrDefault(s => Exact(s.Grid.After[s.Slot], item));
-                    if (source.Grid == null)
+                    var source = candidates[choice.Slot];
+                    int slot = source.Slot;
+                    bool retrieved = source.Grid != bag;
+                    if (retrieved)
                     {
-                        Preview.Add($"{label(item.Name)} Q{item.Quality}   /   Check storage and slot locks");
-                        continue;
+                        var stack = source.Grid.After[slot];
+                        // A full pack can exchange a lower-ranked copy for the chosen one.
+                        slot = Enumerable.Range(0, bag.After.Length).Where(i => !bag.Locked[i] &&
+                            !reserved.Contains((bag, i)) && Fits(stack, bag, i) &&
+                            (bag.After[i].IsEmpty() || (bag.After[i].itemValue.type == stack.itemValue.type &&
+                            Fits(bag.After[i], source.Grid, source.Slot))))
+                            .OrderBy(i => bag.After[i].IsEmpty()).DefaultIfEmpty(-1).First();
+                        if (slot < 0)
+                        {
+                            Preview.Add($"Free a backpack slot for {Describe(stack)}.");
+                            continue;
+                        }
+                        source.Grid.After[source.Slot] = bag.After[slot];
+                        bag.After[slot] = stack;
+                        reserved.Add((bag, slot));
+                        packed++;
                     }
-                    var stack = source.Grid.After[source.Slot];
-                    for (int i = 0; i < bag.After.Length; i++)
-                        if (!bag.Locked[i] && bag.After[i].IsEmpty() && Fits(stack, bag, i)) { slot = i; break; }
-                    if (slot < 0)
+                    if (spend && target.Upgrades)
                     {
-                        Preview.Add($"Free a backpack slot for {Describe(stack)}.");
-                        continue;
+                        if (!bag.Locked[slot]) Upgrade(bag, slot, choice.Pin);
+                        else if (NeedsRepair(bag.After[slot].itemValue, durability))
+                            SkipRepair($"Unlock backpack #{slot + 1} to repair {label(pair.Key)}.");
                     }
-                    bag.After[slot] = stack;
-                    source.Grid.After[source.Slot] = ItemStack.Empty;
-                    packed++;
+                    if (retrieved) Restocked.Add($"1 {Describe(bag.After[slot])}");
+                    else if (!StorageGrid.Same(bag.Before[slot], bag.After[slot]))
+                        EquipmentChanges.Add($"Backpack #{slot + 1}   /   {Describe(bag.After[slot])} updated");
                 }
-                if (spend && target.Upgrades)
-                {
-                    if (!bag.Locked[slot]) Upgrade(bag, slot);
-                    else if (NeedsRepair(bag.After[slot].itemValue, durability))
-                        SkipRepair($"Unlock backpack #{slot + 1} to repair {label(item.Name)}.");
-                }
-                if (retrieved) Restocked.Add($"1 {Describe(bag.After[slot])}");
-                else if (!StorageGrid.Same(bag.Before[slot], bag.After[slot]))
-                    EquipmentChanges.Add($"Backpack #{slot + 1}   /   {Describe(bag.After[slot])} updated");
             }
             return packed;
         }
@@ -264,7 +277,7 @@ namespace Workshop
             Preview.Add(reason);
         }
 
-        void Upgrade(StorageGrid destination, int slot)
+        void Upgrade(StorageGrid destination, int slot, int pin = -1)
         {
             var original = destination.After[slot];
             var old = original.itemValue;
@@ -272,7 +285,7 @@ namespace Workshop
             foreach (var source in Sources()
                 .Where(s => s.Grid.After[s.Slot].itemValue.type == old.type &&
                             s.Grid.After[s.Slot].itemValue.Quality > old.Quality &&
-                            !target.WantsEquipment(s.Grid.After[s.Slot]))
+                            !reserved.Contains(s) && !target.WantsEquipment(s.Grid.After[s.Slot]))
                 .OrderByDescending(s => s.Grid.After[s.Slot].itemValue.Quality)
                 .ThenBy(s => s.Grid.After[s.Slot].itemValue.UseTimes))
             {
@@ -309,7 +322,7 @@ namespace Workshop
                 destination.After[slot] = replacement;
                 var saved = SavedItem.Capture(replacement);
                 if (destination == belt) assignments[slot] = saved;
-                else equipment[saved.Name] = saved;
+                else if (pin >= 0) equipment[saved.Name].Specific[pin] = saved;
                 return;
             }
             var repair = Repair(original);

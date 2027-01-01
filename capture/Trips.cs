@@ -15,7 +15,7 @@ namespace WorkshopGuide
             var box = Slots(auger);
             var belt = Slots(Stack("medicalFirstAidBandage", 5));
             var target = new Loadout { Belt = new[] { SavedItem.Capture(belt[0]) } };
-            target.Equipment.Add("meleeToolPickT3Auger", SavedItem.Capture(auger));
+            target.PinEquipment(SavedItem.Capture(auger));
             loadouts.Name(target, "Base Repair");
             LoadoutExchange Pack()
             {

@@ -91,7 +91,8 @@ namespace Workshop
         }
 
         static LoadoutReadiness Readiness(EntityPlayerLocal player, Loadout active) =>
-            new LoadoutReadiness(active, player.bag.ItemGrid.CloneItems(), player.inventory.ItemGrid.CloneItems(), ItemLabel);
+            new LoadoutReadiness(active, player.bag.ItemGrid.CloneItems(), player.inventory.ItemGrid.CloneItems(), ItemLabel,
+                locked: Enumerable.Range(0, player.bag.ItemGrid.Length).Select(player.bag.ItemGrid.IsSlotLocked).ToArray());
 
         void ScanLoadout(EntityPlayerLocal player, bool spend)
         {
@@ -112,7 +113,7 @@ namespace Workshop
                 cargo = new StorageGrid(cargoVehicle.bag.ItemGrid, VehicleLabel(cargoVehicle), cargoVehicle.SetBagModified);
             }
             exchange = new LoadoutExchange(active, toolbelt, inventory.Bag, inventory.Boxes, inventoryOptions.Mode, ItemLabel, spend, cargo);
-            DescribePreparation(new LoadoutReadiness(active, inventory.Bag.Before, toolbelt.Before, ItemLabel));
+            DescribePreparation(new LoadoutReadiness(active, inventory.Bag.Before, toolbelt.Before, ItemLabel, locked: inventory.Bag.Locked));
             if (exchange.Blocker != null) return;
             foreach (var need in exchange.Missing)
             {
@@ -164,7 +165,7 @@ namespace Workshop
                 });
         }
 
-        void FindSupply(Loadout active)
+        void FindSupply(Loadout active, string edit = null)
         {
             var carried = inventory.Bag.Before.Where(StorageGrid.Storable).Select(s => s.itemValue.ItemClass.GetItemName());
             var stored = inventory.Boxes.SelectMany(box => box.Before.Where((s, i) => !box.Locked[i] && StorageGrid.Storable(s)))
@@ -178,7 +179,7 @@ namespace Workshop
                 filters.Remove(InventoryPage.Loadouts);
                 focusedSupply = name;
                 SaveLoadout(LoadoutView.Supplies);
-            }, equipment);
+            }, equipment, edit);
             focusSearch = Typing = true;
         }
 
@@ -287,7 +288,7 @@ namespace Workshop
                     Icon(new Rect(9, y, 48, 48), ItemClass.GetItemClass(name, false)?.GetIconName());
                     if (ItemWithCategory(new Rect(63, y, 253, 51), name)) return;
                     int held = active.Equipment.TryGetValue(name, out var saved) ?
-                        inventory.Bag.Before.Count(stack => LoadoutExchange.Exact(stack, saved)) :
+                        inventory.Bag.Before.Count(s => StorageGrid.SingleSlot(s) && s.itemValue.ItemClass.GetItemName() == name) :
                         inventory.Bag.Before.Where(s => StorageGrid.Storable(s) && s.itemValue.ItemClass.GetItemName() == name).Sum(s => s.count);
                     Text(new Rect(316, y, 108, 23), $"Bag {held:N0}", 15, Secondary);
                     if (Button(new Rect(316, y + 23, 104, 27), "Remove"))
@@ -296,35 +297,39 @@ namespace Workshop
                         SaveLoadout(loadoutView);
                         return;
                     }
-                    if (saved != null)
-                    {
-                        Text(new Rect(430, y, 490, 49), $"Carry saved equipment   /   Q{saved.Quality}", 16);
-                        continue;
-                    }
+                    if (saved != null) keep = saved.Count;
                     bool limited = active.Limits.Contains(name);
                     var control = new Rect(424, y + 2, 128, 47);
                     bool clicked = Button(control, "", limited);
                     Text(new Rect(control.x, control.y + 1, control.width, 24), (limited ? "Up to " : "Carry ") + keep.ToString("N0"),
                         16, limited ? Ink : Color.white, TextAnchor.MiddleCenter, true);
-                    Text(new Rect(control.x, control.y + 22, control.width, 23), "Click to switch",
+                    Text(new Rect(control.x, control.y + 22, control.width, 23),
+                        saved == null ? "Click to switch" : $"{saved.Specific.Count} chosen...",
                         14, limited ? Ink : Gold, TextAnchor.MiddleCenter);
                     if (clicked)
                     {
-                        active.SelectSupply(name);
-                        SaveLoadout(loadoutView, false);
+                        if (saved != null) FindSupply(active, name);
+                        else
+                        {
+                            active.SelectSupply(name);
+                            SaveLoadout(loadoutView, false);
+                        }
                         return;
                     }
                     int delta = QuantityDelta(y);
                     if (delta != 0)
                     {
-                        if (keep + delta <= 0)
+                        int next = checked(keep + delta);
+                        if (saved != null && saved.Specific.Count > 0 && next < saved.Specific.Count)
                         {
-                            active.RemoveSupply(name);
-                            SaveLoadout(loadoutView);
+                            inventoryMessage = "Select Carry, then Use any before reducing the number of chosen tools.";
+                            inventoryWarning = true;
                             return;
                         }
-                        else active.Keep[name] = checked(keep + delta);
-                        SaveLoadout(loadoutView, false);
+                        if (next <= 0) active.RemoveSupply(name);
+                        else if (saved != null) saved.Count = next;
+                        else active.Keep[name] = next;
+                        SaveLoadout(loadoutView, next <= 0);
                         return;
                     }
                 }

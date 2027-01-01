@@ -7,6 +7,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Carry multiple tools of the same type. Choose individual tools or set a quantity
+  and let Workshop select the highest quality, then the least worn.
 - Save equipment such as an Auger in **Loadouts > Supplies > Find / add...**.
   Workshop keeps the selected tool during Stash and can upgrade and repair it.
 - If a loadout changes before you apply it, Workshop shows the updated preview

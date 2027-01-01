@@ -91,6 +91,13 @@ the search budget of 512 recipe choices per tree.
 If a job cannot start, the first missing ingredient may be something Workshop can make.
 Follow its branches until you find the red warning. That row tells you what to supply or unlock.
 
+If no recipe for a component can run, Workshop prefers one that only needs supplies.
+It shows the recipe with the fewest missing item types.
+
+For example, Advanced Bellows need five Duct Tape. If you have enough Bones but no Water
+or Super Corn, check the Glue branch. Add five Water to an unlocked slot and press **Alt+Down**
+to refresh the plan.
+
 <!-- journey repair_kits plan_batch -->
 
 ![Plan for 20 Repair Kits showing a shortage of four Water under Duct Tape and Glue](images/plan.png)

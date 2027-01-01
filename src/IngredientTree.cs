@@ -10,7 +10,7 @@ namespace Workshop
         public long Have, Need;
         public int Depth;
         public ItemStack Ingredient;
-        public bool Blocked, WaitForStation;
+        public bool Blocked, WaitForStation, Shortage;
         public RecipeOption Step;
     }
 
@@ -77,7 +77,11 @@ namespace Workshop
                     if (missing == 0) continue;
                     row.Blocked = true;
                     row.Action = original.materialBasedRecipe ? $"Smelt {missing:N0} units" : $"Short {missing:N0}";
-                    if (original.materialBasedRecipe || !recipes.TryGetValue(type, out var choices) || choices.Count == 0) continue;
+                    if (original.materialBasedRecipe || !recipes.TryGetValue(type, out var choices) || choices.Count == 0)
+                    {
+                        row.Shortage = true;
+                        continue;
+                    }
                     if (path.Contains(type)) { row.Action = "Recipe cycle"; continue; }
                     if (depth >= 32 || explored >= 512) { row.Action = "Recipe search limit"; continue; }
 
@@ -99,9 +103,10 @@ namespace Workshop
                             o.Prepared.ingredients.Sum(p => (double)p.count) * o.Crafts)
                         .ToList();
                     // Try other routes if a preferred branch hits a locked recipe, cycle or missing input.
-                    // Each attempt sees the same stock. Keep the first explanation if none can run.
+                    // Prefer a supply-only fix with fewer missing item types. Preserve recipe order on ties.
                     int start = rows.Count;
                     var initial = stock;
+                    int fewestShortages = int.MaxValue;
                     List<IngredientRow> fallback = null;
                     Dictionary<(int, bool), long> fallbackStock = null;
                     foreach (var choice in ranked)
@@ -136,8 +141,12 @@ namespace Workshop
                             row.Action = unavailable;
                             row.Step = null;
                         }
-                        if (fallback == null)
+                        var blockers = rows.Skip(start - 1).Where(r => r.Blocked);
+                        int shortages = blockers.Any(r => !r.Shortage) ? int.MaxValue :
+                            blockers.Select(r => r.Ingredient.itemValue.type).Distinct().Count();
+                        if (fallback == null || shortages < fewestShortages)
                         {
+                            fewestShortages = shortages;
                             fallback = rows.GetRange(start - 1, rows.Count - start + 1);
                             fallbackStock = stock;
                         }

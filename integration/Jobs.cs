@@ -455,6 +455,26 @@ class Jobs : ICraftSubmission
             station.queue = new RecipeQueueItem[4];
             station.output[0] = Stack(recipe.itemValueType, count);
         }
+        var cornGlue = Product(4, "chemistryStation", Stack(9, 2), Stack(7, 1));
+        var bellows = Product(1, "", Stack(3, 5));
+        var alternatives = new IngredientTree(new List<Recipe>{bellows}, new[]{tape, cornGlue, glue, unavailable}, r => r, r => null);
+        List<IngredientRow> Bellows(int water, int bones, int corn)
+        {
+            var supplies = new ItemStackGrid { items = new[] { Stack(5, 35), Stack(6, bones), Stack(7, water), Stack(9, corn) } };
+            supplies.SetSlotLocks(new PackedBoolArray(4));
+            var bins = new Dictionary<string, List<Survey.Source>>();
+            Survey.IncludeBackpack(bins, supplies, new HashSet<string>(names));
+            var stations = new List<CraftStation> {
+                new CraftStation { Tile = bench, Name = "Bench", FreeSlots = 4, Accepts = r => r == tape || r == bellows },
+                new CraftStation { Tile = lab, Name = "Lab", FreeSlots = 4, Accepts = r => r == glue || r == cornGlue }
+            };
+            return alternatives.Describe(new RecipeOption(bellows, bellows, 1), new CraftPlanner(stations, bins));
+        }
+        var dry = Bellows(0, 100, 0);
+        Check(dry.Single(r => r.Blocked).Name == "Water" && dry.Single(r => r.Name == "Water").Action == "Short 5" &&
+            dry.Any(r => r.Name == "Bone" && r.Need == 20), "Bellows should ask for water alone");
+        Check(Bellows(5, 100, 0).All(r => !r.Blocked), "Water did not unblock bone glue");
+        Check(Bellows(5, 0, 10).Single(r => r.Name == "Glue").Step.Original == cornGlue, "Available corn glue was skipped");
         string error = Submit(null);
         Check(error != null && error.Contains("Cotton") && error.Contains("Short 1") &&
             bag[4].count == 772 && !history.Jobs.Any(), "Missing leaf spent resources or wrong message: " + error);

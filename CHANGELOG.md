@@ -5,6 +5,11 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- When no component recipe can run, the plan prefers the one with fewer missing
+  item types. With enough Bones for Glue, it asks for Water alone instead of Super Corn and Water.
+
 ### Added
 
 - Select several item types in Stash, check the destination and save one rule
@@ -28,13 +33,6 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Select several item types in Stash, check the destination and save one rule
-  before moving anything. Select all unmatched items to give them the same home.
-- Type supply and toolbelt quantities. Choose **Carry** or **Up to** side by side
-  for stackable supplies. Undo the last supply removal.
-- Review revised Organize moves when storage changes. Previous destinations
-  appear crossed out. Discard unsaved base edits and clear picker searches.
-
 - In **Progress**, review the extra ingredients a stopped order needs. Select **Craft extra + resume** to continue the same order.
 - Workshop protects stock for later crafting stages from other orders at the same base.
 - Loadout supplies share ingredients in preview. Smaller batches can include ingredient jobs.
@@ -53,13 +51,6 @@ and [Semantic Versioning](https://semver.org/).
 ## [0.32.0] - 2026-12-31
 
 ### Added
-
-- Select several item types in Stash, check the destination and save one rule
-  before moving anything. Select all unmatched items to give them the same home.
-- Type supply and toolbelt quantities. Choose **Carry** or **Up to** side by side
-  for stackable supplies. Undo the last supply removal.
-- Review revised Organize moves when storage changes. Previous destinations
-  appear crossed out. Discard unsaved base edits and clear picker searches.
 
 - Select **Pin my first base** on Home to save your first location.
 - Stash can now use an empty box for general storage. Select **Use this box**
@@ -81,13 +72,6 @@ and [Semantic Versioning](https://semver.org/).
 ## [0.31.0] - 2026-12-31
 
 ### Added
-
-- Select several item types in Stash, check the destination and save one rule
-  before moving anything. Select all unmatched items to give them the same home.
-- Type supply and toolbelt quantities. Choose **Carry** or **Up to** side by side
-  for stackable supplies. Undo the last supply removal.
-- Review revised Organize moves when storage changes. Previous destinations
-  appear crossed out. Discard unsaved base edits and clear picker searches.
 
 - If Stash shows No matching storage, select Pin to box... to choose a destination.
   Check the new preview before you select Apply stash.
@@ -121,13 +105,6 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Select several item types in Stash, check the destination and save one rule
-  before moving anything. Select all unmatched items to give them the same home.
-- Type supply and toolbelt quantities. Choose **Carry** or **Up to** side by side
-  for stackable supplies. Undo the last supply removal.
-- Review revised Organize moves when storage changes. Previous destinations
-  appear crossed out. Discard unsaved base edits and clear picker searches.
-
 - Press **Alt+P** to prepare the active loadout. Choose Preview or Immediate
   in Settings > Shortcuts. Vehicle unloading and permission to spend
   materials during Immediate Prepare are separate options.
@@ -150,13 +127,6 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Select several item types in Stash, check the destination and save one rule
-  before moving anything. Select all unmatched items to give them the same home.
-- Type supply and toolbelt quantities. Choose **Carry** or **Up to** side by side
-  for stackable supplies. Undo the last supply removal.
-- Review revised Organize moves when storage changes. Previous destinations
-  appear crossed out. Discard unsaved base edits and clear picker searches.
-
 - Choose Preview or Immediate separately for Stash and Restock under
   **Settings > Shortcuts**. Both default to Preview. Hold Shift with either
   shortcut to preview a transfer even in Immediate mode.
@@ -173,13 +143,6 @@ and [Semantic Versioning](https://semver.org/).
 ## [0.26.0] - 2026-12-30
 
 ### Added
-
-- Select several item types in Stash, check the destination and save one rule
-  before moving anything. Select all unmatched items to give them the same home.
-- Type supply and toolbelt quantities. Choose **Carry** or **Up to** side by side
-  for stackable supplies. Undo the last supply removal.
-- Review revised Organize moves when storage changes. Previous destinations
-  appear crossed out. Discard unsaved base edits and clear picker searches.
 
 - Open **Inventory > Organize** to preview moves between boxes at a base.
   Workshop combines partial stacks and routes items by pin or category.
@@ -199,13 +162,6 @@ and [Semantic Versioning](https://semver.org/).
 ## [0.25.2] - 2026-12-30
 
 ### Added
-
-- Select several item types in Stash, check the destination and save one rule
-  before moving anything. Select all unmatched items to give them the same home.
-- Type supply and toolbelt quantities. Choose **Carry** or **Up to** side by side
-  for stackable supplies. Undo the last supply removal.
-- Review revised Organize moves when storage changes. Previous destinations
-  appear crossed out. Discard unsaved base edits and clear picker searches.
 
 - Read the [Workshop player guide](https://vetzal.ca/7dtd-workshop/) for
   installation, inventory, crafting, base management and troubleshooting.
@@ -314,13 +270,6 @@ First tagged release of Workshop for 7 Days to Die 3.5 (b16). Download
 
 ### Added
 
-- Select several item types in Stash, check the destination and save one rule
-  before moving anything. Select all unmatched items to give them the same home.
-- Type supply and toolbelt quantities. Choose **Carry** or **Up to** side by side
-  for stackable supplies. Undo the last supply removal.
-- Review revised Organize moves when storage changes. Previous destinations
-  appear crossed out. Discard unsaved base edits and clear picker searches.
-
 - Plan crafting jobs across nearby workstations. Workshop can make missing
   ingredients, track each order and deliver finished items to your backpack.
 - Preview forge loads and automate replenishment with a reserve for each box.
@@ -347,13 +296,6 @@ each version was in `ModInfo.xml`. These builds had no release tags.
 
 ### Added
 
-- Select several item types in Stash, check the destination and save one rule
-  before moving anything. Select all unmatched items to give them the same home.
-- Type supply and toolbelt quantities. Choose **Carry** or **Up to** side by side
-  for stackable supplies. Undo the last supply removal.
-- Review revised Organize moves when storage changes. Previous destinations
-  appear crossed out. Discard unsaved base edits and clear picker searches.
-
 - GitHub Actions builds and tests Workshop and packages a versioned ZIP.
 
 ### Changed
@@ -364,13 +306,6 @@ each version was in `ModInfo.xml`. These builds had no release tags.
 ## [0.11.0] - 2026-12-29
 
 ### Added
-
-- Select several item types in Stash, check the destination and save one rule
-  before moving anything. Select all unmatched items to give them the same home.
-- Type supply and toolbelt quantities. Choose **Carry** or **Up to** side by side
-  for stackable supplies. Undo the last supply removal.
-- Review revised Organize moves when storage changes. Previous destinations
-  appear crossed out. Discard unsaved base edits and clear picker searches.
 
 - Edit craft quantities independently of backpack stock. Review ingredients
   and the station split, or remove an individual proposal before submission.
@@ -405,25 +340,11 @@ each version was in `ModInfo.xml`. These builds had no release tags.
 
 ### Added
 
-- Select several item types in Stash, check the destination and save one rule
-  before moving anything. Select all unmatched items to give them the same home.
-- Type supply and toolbelt quantities. Choose **Carry** or **Up to** side by side
-  for stackable supplies. Undo the last supply removal.
-- Review revised Organize moves when storage changes. Previous destinations
-  appear crossed out. Discard unsaved base edits and clear picker searches.
-
 - Pin a base for remote crafting and forge operation during a solo session.
 
 ## [0.8.0] - 2026-12-29
 
 ### Added
-
-- Select several item types in Stash, check the destination and save one rule
-  before moving anything. Select all unmatched items to give them the same home.
-- Type supply and toolbelt quantities. Choose **Carry** or **Up to** side by side
-  for stackable supplies. Undo the last supply removal.
-- Review revised Organize moves when storage changes. Previous destinations
-  appear crossed out. Discard unsaved base edits and clear picker searches.
 
 - Submit jobs to nearby station queues and draw ingredients from storage.
 
@@ -434,13 +355,6 @@ each version was in `ModInfo.xml`. These builds had no release tags.
 ## [0.7.0] - 2026-12-29
 
 ### Added
-
-- Select several item types in Stash, check the destination and save one rule
-  before moving anything. Select all unmatched items to give them the same home.
-- Type supply and toolbelt quantities. Choose **Carry** or **Up to** side by side
-  for stackable supplies. Undo the last supply removal.
-- Review revised Organize moves when storage changes. Previous destinations
-  appear crossed out. Discard unsaved base edits and clear picker searches.
 
 - Preview multiple crafting jobs from the game's recipe panel.
 
@@ -453,13 +367,6 @@ each version was in `ModInfo.xml`. These builds had no release tags.
 ## [0.6.0] - 2026-12-29
 
 ### Added
-
-- Select several item types in Stash, check the destination and save one rule
-  before moving anything. Select all unmatched items to give them the same home.
-- Type supply and toolbelt quantities. Choose **Carry** or **Up to** side by side
-  for stackable supplies. Undo the last supply removal.
-- Review revised Organize moves when storage changes. Previous destinations
-  appear crossed out. Discard unsaved base edits and clear picker searches.
 
 - Keep a reserve in each storage box when loading small forge batches.
 
@@ -477,25 +384,11 @@ each version was in `ModInfo.xml`. These builds had no release tags.
 
 ### Added
 
-- Select several item types in Stash, check the destination and save one rule
-  before moving anything. Select all unmatched items to give them the same home.
-- Type supply and toolbelt quantities. Choose **Carry** or **Up to** side by side
-  for stackable supplies. Undo the last supply removal.
-- Review revised Organize moves when storage changes. Previous destinations
-  appear crossed out. Discard unsaved base edits and clear picker searches.
-
 - Toggle forge automation with the mouse as well as the keyboard.
 
 ## [0.5.0] - 2026-12-29
 
 ### Added
-
-- Select several item types in Stash, check the destination and save one rule
-  before moving anything. Select all unmatched items to give them the same home.
-- Type supply and toolbelt quantities. Choose **Carry** or **Up to** side by side
-  for stackable supplies. Undo the last supply removal.
-- Review revised Organize moves when storage changes. Previous destinations
-  appear crossed out. Discard unsaved base edits and clear picker searches.
 
 - Automatically replenish nearby forges in solo play using available fuel.
 - Balance small batches against each forge's reserves and log transfers.
@@ -504,25 +397,11 @@ each version was in `ModInfo.xml`. These builds had no release tags.
 
 ### Added
 
-- Select several item types in Stash, check the destination and save one rule
-  before moving anything. Select all unmatched items to give them the same home.
-- Type supply and toolbelt quantities. Choose **Carry** or **Up to** side by side
-  for stackable supplies. Undo the last supply removal.
-- Review revised Organize moves when storage changes. Previous destinations
-  appear crossed out. Discard unsaved base edits and clear picker searches.
-
 - Reload the diagnostics overlay without restarting the game.
 
 ## [0.3.0] - 2026-12-29
 
 ### Added
-
-- Select several item types in Stash, check the destination and save one rule
-  before moving anything. Select all unmatched items to give them the same home.
-- Type supply and toolbelt quantities. Choose **Carry** or **Up to** side by side
-  for stackable supplies. Undo the last supply removal.
-- Review revised Organize moves when storage changes. Previous destinations
-  appear crossed out. Discard unsaved base edits and clear picker searches.
 
 - Preview short smelting batches for six materials across free forge slots.
 
@@ -530,25 +409,11 @@ each version was in `ModInfo.xml`. These builds had no release tags.
 
 ### Added
 
-- Select several item types in Stash, check the destination and save one rule
-  before moving anything. Select all unmatched items to give them the same home.
-- Type supply and toolbelt quantities. Choose **Carry** or **Up to** side by side
-  for stackable supplies. Undo the last supply removal.
-- Review revised Organize moves when storage changes. Previous destinations
-  appear crossed out. Discard unsaved base edits and clear picker searches.
-
 - Preview iron, clay and fuel allocations at selectable stack targets.
 
 ## [0.1.0] - 2026-12-29
 
 ### Added
-
-- Select several item types in Stash, check the destination and save one rule
-  before moving anything. Select all unmatched items to give them the same home.
-- Type supply and toolbelt quantities. Choose **Carry** or **Up to** side by side
-  for stackable supplies. Undo the last supply removal.
-- Review revised Organize moves when storage changes. Previous destinations
-  appear crossed out. Discard unsaved base edits and clear picker searches.
 
 - Inspect nearby storage, workstation recipes and fuel estimates in a
   read-only overlay.

@@ -7,6 +7,11 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Save equipment such as an Auger in **Loadouts > Supplies > Find / add...**.
+  Workshop keeps the selected tool during Stash and can upgrade and repair it.
+- If a loadout changes before you apply it, Workshop shows the updated preview
+  and waits for you to confirm it again.
+
 - **Apply loadout** shows what you restocked and what you queued. Select **View details**
   to see remaining shortages and crafting problems.
 

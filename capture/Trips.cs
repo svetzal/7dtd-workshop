@@ -6,6 +6,33 @@ namespace WorkshopGuide
     public sealed partial class Diagnostics
     {
         // Every frame starts with fresh example grids. No player slots or saved preferences.
+        void SpecialistTrip(string scene)
+        {
+            navigation.Inventory = InventoryPage.Loadouts;
+            var auger = Stack("meleeToolPickT3Auger", 1);
+            auger.itemValue.Quality = 4;
+            var bag = Slots(ItemStack.Empty);
+            var box = Slots(auger);
+            var belt = Slots(Stack("medicalFirstAidBandage", 5));
+            var target = new Loadout { Belt = new[] { SavedItem.Capture(belt[0]) } };
+            target.Equipment.Add("meleeToolPickT3Auger", SavedItem.Capture(auger));
+            loadouts.Name(target, "Base Repair");
+            LoadoutExchange Pack()
+            {
+                toolbelt = new StorageGrid(belt, "Toolbelt");
+                inventory = new InventorySurvey(new StorageGrid(bag, "Backpack"), new StorageGrid(box, "Tools"));
+                return new LoadoutExchange(target, toolbelt, inventory.Bag, inventory.Boxes, inventoryOptions.Mode, ItemLabel);
+            }
+            exchange = Pack();
+            loadoutView = scene == "gear-saved" ? LoadoutView.Supplies : LoadoutView.Preview;
+            supplies.AddRange(target.Equipment.Keys);
+            if (scene == "gear-result") exchange.Apply(Pack(), () => {});
+            readiness = new LoadoutReadiness(target, bag.CloneItems(), belt.CloneItems(), ItemLabel);
+            if (scene == "gear-result")
+                outcome = new LoadoutOutcome(target, exchange, readiness, "", Array.Empty<SupplyCraft>(), ItemLabel);
+            else DescribePreparation(readiness);
+        }
+
         void RepairTrip(string scene)
         {
             navigation.Inventory = InventoryPage.Loadouts;

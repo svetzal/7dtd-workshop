@@ -14,12 +14,12 @@ namespace Workshop
         public LoadoutOutcome(Loadout active, LoadoutExchange exchange, LoadoutReadiness current,
             string crafting, IEnumerable<SupplyCraft> orders, Func<string, string> label)
         {
-            bool ready = current.Ready && (active.Keep.Count > 0 || active.Belt.Length > 0);
+            bool ready = current.Ready && active.Configured;
             Summary = ready ? active.Name + " ready." : active.Name + "   /   " +
                 (current.Ready ? current.Summary : $"Applied   /   {current.Gaps.Count} still to fix");
             Packed.Add(exchange.TransferSummary);
             Packed.AddRange(exchange.Restocked.Select(item => "Restocked   /   " + item));
-            Packed.AddRange(exchange.BeltChanges);
+            Packed.AddRange(exchange.EquipmentChanges);
             if (crafting.Length > 0) Packed.Add(crafting);
             if (exchange.RepairIssue != null) Details.Add(exchange.RepairIssue);
             Details.AddRange(current.Gaps);
@@ -43,7 +43,7 @@ namespace Workshop
         public LoadoutReadiness(Loadout target, ItemStack[] bag, ItemStack[] belt, Func<string, string> label,
             Func<ItemValue, int> durability = null)
         {
-            if (target.Belt.Length == 0 && target.Keep.Count == 0)
+            if (!target.Configured)
             {
                 Summary = "No supplies or toolbelt slots configured";
                 return;
@@ -59,6 +59,14 @@ namespace Workshop
                 }
                 else if (held >= pair.Value) supplies++;
                 else Gaps.Add($"Backpack   /   {label(pair.Key)}   {held:N0} of {pair.Value:N0}   /   Need {pair.Value - held:N0}");
+            }
+            foreach (var item in target.Equipment.Values)
+            {
+                var stack = bag.FirstOrDefault(s => LoadoutExchange.Exact(s, item));
+                if (stack == null) Gaps.Add($"Backpack   /   {label(item.Name)} Q{item.Quality}   /   Need saved item");
+                else if (target.Upgrades && LoadoutExchange.NeedsRepair(stack.itemValue, durability))
+                    Gaps.Insert(0, $"Backpack   /   Repair {label(item.Name)}");
+                else supplies++;
             }
             if (target.Belt.Length > 0 && target.Belt.Length != belt.Length)
                 Gaps.Add("Toolbelt size changed. Capture the current toolbelt in Manage.");
@@ -83,7 +91,7 @@ namespace Workshop
                 }
             }
             string state = Ready ? "Ready" : $"{Gaps.Count} to fix";
-            Summary = $"{state}    /    Supplies {supplies}/{target.Keep.Count}" +
+            Summary = $"{state}    /    Supplies {supplies}/{target.SupplyCount}" +
                 (target.Belt.Length == 0 ? "" : $"    /    Belt {slots}/{target.Belt.Length}");
         }
     }

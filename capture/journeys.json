@@ -1,4 +1,24 @@
 {
+  "pack_specialist": [
+    {
+      "interaction": "choose_gear",
+      "frames": ["gear-saved"],
+      "checkpoint": "gear-saved",
+      "check": "Base Repair lists the saved Q4 Auger in Supplies."
+    },
+    {
+      "interaction": "prepare",
+      "frames": ["gear-preview"],
+      "checkpoint": "gear-preview",
+      "check": "The preview moves the Auger from Tools to the backpack without changing the belt."
+    },
+    {
+      "interaction": "check_pack",
+      "frames": ["gear-result"],
+      "checkpoint": "gear-result",
+      "check": "The result confirms the Auger is packed and the loadout is ready."
+    }
+  ],
   "switch_loadout": [
     {
       "interaction": "prepare",

@@ -86,6 +86,7 @@ namespace WorkshopGuide
             if (scene.StartsWith("first-", StringComparison.Ordinal)) { FirstHaul(scene); return; }
             if (scene.StartsWith("engine-", StringComparison.Ordinal)) { Engine(scene); return; }
             if (scene.StartsWith("hunting-", StringComparison.Ordinal)) { Hunting(scene); return; }
+            if (scene.StartsWith("gear-", StringComparison.Ordinal)) { SpecialistTrip(scene); return; }
             if (scene.StartsWith("repair-", StringComparison.Ordinal)) { RepairTrip(scene); return; }
             var target = loadouts.Active;
             switch (scene)
@@ -139,12 +140,12 @@ namespace WorkshopGuide
                 case "toolbelt":
                     navigation.Inventory = InventoryPage.Loadouts;
                     loadoutView = LoadoutView.Belt;
-                    target.Belt = new BeltItem[10];
-                    target.Belt[0] = new BeltItem { Name = "gunRifleT1HuntingRifle", Quality = 4, Count = 1 };
-                    target.Belt[1] = new BeltItem { Name = "meleeToolAxeT1IronFireaxe", Quality = 3, Count = 1 };
-                    target.Belt[2] = new BeltItem { Name = "meleeToolPickT1IronPickaxe", Quality = 3, Count = 1 };
-                    target.Belt[3] = new BeltItem { Name = "medicalFirstAidBandage", Count = 5 };
-                    target.Belt[4] = new BeltItem { Name = "drinkJarBoiledWater", Count = 4 };
+                    target.Belt = new SavedItem[10];
+                    target.Belt[0] = new SavedItem { Name = "gunRifleT1HuntingRifle", Quality = 4, Count = 1 };
+                    target.Belt[1] = new SavedItem { Name = "meleeToolAxeT1IronFireaxe", Quality = 3, Count = 1 };
+                    target.Belt[2] = new SavedItem { Name = "meleeToolPickT1IronPickaxe", Quality = 3, Count = 1 };
+                    target.Belt[3] = new SavedItem { Name = "medicalFirstAidBandage", Count = 5 };
+                    target.Belt[4] = new SavedItem { Name = "drinkJarBoiledWater", Count = 4 };
                     break;
                 case "stash-rules":
                 case "boxes":

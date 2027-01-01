@@ -40,7 +40,7 @@ namespace WorkshopGuide
             string[] names = { "", "resourceRepairKit", "resourceForgedIron", "resourceDuctTape", "resourceGlue",
                 "resourceBone", "drinkJarBoiledWater", "resourceCloth", "ammo762mmBulletBall", "foodVegetableStew",
                 "medicalFirstAidBandage", "resourceLockPick", "resourceWood", "smallEngine", "gunRifleT1HuntingRifle",
-                "resourceConcreteMix", "resourceCobblestones", "ammoJunkTurretRegular" };
+                "resourceConcreteMix", "resourceCobblestones", "ammoJunkTurretRegular", "meleeToolPickT3Auger" };
             ItemClass.list = new ItemClass[names.Length];
             for (int i = 1; i < names.Length; i++)
             {
@@ -48,7 +48,7 @@ namespace WorkshopGuide
                 item.pName = item.localizedName = names[i];
                 typeof(XMLData.Item.ItemData).GetField("pId", BindingFlags.Instance | BindingFlags.Public |
                     BindingFlags.NonPublic).SetValue(item, i);
-                item.Stacknumber = new DataItem<int>(i == 13 || i == 14 ? 1 : 6000);
+                item.Stacknumber = new DataItem<int>(i == 13 || i == 14 || names[i] == "meleeToolPickT3Auger" ? 1 : 6000);
                 if (names[i] == "smallEngine") item.Groups = new[] { "Resources" };
                 ItemClass.list[i] = registry[names[i]] = item;
             }
@@ -82,6 +82,9 @@ namespace WorkshopGuide
                 if (scene.Tab == WorkshopTabs.Inventory && (view.inventoryNeedsScan || view.InventoryCount == 0 && scene.Name != "hunting-save"))
                     throw new Exception("Empty or live inventory");
                 bool valid = scene.Name switch {
+                    "gear-saved" => view.supplies.Single() == "meleeToolPickT3Auger",
+                    "gear-preview" => view.exchange.Changes == 2 && view.readiness.Gaps.Count == 1,
+                    "gear-result" => view.readiness.Ready && view.outcome.Packed.Last().Contains("Auger"),
                     "repair-preview" => view.exchange.Changes == 4 && view.readiness.Gaps.Count == 3,
                     "repair-result" => view.outcome.Packed.Count == 3 && view.outcome.Packed[1].Contains("resourceConcreteMix") &&
                         view.outcome.Packed[2].Contains("500 resourceCobblestones") && view.outcome.Summary.Contains("1 still to fix") &&

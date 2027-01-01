@@ -553,7 +553,7 @@ class Jobs : ICraftSubmission
         Check(history.StoppedOrders == 1 && root.Stopped && history.CanResume(root) && !history.AwaitingPickup && bag[0].count == 434,
             "Stock failure should wait for manual resume");
         var blockedTrip = new Expedition("Building", root.Plan);
-        var needsKit = new LoadoutReadiness(new Loadout { Belt = new BeltItem[] { null } },
+        var needsKit = new LoadoutReadiness(new Loadout { Belt = new SavedItem[] { null } },
             bag.items, Array.Empty<ItemStack>(), n => n);
         Check(blockedTrip.Update(0, history, needsKit)?.Contains("stopped") == true &&
             blockedTrip.Update(1, history, needsKit) == null, "Stopped order warning missing or repeated");
@@ -599,10 +599,10 @@ class Jobs : ICraftSubmission
         root = history.Jobs.Single();
         var belt = new ItemStackGrid { items = new[] { ItemStack.Empty } };
         belt.SetSlotLocks(new PackedBoolArray(1));
-        root.DeliverToBelt(new Loadout { Name = "Building", Belt = new[] { new BeltItem { Name = "Kit", Count = 10 } } }, bag, belt);
+        root.DeliverToBelt(new Loadout { Name = "Building", Belt = new[] { new SavedItem { Name = "Kit", Count = 10 } } }, bag, belt);
         Check(belt[0].count == 5 && bag.items.Any(s => s.itemValue.type == 1 && s.count == 15),
             "Restored toolbelt delivery missed its slot or exceeded the saved deficit");
-        var carried = new LoadoutReadiness(new Loadout { Belt = new[] { BeltItem.Capture(belt[0]) } },
+        var carried = new LoadoutReadiness(new Loadout { Belt = new[] { SavedItem.Capture(belt[0]) } },
             bag.items, belt.items, n => n);
         Check(history.Expedition.Update(30, history, carried) == "Building ready.",
             "Missing expedition notification after belt delivery");
@@ -1054,7 +1054,7 @@ class Jobs : ICraftSubmission
             sand.Stations.Last().Total == 166 && head.State == "Crafting" && head.Seconds == 333.5 &&
             next.State == "Queued" && next.Seconds == 339.5, "Lost split, queue position or time ahead");
         var prep = new Expedition("Hunting", 3);
-        var needsBelt = new Loadout { Belt = new BeltItem[] { null } };
+        var needsBelt = new Loadout { Belt = new SavedItem[] { null } };
         var missing = new LoadoutReadiness(needsBelt, Array.Empty<ItemStack>(), Array.Empty<ItemStack>(), n => n);
         var ready = new LoadoutReadiness(needsBelt, Array.Empty<ItemStack>(), new[] { ItemStack.Empty }, n => n);
         Check(prep.Update(0, history, missing) == null && prep.Update(6, history, missing).Contains("6m") &&

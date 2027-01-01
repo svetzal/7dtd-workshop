@@ -27,7 +27,7 @@ namespace Workshop
         string PrepareExpedition(World world, EntityPlayerLocal player, bool spend)
         {
             var active = loadouts.Active;
-            if (active == null || (active.Keep.Count == 0 && active.Belt.Length == 0))
+            if (active == null || !active.Configured)
                 return "Choose a loadout with supplies or a toolbelt in Manage > Loadouts.";
             if (player.inventory.IsHoldingItemActionRunning()) return "Finish using your held item first.";
             var vehicles = InventoryKeys.Vehicle ? InventorySurvey.Vehicles(world, player, Radius).Take(2).ToArray() :
@@ -56,11 +56,18 @@ namespace Workshop
             ScanInventory(false, spend);
             if (exchange == null) return "Storage unavailable. Try Prepare again.";
             try { preview.Apply(exchange, () => loadouts.Save(loadoutDirectory)); }
+            catch (LoadoutExchange.PreviewChanged)
+            {
+                // ScanInventory already replaced the preview. Preserve it for a new confirmation.
+                if (navigation.Inventory == InventoryPage.Loadouts) RequestedTab = WorkshopTabs.Inventory;
+                throw;
+            }
             catch
             {
                 exchange = null;
                 throw;
             }
+            inventoryMessage = null;
             var active = loadouts.Active;
             int number = history.NextPlan;
             inventoryWarning = false;
@@ -93,7 +100,7 @@ namespace Workshop
             if (active == null) { loadoutView = LoadoutView.Manage; return; }
             supplies.Clear();
             if (loadoutView == LoadoutView.Supplies)
-                supplies.AddRange(active.Keep.Keys.Where(filter.Include).OrderByDescending(n => n == focusedSupply)
+                supplies.AddRange(active.Keep.Keys.Concat(active.Equipment.Keys).Where(filter.Include).OrderByDescending(n => n == focusedSupply)
                     .ThenBy(categories.For).ThenBy(ItemLabel));
             focusedSupply = null;
             if (loadoutView != LoadoutView.Preview) return;
@@ -162,12 +169,16 @@ namespace Workshop
             var carried = inventory.Bag.Before.Where(StorageGrid.Storable).Select(s => s.itemValue.ItemClass.GetItemName());
             var stored = inventory.Boxes.SelectMany(box => box.Before.Where((s, i) => !box.Locked[i] && StorageGrid.Storable(s)))
                 .Select(s => s.itemValue.ItemClass.GetItemName());
+            var equipment = new[] { inventory.Bag }.Concat(inventory.Boxes).SelectMany(grid =>
+                grid.Before.Select((stack, i) => (Stack: stack, Index: i))
+                    .Where(pair => grid == inventory.Bag || !grid.Locked[pair.Index])
+                    .Select(pair => (pair.Stack, $"{grid.Label} #{pair.Index + 1}")));
             picker = active.FindSupply(carried.Concat(stored), ItemLabel, name =>
             {
                 filters.Remove(InventoryPage.Loadouts);
                 focusedSupply = name;
                 SaveLoadout(LoadoutView.Supplies);
-            });
+            }, equipment);
             focusSearch = Typing = true;
         }
 
@@ -275,13 +286,20 @@ namespace Workshop
                     active.Keep.TryGetValue(name, out int keep);
                     Icon(new Rect(9, y, 48, 48), ItemClass.GetItemClass(name, false)?.GetIconName());
                     if (ItemWithCategory(new Rect(63, y, 253, 51), name)) return;
-                    int held = inventory.Bag.Before.Where(s => StorageGrid.Storable(s) && s.itemValue.ItemClass.GetItemName() == name).Sum(s => s.count);
+                    int held = active.Equipment.TryGetValue(name, out var saved) ?
+                        inventory.Bag.Before.Count(stack => LoadoutExchange.Exact(stack, saved)) :
+                        inventory.Bag.Before.Where(s => StorageGrid.Storable(s) && s.itemValue.ItemClass.GetItemName() == name).Sum(s => s.count);
                     Text(new Rect(316, y, 108, 23), $"Bag {held:N0}", 15, Secondary);
                     if (Button(new Rect(316, y + 23, 104, 27), "Remove"))
                     {
                         active.RemoveSupply(name);
                         SaveLoadout(loadoutView);
                         return;
+                    }
+                    if (saved != null)
+                    {
+                        Text(new Rect(430, y, 490, 49), $"Carry saved equipment   /   Q{saved.Quality}", 16);
+                        continue;
                     }
                     bool limited = active.Limits.Contains(name);
                     var control = new Rect(424, y + 2, 128, 47);
@@ -363,7 +381,7 @@ namespace Workshop
             Text(new Rect(20, 347, 895, 52), "Selecting a loadout sets Carry targets immediately. Preview before moving items. Choose No loadout to use normal Stash and Restock.", 16, wrap: true);
             if (active == null) return;
             if (Button(new Rect(20, 423, 405, 45), "Replace saved toolbelt with current"))
-            { active.Belt = toolbelt.Before.Select(BeltItem.Capture).ToArray(); SaveLoadout(LoadoutView.Belt); }
+            { active.Belt = toolbelt.Before.Select(SavedItem.Capture).ToArray(); SaveLoadout(LoadoutView.Belt); }
             else if (Button(new Rect(635, 423, 277, 45), loadoutView == LoadoutView.Delete ? "Confirm deletion" : "Delete loadout"))
             {
                 if (loadoutView != LoadoutView.Delete) { loadoutView = LoadoutView.Delete; return; }

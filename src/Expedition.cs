@@ -86,7 +86,7 @@ namespace Workshop
             EnsureLoadouts();
             var active = loadouts.Active;
             var watch = history.Expedition;
-            if (active?.Name == watch.Loadout && (active.Belt.Length > 0 || active.Keep.Count > 0))
+            if (active?.Name == watch.Loadout && active.Configured)
             {
                 var message = watch.Update(now, history, Readiness(player, active));
                 if (message != null && InventoryKeys.Notify)

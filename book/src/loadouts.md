@@ -8,6 +8,7 @@ Select the loadout for your next trip. Select **Prepare** on **Home** to preview
 
 Open **Manage > Loadouts**. If you already have a loadout, select **Manage** below its name. Enter a name. Choose **From backpack**, **From locked slots** or **Empty**.
 Both capture options record your toolbelt positions, including empty slots.
+They save the first eligible backpack item of each equipment type.
 An empty loadout leaves your toolbelt alone until you capture it in **Manage**.
 
 Use **Manage** to rename, duplicate or delete a loadout.
@@ -73,7 +74,37 @@ Lock the slot first if you want to keep the item on your next Stash.
 3. Use the plus and minus buttons to adjust the quantity. Changes save immediately.
 
 If an item is missing, put one in your backpack and select **Refresh**.
-Supplies accepts stackable items and loose mods. Use **Toolbelt** for equipment.
+Supplies accepts stackable items, loose mods and equipment with a quality level.
+
+### Pack specialist equipment for a job
+
+You need an Auger for base repairs. Save it in your backpack to keep your usual toolbelt.
+
+<!-- journey pack_specialist choose_gear -->
+
+1. Open **Manage > Loadouts**. Select **Base Repair**, then **Supplies**.
+2. Select **Find / add...** and search for Auger.
+3. Check the quality, box and slot. Select **Add** beside the Auger you want.
+
+You can save one backpack tool of each type. To choose another Auger, remove the saved one first.
+If your Auger is on the toolbelt, move it to your backpack and update the saved belt first.
+
+<!-- journey pack_specialist prepare -->
+
+**Upgrade + repair** can replace your tool and spend repair materials.
+Turn it off to keep the exact tool and its current wear.
+
+1. Select **Preview loadout**. Check the backpack move, toolbelt slots and costs.
+2. Select **Apply loadout**.
+
+If the plan changes, Workshop shows the updated preview before it moves items or spends materials.
+Review the changes before you select **Apply loadout** again.
+
+<!-- journey pack_specialist check_pack -->
+
+Check **Restocked** for the Auger. Stash keeps the saved tool while this loadout is active.
+If the tool is missing, unlock its storage slot and free a backpack slot.
+Select **Preview loadout** to try again.
 
 ### Set a target or a limit
 
@@ -144,7 +175,7 @@ Short jobs can finish before the first estimate. The time excludes pickup delays
 
 If a station stops, check **Crafting > Progress**. For a pickup warning, check your delivery setting and free backpack space.
 Workshop announces **Ready** when you have the supplies and the toolbelt matches the loadout.
-With **Upgrade + repair** on, each saved toolbelt item must also have more than 50% durability left if it can wear out.
+With **Upgrade + repair** on, each saved backpack or toolbelt item must also have more than 50% durability left if it can wear out.
 
 Workshop tracks the latest preparation with queued orders. It restores tracking with unfinished orders when you reopen the world.
 Switching loadouts or selecting **Stop tracking** on Home ends the updates. Queued orders keep running.
@@ -223,7 +254,7 @@ remembers the replacement.
 
 Workshop repairs a saved tool or its replacement at **50% wear or more**.
 For example, an axe with 51% durability left needs no repair. At 50% durability, check the repair cost in the preview.
-The preview lists worn items first under **Carrying now**. Each one counts as a toolbelt slot to fix.
+The preview lists worn items first under **Carrying now**. Each one counts as a supply or toolbelt slot to fix.
 You can select **Apply loadout** for a repair alone.
 
 If the repair is the only task and you cannot apply it, check the message below the preview.

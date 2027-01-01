@@ -66,7 +66,7 @@ namespace Workshop
             }
             else
             {
-                bool packed = readiness.Ready && (loadouts.Active.Keep.Count > 0 || loadouts.Active.Belt.Length > 0);
+                bool packed = readiness.Ready && loadouts.Active.Configured;
                 Text(new Rect(21, 241, 655, 37), readiness.Summary, 18, packed ? Complete : Color.white, bold: true);
                 if (detail != null)
                 {

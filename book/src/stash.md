@@ -104,9 +104,9 @@ in either direction. Scrolling over the grid changes pages.
   **Existing stacks only** skips these items.
   Stash preserves quality, durability, installed mods, dyes and loaded ammunition.
 - The preview shows equipment quality and source slot. Stash keeps equipment
-  matching the active loadout's saved toolbelt by type, quality and seed, even
+  matching the active loadout's backpack or toolbelt by type, quality and seed, even
   in vehicle cargo. Lock a slot to keep other gear. Use Loadouts to equip gear.
-  Restock handles supplies only.
+  Use **Apply loadout** to retrieve equipment. **Restock** refills quantities only.
 
 ## Give an Engine a home
 

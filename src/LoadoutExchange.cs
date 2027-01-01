@@ -14,7 +14,8 @@ namespace Workshop
         readonly Loadout target;
         readonly bool spend;
         readonly Func<ItemValue, int> durability;
-        readonly BeltItem[] assignments;
+        readonly SavedItem[] assignments;
+        readonly Dictionary<string, SavedItem> equipment;
         public readonly Dictionary<string, int> Missing = new Dictionary<string, int>();
         public readonly Dictionary<int, int> BeltNeeds = new Dictionary<int, int>();
 
@@ -31,7 +32,7 @@ namespace Workshop
         public string RepairIssue { get; private set; }
         public int Changes { get; private set; }
         public string TransferSummary { get; }
-        public readonly List<string> BeltChanges = new List<string>();
+        public readonly List<string> EquipmentChanges = new List<string>();
         public readonly List<string> Restocked = new List<string>();
 
         public LoadoutExchange(Loadout target, StorageGrid belt, StorageGrid bag, List<StorageGrid> boxes,
@@ -45,7 +46,8 @@ namespace Workshop
             this.boxes = boxes;
             this.target = target;
             this.label = label;
-            assignments = (BeltItem[])target.Belt.Clone();
+            equipment = new Dictionary<string, SavedItem>(target.Equipment);
+            assignments = (SavedItem[])target.Belt.Clone();
             grids = new[] { belt, bag }.Concat(boxes).ToArray();
             if (grids.Select(g => g.Grid).Distinct().Count() != grids.Length)
                 throw new InvalidOperationException("Duplicate inventory. Refresh.");
@@ -62,10 +64,11 @@ namespace Workshop
                 grids = grids.Append(vehicle).ToArray();
                 stashed += new InventoryPlan(vehicle, boxes, false, mode, false, target).Total;
             }
+            int packed = PackEquipment();
             var refill = new InventoryPlan(bag, boxes, true, mode, true, target);
             foreach (var line in refill.Lines.Where(l => l.Moved > 0).OrderByDescending(l => l.Moved))
                 Restocked.Add($"{line.Moved:N0} {label(line.Name)}");
-            TransferSummary = $"Stashed {stashed:N0}. Restocked {refill.Total:N0}.";
+            TransferSummary = $"Stashed {stashed:N0}. Restocked {refill.Total + packed:N0}.";
             foreach (var line in refill.Lines.Where(l => l.Held + l.Moved < target.Keep[l.Name]))
             {
                 if (line.Missing > 0 && spend && target.CraftMissing)
@@ -88,11 +91,51 @@ namespace Workshop
                         grid.Before[i].itemValue.type == grid.After[i].itemValue.type &&
                         grid.Before[i].itemValue.Quality == grid.After[i].itemValue.Quality &&
                         grid.Before[i].itemValue.UseTimes > grid.After[i].itemValue.UseTimes;
-                    BeltChanges.Add($"Toolbelt #{i + 1}   /   {Describe(grid.After[i])}" +
+                    EquipmentChanges.Add($"Toolbelt #{i + 1}   /   {Describe(grid.After[i])}" +
                         (repaired ? "   /   Less wear" : ""));
                 }
                 Preview.Add($"{grid.Label} #{i + 1}    {Describe(grid.Before[i])}  >  {Describe(grid.After[i])}");
             }
+        }
+
+        int PackEquipment()
+        {
+            int packed = 0;
+            foreach (var item in target.Equipment.Values)
+            {
+                int slot = Array.FindIndex(bag.After, stack => Exact(stack, item));
+                bool retrieved = slot < 0;
+                if (retrieved)
+                {
+                    var source = Sources().FirstOrDefault(s => Exact(s.Grid.After[s.Slot], item));
+                    if (source.Grid == null)
+                    {
+                        Preview.Add($"{label(item.Name)} Q{item.Quality}   /   Check storage and slot locks");
+                        continue;
+                    }
+                    var stack = source.Grid.After[source.Slot];
+                    for (int i = 0; i < bag.After.Length; i++)
+                        if (!bag.Locked[i] && bag.After[i].IsEmpty() && Fits(stack, bag, i)) { slot = i; break; }
+                    if (slot < 0)
+                    {
+                        Preview.Add($"Free a backpack slot for {Describe(stack)}.");
+                        continue;
+                    }
+                    bag.After[slot] = stack;
+                    source.Grid.After[source.Slot] = ItemStack.Empty;
+                    packed++;
+                }
+                if (spend && target.Upgrades)
+                {
+                    if (!bag.Locked[slot]) Upgrade(bag, slot);
+                    else if (NeedsRepair(bag.After[slot].itemValue, durability))
+                        SkipRepair($"Unlock backpack #{slot + 1} to repair {label(item.Name)}.");
+                }
+                if (retrieved) Restocked.Add($"1 {Describe(bag.After[slot])}");
+                else if (!StorageGrid.Same(bag.Before[slot], bag.After[slot]))
+                    EquipmentChanges.Add($"Backpack #{slot + 1}   /   {Describe(bag.After[slot])} updated");
+            }
+            return packed;
         }
 
         string Describe(ItemStack stack)
@@ -114,7 +157,7 @@ namespace Workshop
             }
         }
 
-        internal static bool Exact(ItemStack stack, BeltItem wanted) => !stack.IsEmpty() &&
+        internal static bool Exact(ItemStack stack, SavedItem wanted) => !stack.IsEmpty() &&
             stack.itemValue.ItemClass.GetItemName() == wanted.Name &&
             (StorageGrid.Plain(stack) || (stack.itemValue.Seed == wanted.Seed && stack.itemValue.Quality == wanted.Quality));
 
@@ -209,7 +252,7 @@ namespace Workshop
                 var stack = belt.After[i];
                 if (assignments[i] == null || !Exact(stack, assignments[i]) || !stack.itemValue.HasQuality ||
                     stack.itemValue.ItemClass.IsQuestItem) continue;
-                if (!belt.Locked[i]) Upgrade(i);
+                if (!belt.Locked[i]) Upgrade(belt, i);
                 else if (NeedsRepair(stack.itemValue, durability))
                     SkipRepair($"Toolbelt #{i + 1} is locked. Unlock it to repair {Describe(stack)}.");
             }
@@ -221,20 +264,21 @@ namespace Workshop
             Preview.Add(reason);
         }
 
-        void Upgrade(int slot)
+        void Upgrade(StorageGrid destination, int slot)
         {
-            var original = belt.After[slot];
+            var original = destination.After[slot];
             var old = original.itemValue;
             string reason = null;
             foreach (var source in Sources()
                 .Where(s => s.Grid.After[s.Slot].itemValue.type == old.type &&
-                            s.Grid.After[s.Slot].itemValue.Quality > old.Quality)
+                            s.Grid.After[s.Slot].itemValue.Quality > old.Quality &&
+                            !target.WantsEquipment(s.Grid.After[s.Slot]))
                 .OrderByDescending(s => s.Grid.After[s.Slot].itemValue.Quality)
                 .ThenBy(s => s.Grid.After[s.Slot].itemValue.UseTimes))
             {
                 var replacement = source.Grid.After[source.Slot];
                 var next = replacement.itemValue;
-                if (!Fits(replacement, belt, slot) || !Fits(original, source.Grid, source.Slot) ||
+                if (!Fits(replacement, destination, slot) || !Fits(original, source.Grid, source.Slot) ||
                     original.count != 1 || replacement.count != 1) continue;
                 // Same item class has the same mod tags. Never overwrite installed parts.
                 if (next.HasMods() || next.HasCosmetics() ||
@@ -260,10 +304,12 @@ namespace Workshop
                     old.SetCosmeticMod(i, ItemValue.None);
                     moved++;
                 }
-                Preview.Add($"Upgrade #{slot + 1}   /   {Describe(original)} to Q{next.Quality}   /   Transfer {moved} mods and dyes");
+                Preview.Add($"{destination.Label} Upgrade #{slot + 1}   /   {Describe(original)} to Q{next.Quality}   /   Transfer {moved} mods and dyes");
                 source.Grid.After[source.Slot] = original;
-                belt.After[slot] = replacement;
-                assignments[slot] = BeltItem.Capture(replacement);
+                destination.After[slot] = replacement;
+                var saved = SavedItem.Capture(replacement);
+                if (destination == belt) assignments[slot] = saved;
+                else equipment[saved.Name] = saved;
                 return;
             }
             var repair = Repair(original);
@@ -306,11 +352,23 @@ namespace Workshop
             return null;
         }
 
+        internal sealed class PreviewChanged : InvalidOperationException
+        {
+            public PreviewChanged(string reason) : base(reason + " Review the updated preview.") {}
+        }
+
         public void Apply(LoadoutExchange fresh, Action save)
         {
             if (Blocker != null || fresh.Blocker != null || target != fresh.target ||
                 !Preview.SequenceEqual(fresh.Preview) || grids.Length != fresh.grids.Length)
-                throw new InvalidOperationException("Loadout changed. Preview again.");
+            {
+                // Slot lines may contain private box names and coordinates. Keep them out of failure messages.
+                var added = fresh.Preview.Except(Preview).FirstOrDefault(line =>
+                    !fresh.grids.Skip(2).Any(grid => line.StartsWith(grid.Label + " #", StringComparison.Ordinal)));
+                string reason = added == null ? "Moves or requirements changed." :
+                    "Changed: " + string.Join(" ", added.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
+                throw new PreviewChanged(fresh.Blocker ?? reason);
+            }
             var writes = new List<(Action, Action)>();
             for (int i = 0; i < grids.Length; i++)
             {
@@ -320,11 +378,13 @@ namespace Workshop
                     !grid.Locked.SequenceEqual(other.Locked) ||
                     !grid.Before.Zip(other.Before, StorageGrid.Same).All(equal => equal) ||
                     !grid.After.Zip(other.After, StorageGrid.Same).All(equal => equal))
-                    throw new InvalidOperationException("Inventory changed. Preview again.");
+                    throw new PreviewChanged("Inventory or slot locks changed.");
                 grid.Prepare(writes);
             }
             var previous = target.Belt;
-            writes.Add((() => { target.Belt = assignments; save(); }, () => target.Belt = previous));
+            var previousEquipment = target.Equipment;
+            writes.Add((() => { target.Belt = assignments; target.Equipment = equipment; save(); },
+                () => { target.Belt = previous; target.Equipment = previousEquipment; }));
             Transfers.Commit(writes);
         }
     }

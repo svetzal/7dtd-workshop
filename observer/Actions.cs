@@ -162,7 +162,11 @@ namespace WorkshopObserver
             var limits = (HashSet<string>)Read(target, "Limits");
             var supplies = ((Dictionary<string, int>)Read(target, "Keep")).Select(p => new {
                 item = p.Key, quantity = p.Value, mode = limits.Contains(p.Key) ? "Up to" : "Carry"
-            }).ToArray();
+            }).ToList();
+            // Older planners have no backpack equipment field.
+            if (target.GetType().GetField("Equipment")?.GetValue(target) is IDictionary equipment)
+                foreach (DictionaryEntry pair in equipment)
+                    supplies.Add(new { item = (string)pair.Key, quantity = 1, mode = "Equipment Q" + Read(pair.Value, "Quality") });
             var belt = ((IEnumerable)Read(target, "Belt")).Cast<object>().Select((item, i) => item == null ? null :
                 new { slot = i + 1, item = Read(item, "Name"), quantity = Read(item, "Count") }).Where(x => x != null);
             var settings = view.GetType().Assembly.GetType("Workshop.Settings");

@@ -215,7 +215,7 @@ class ForgeInventory
             Check(!activity.Station.Working && activity.Station.Queue == "Empty" && activity.Jobs.Count == 0,
                 "Cleared player job remained active");
             var target = new Loadout { Keep = { [names[4]] = 20 }, Belt = new[] {
-                new BeltItem { Name = "missingTool", Quality = 2, Count = 1 } } };
+                new SavedItem { Name = "missingTool", Quality = 2, Count = 1 } } };
             var current = Slots(1);
             bag[0] = Stack(4, 8);
             chest[1] = Stack(2, 15);
@@ -1101,7 +1101,7 @@ class ForgeInventory
         belt = Slots(0);
         belt[0] = Tool(4);
         registry[names[4]] = tool;
-        Check(BeltItem.Capture(belt[0]).AdjustCount(10).Count == 1, "Quality tool quantity changed");
+        Check(SavedItem.Capture(belt[0]).AdjustCount(10).Count == 1, "Quality tool quantity changed");
         belt[0].itemValue.SetModification(0, Stack(1, 1).itemValue);
         belt[0].itemValue.SetCosmeticMod(0, Stack(2, 1).itemValue);
         gear = Slots(0);
@@ -1348,6 +1348,62 @@ class ForgeInventory
         var repairResult = new LoadoutOutcome(book.Active, repair, Condition(), "", Array.Empty<SupplyCraft>(), n => n);
         Check(repairResult.Packed.Any(line => line.Contains("Toolbelt #1") && line.Contains("Less wear")),
             "Repair-only loadout reported no work");
+        // Select a particular stored tool while keeping the everyday belt.
+        book = new Loadouts();
+        book.Name(new Loadout(), "Construction");
+        gear = Slots(0);
+        locker = Slots(0, 0, 0);
+        locker[0] = Tool(2);
+        locker[0].itemValue.SetModification(0, Stack(1, 1).itemValue);
+        locker[0].itemValue.UseTimes = 35;
+        locker[1] = Tool(1);
+        var toolPicker = book.Active.FindSupply(Array.Empty<string>(), n => n, _ => {},
+            new[] { (locker[0], "Box #1"), (locker[1], "Box #2") });
+        toolPicker.Filter("Q2");
+        Check(toolPicker.Matches.Length == 1 && toolPicker.Labels[toolPicker.Matches[0]].Contains("Box #1"), "Cannot find specific equipment");
+        toolPicker.Choose(0);
+        book.Save(".");
+        book = Loadouts.Read(".");
+        Check(!Condition().Ready && book.Active.Equipment[names[4]].Quality == 2, "Lost saved backpack tool");
+        locker.SetLocked(0, true);
+        Check(Exchange().Changes == 0, "Took a locked tool or substituted another");
+        locker.SetLocked(0, false);
+        gear[0] = Stack(3, 6000);
+        gear.SetLocked(0, true);
+        Check(Exchange().Preview.Any(line => line.Contains("Free a backpack slot")), "Full bag swallowed tool");
+        gear.SetLocked(0, false);
+        gear[0] = ItemStack.Empty;
+        var shown = Exchange();
+        shown.Preview.Add("Hand craft 135 Building Blocks");
+        var refreshed = Exchange();
+        refreshed.Preview.Add("Station craft 135 Building Blocks");
+        try { shown.Apply(refreshed, () => {}); throw new Exception("Applied changed preview"); }
+        catch (LoadoutExchange.PreviewChanged error)
+        {
+            Check(error.Message.Contains("Station craft") && gear[0].IsEmpty() && !locker[0].IsEmpty(), "Changed craft unexplained or spent");
+        }
+        var confirmed = Exchange();
+        confirmed.Preview.Add("Station craft 135 Building Blocks");
+        refreshed.Apply(confirmed, () => book.Save("."));
+        Check(Condition().Ready && gear[0].itemValue.HasMods() && gear[0].itemValue.UseTimes == 35 &&
+            locker[0].IsEmpty() && belt[0].itemValue.Quality == 6 && Exchange().Changes == 0,
+            "Backpack tool changed, displaced belt or duplicated");
+        Check(Capture(false).Equipment.ContainsKey(names[4]), "Backpack capture missed equipment");
+        var destination = new StorageGrid(locker, "Box", general: true);
+        Check(new InventoryPlan(new StorageGrid(gear, "Bag"), new List<StorageGrid> { destination },
+            false, StashMode.Expand, true, book.Active).Total == 0, "Stash took saved tool");
+        locker[0] = Tool(4);
+        locker[0].itemValue.UseTimes = 50;
+        locker[2] = Stack(3, 1);
+        try { Exchange().Apply(Exchange(), () => throw new Exception("save failed")); throw new Exception("Missing rollback"); }
+        catch (AggregateException) {}
+        Check(gear[0].itemValue.Quality == 2 && locker[2].count == 1 && Condition().Ready, "Equipment rollback failed");
+        Exchange().Apply(Exchange(), () => book.Save("."));
+        book = Loadouts.Read(".");
+        Check(gear[0].itemValue.Quality == 4 && gear[0].itemValue.HasMods() && gear[0].itemValue.UseTimes == 0 &&
+            locker[2].IsEmpty() && Condition().Ready, "Backpack upgrade or repair failed");
+        book.Active.RemoveSupply(names[4]);
+        Check(!book.Active.Configured && !gear[0].IsEmpty(), "Remove must only clear the target");
         Console.WriteLine("Loadout capture, quantities, toolbelt, upgrades, repair and rollback passed.");
     }
 }

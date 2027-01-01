@@ -198,7 +198,8 @@ namespace Workshop
                 else if (single)
                 {
                     if (restock) line.Keep("Restock skips single-slot items");
-                    else if (active != null && active.Belt.Any(item => item != null && LoadoutExchange.Exact(stack, item)))
+                    else if (active != null && (active.Belt.Any(item => item != null && LoadoutExchange.Exact(stack, item)) ||
+                        active.WantsEquipment(stack)))
                         line.Keep("Carry for " + active.Name);
                     else if (mode == StashMode.TopUp) line.Note = "Select Allow new stacks to use a free slot";
                     else Stash(cargo, slot, boxes, mode, line, 1, single: true);

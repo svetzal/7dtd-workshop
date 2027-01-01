@@ -44,6 +44,7 @@ assert one("loadout.saved")["details"]["craftMissing"]
 scan = one("loadout.scan")["details"]
 assert scan["name"] == "Base <Repair>" and scan["spend"] and scan["preview"]
 assert {"item": "casinoCoin", "mode": "Up to", "quantity": 20000} in scan["supplies"]
+assert {"item": "meleeToolPickT3Auger", "mode": "Equipment Q4", "quantity": 1} in scan["supplies"]
 assert one("craft.skipped")["details"]["reason"] == "Missing station"
 assert one("craft.proposed")["details"]["crafts"] == 1
 assert one("craft.failed")["details"]["queue"] == "Player"

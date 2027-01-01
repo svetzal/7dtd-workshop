@@ -79,9 +79,15 @@ Update the alt text and caption with the actual build shown. Keep WorkshopGuide 
 
 ## Review player journeys
 
-Start with a player goal in Epilogue Tracker (ET) or a task in the guide. Walk through it before reading the instructions.
+Keep the Epilogue Tracker (ET) model current when Workshop’s behaviour changes.
+Describe what Workshop does today, including limits and recovery steps. Mark implemented
+work as created even when the experience needs improvement. Record verification separately
+when you have evidence. An unverified interaction or one without a journey is not a backlog
+item by itself. Track gameplay problems separately as players identify them.
+
+Start with a player goal in ET or a task in the guide. Walk through it before reading the instructions.
 Record where you had to guess, what you risked spending and how you knew you were done.
-Check the recovery path too. For example, can you find **Store here** from a blocked Stash preview?
+Check the recovery path too. For example, can you find **Choose a box...** after selecting an unmatched item in Stash?
 
 Keep the ET steps, [capture map](capture/journeys.json) and guide in the same order.
 After F8, run `et list journeys --all --json | python3 -B capture/review.py --journeys`.

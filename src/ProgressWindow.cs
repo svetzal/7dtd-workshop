@@ -82,10 +82,24 @@ namespace Workshop
                 if (GUI.Button(rect, GUIContent.none, GUIStyle.none)) Watch(i);
             }
             if (watched < 0) { DrawPlayerQueue(rows); return; }
-            var selectedJob = submitted[watched];
-            var group = submitted.Where(j => j.Plan == selectedJob.Plan).ToList();
-            double done = group.Sum(j => j.FinishedWork), total = group.Sum(j => j.PlannedWork);
-            Text(new Rect(330, 44, 590, 38), $"Plan {selectedJob.Plan}     {group.Count(j => j.Done == j.Total)} / {group.Count} orders     {(int)(100 * done / total)}%",
+            DrawOrder(submitted[watched], rows);
+        }
+
+        // Keep plan and station collections in the current revision. Observer
+        // rewrites DrawProgress to capture clicks on the order list.
+        void DrawOrder(SubmittedJob selectedJob, int rows)
+        {
+            double done = 0, total = 0;
+            int complete = 0, orders = 0;
+            foreach (var job in history.Jobs)
+            {
+                if (job.Plan != selectedJob.Plan) continue;
+                orders++;
+                if (job.Done == job.Total) complete++;
+                done += job.FinishedWork;
+                total += job.PlannedWork;
+            }
+            Text(new Rect(330, 44, 590, 38), $"Plan {selectedJob.Plan}     {complete} / {orders} orders     {(int)(100 * done / total)}%",
                 19, Color.white, TextAnchor.MiddleRight, true);
             Meter(334, 82, 584, done, total);
             Icon(new Rect(348, 101, 60, 60), selectedJob.Icon);

@@ -21,9 +21,9 @@ On macOS, use **Option** for every **Alt** shortcut.
 | Alt+Down | Refresh the current inventory preview or reload Workshop on other tabs |
 | Esc or Alt+J | Close Workshop, even while typing in a text field |
 
-If a crafting submission fails after a Workshop update, close the inventory and press **Alt+Down**.
-Check **Crafting > Progress** for orders that started before you retry.
-Submit only the jobs that are missing.
+If **Progress** fails to open after you submit a plan, the jobs can still be running.
+Before you retry, close the inventory and press **Alt+Down** to reload Workshop.
+Check **Crafting > Progress** and the station queues. Submit only the jobs that are missing.
 
 ## Backpack shortcuts
 

@@ -7,6 +7,9 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Show the orders in Crafting > Progress after a live planner update, including
+  plans with several orders recorded by Observer.
+
 - Keep crafting submissions and loadout previews working when Workshop reloads
   a changed planner during an Observer recording.
 

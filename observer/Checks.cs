@@ -44,6 +44,62 @@ class Checks
             throw new Exception("Station belongs to another planner revision");
     }
 
+    static object ProgressView()
+    {
+        var view = new Diagnostics();
+        var history = new CraftHistory();
+        var site = new WorkshopBase("Home", default, 15);
+        var recipe = (Recipe)FormatterServices.GetUninitializedObject(typeof(Recipe));
+        recipe.itemValueType = 1;
+        foreach (int count in new[] { 4, 2 })
+            history.Jobs.Add(new SubmittedJob(1, recipe, new Dictionary<CraftStation, int>(), count) { Site = site });
+        history.Jobs.Add(new SubmittedJob(2, recipe, new Dictionary<CraftStation, int>(), 1) { Site = site });
+        Set(view, "history", history);
+        Set(view, "watched", 0);
+        Set(view, "showStations", true);
+        return view;
+    }
+
+    static string heading;
+    static bool Label(string value)
+    {
+        if (value.StartsWith("Plan ")) heading = value;
+        return false;
+    }
+
+    // Supply only the Unity drawing primitives that are unavailable in standalone Mono.
+    static bool NoClick(Rect rect, GUIContent content, GUIStyle style) => false;
+    static IEnumerable<CodeInstruction> NoGui(IEnumerable<CodeInstruction> instructions)
+    {
+        foreach (var code in instructions)
+        {
+            if (code.operand is MethodInfo call)
+            {
+                if (call.Name == "get_none" && (call.DeclaringType == typeof(GUIContent) || call.DeclaringType == typeof(GUIStyle)))
+                {
+                    code.opcode = System.Reflection.Emit.OpCodes.Ldnull;
+                    code.operand = null;
+                }
+                if (call.DeclaringType == typeof(GUI) && call.Name == "Button")
+                    code.operand = AccessTools.Method(typeof(Checks), nameof(NoClick));
+            }
+            yield return code;
+        }
+    }
+
+    static void CheckProgress(Harmony game, Type view)
+    {
+        var instance = AccessTools.DeclaredMethod(view.Assembly.GetType("Checks"), nameof(ProgressView)).Invoke(null, null);
+        foreach (string method in new[] { "Fill", "Icon", "Text" })
+            game.Patch(AccessTools.DeclaredMethod(view, method), prefix: new HarmonyMethod(typeof(Checks),
+                method == "Text" ? nameof(Label) : nameof(Accepted)));
+        var draw = AccessTools.DeclaredMethod(view, "DrawProgress");
+        game.Patch(draw, transpiler: new HarmonyMethod(typeof(Checks), nameof(NoGui)) { priority = Priority.Last });
+        heading = null;
+        draw.Invoke(instance, new object[] { 0, 1 });
+        if (heading == null || !heading.Contains("0 / 2 orders")) throw new Exception("Lost plan total: " + heading);
+    }
+
     static void Main()
     {
         var control = new SoloRecording();
@@ -165,6 +221,8 @@ class Checks
         var replacement = Assembly.Load(File.ReadAllBytes("Replacement.exe")).GetType("Workshop.Diagnostics", true);
         CheckStations(game, replacement.Assembly);
         Actions.Attach(record, replacement, loader.GetType(), host.GetType());
+        CheckProgress(game, typeof(Diagnostics));
+        CheckProgress(game, replacement);
         var fresh = FormatterServices.GetUninitializedObject(replacement);
         var nextButton = AccessTools.DeclaredMethod(replacement, "Button");
         game.Patch(nextButton, prefix: new HarmonyMethod(typeof(Checks), nameof(Input)));

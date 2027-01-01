@@ -61,7 +61,7 @@ Lock the backpack slots you want to keep before you stash.
 
 1. Select **Stash loot** on **Home**.
 2. Select **Use this box** for general storage. If several boxes have room, select **Choose a box...**. Select one box.
-3. Check the new preview on every page. Select **Apply stash**.
+3. Check the new preview on every page. Select **Stash**.
 
 The box now takes [loot without a destination](stash.md#general-storage).
 You can still pin individual items to other boxes.
@@ -82,14 +82,14 @@ If you want to keep some Wood, put five more in a locked slot.
 
 ![Stash moves 30 Wood to Materials and leaves five Wood in a locked slot](images/first-keeping.png)
 
-*Workshop v0.33.0+r1. The locked stack stays in your backpack. **Pin to box...** changes the destination of the other stack.*
+*Workshop v0.33.0+r1. The locked stack stays in your backpack.*
 
-**Apply stash** moves eligible items on every page of the selected category, including collapsed groups.
+**Stash** moves eligible items on every page of the selected category, including collapsed groups.
 Check the other moves first.
 
 <!-- journey first_haul stash -->
 
-Select **Apply stash**. Check the quantity under **Moved** and the box name under **Destination**.
+Select **Stash**. Check the quantity under **Moved** and the box name under **Destination**.
 
 ![Stash receipt showing 30 Wood sent to Materials and one backpack slot freed](images/first-receipt.png)
 

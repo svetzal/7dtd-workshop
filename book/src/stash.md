@@ -18,7 +18,7 @@ For example, Quick Stash can put a new machine gun in your general storage box e
 1. Open **Home > Stash loot**. Use **Change options** to select **Allow new stacks** if necessary.
 2. Check the box name at the bottom. Select **Use this box**. If several boxes have room, select **Choose a box...**. Select one box.
 3. Check the new preview. Workshop saves the rule for future trips immediately.
-4. Select **Apply stash** to move the items.
+4. Select **Stash** to move the items. The button shows the total quantity.
 
 If a box becomes unavailable, select **Refresh**. Check the new preview before you try again.
 If no box has room, free an unlocked slot in a regular box.
@@ -32,13 +32,17 @@ Stash can still use matching stacks and remembered locations in that box.
 Suppose **Moving** shows both arrows and Commando Gloves going to Ammo.
 You can send the gloves to Armour without changing where the arrows go.
 
-Choosing a box saves a pin for every item of that type, including future trips.
+Saving a rule pins each selected item type to the box for future trips.
 It replaces the pins for that item in accessible regular boxes.
 
-1. Select **Pin to box...** beside Commando Gloves.
-2. Select Armour. To leave the pins unchanged, select **Back** instead.
+1. Click **Select** beside Commando Gloves. You can select several types.
+   **Select all unmatched** selects the types that need a box across all pages.
+2. Click **Choose a box** and select Armour. Use **Clear** to reset the search.
+   **Back** returns to Stash without choosing a box.
+   Check the destination and the number of pins you will replace.
+   Click **Save rule for 1 type** or **Clear selection** to cancel.
 3. Check the new destinations on every page. If Armour fills up, Stash can send the rest elsewhere.
-4. Select **Apply stash** to move the items.
+4. Select **Stash** to move the items. The button shows the total quantity.
 
 If no box has room, free a compatible unlocked slot and select **Refresh**.
 In **Existing stacks only** mode, the picker lists only boxes with room in a matching stack.
@@ -54,12 +58,12 @@ On **Home**, choose **Stash loot** to put items away. Choose **Restock supplies*
 **Needs attention** shows shortages, partial moves and items without a destination.
 Expand **Keeping** to check locked slots and supplies reserved for your loadout.
 
-**Apply stash** and **Apply restock** affect every page in the selected category, including collapsed groups.
+**Stash** and **Apply restock** affect every page in the selected category, including collapsed groups.
 To limit a transfer, select **Change options** and choose a category. You can also change the base or vehicle here.
 
 1. Check the base and the source or destination.
 2. Review the quantities and boxes on each page. If the transfer changes, check the revised preview.
-3. Click **Apply stash** or **Apply restock**. Items that do not fit stay at their source.
+3. Click **Stash** or **Apply restock**. Items that do not fit stay at their source.
 4. Check the quantities and boxes on the receipt. Stash shows how many slots you freed in each inventory.
    If you still need space, [choose a box for items with no matching storage](#give-an-engine-a-home).
 5. Click **New preview** to continue.
@@ -70,7 +74,7 @@ A pin takes priority even if Restock just emptied a different box.
 
 ![Stash shows Pin to box beside four proposed moves and two collapsed stacks under Keeping](images/stash.png)
 
-*Workshop v0.33.0+r1. Hunting keeps five First Aid Bandages. The pin sends the other three to Medical. Select **Pin to box...** to change the destination.*
+*Workshop v0.33.0+r1. Hunting keeps five First Aid Bandages. The pin sends the other three to Medical.*
 
 ![Restock preview for Hunting with 22 items coming from three boxes](images/restock.png)
 
@@ -121,13 +125,13 @@ You can pin Engines to a box without leaving Stash.
 
 ![Engine under Needs attention with No matching storage and a Pin to box button](images/engine-missing.png)
 
-*Workshop v0.33.0+r1. Select **Pin to box...** to choose a destination. The Engine stays in your backpack until you apply the stash.*
+*Workshop v0.33.0+r1. The Engine stays in your backpack until you apply the stash.*
 
 <!-- journey place_engine choose_box -->
 
-3. Select **Pin to box...** beside Engine. Choose a box such as Parts.
-   This saves a destination for Engines. The Engine stays in your backpack.
-   Select **Back** instead to leave the destination unchanged.
+3. Click **Select** beside Engine. Click **Choose a box** and select Parts.
+   Check that **Destination** shows Parts. Select **Save rule for 1 type**.
+   The Engine stays in your backpack.
 
 For an Engine, the picker lists regular boxes with a free, unlocked slot.
 If none qualify, free a slot and select **Refresh**.
@@ -138,7 +142,7 @@ If none qualify, free a slot and select **Refresh**.
 
 <!-- journey place_engine stash -->
 
-5. Select **Apply stash**. Check that the receipt shows one backpack slot freed.
+5. Select **Stash**. Check that the receipt shows one backpack slot freed.
 
 To change the pin later, open **Manage > Storage**. Select Parts, then **Pinned** and **Forget here**.
 
@@ -167,7 +171,7 @@ To unload only the vehicle, select its name without **Backpack +**.
 
 <!-- journey unload_vehicle stash -->
 
-Select **Apply stash** once. Check the receipt for both transfers.
+Select **Stash** once. Check the receipt for both transfers.
 In this example, Materials gets 100 Wood. You free one backpack slot and one vehicle slot.
 
 Workshop unloads the backpack first. It keeps your loadout quantities in the backpack and skips locked slots in both inventories.

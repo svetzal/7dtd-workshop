@@ -19,7 +19,17 @@ were visible or why a player paused. No recordings belong in this document.
 | Pack an Auger for base work | Two visits to **Find / add...**, seven forward clicks and visits to Organize, Storage and Toolbelt. No saved target. | The former eligibility rule made success impossible. This supports the specialist equipment journey. It does not show that search itself failed. |
 | Retry preparation | Two sessions had three failed attempts followed by Refresh and Apply. | Changed previews should identify the difference and leave the revised plan ready for review. Recheck this after the automatic refresh change. |
 
-## Priorities
+## What to check in play
+
+- Select four seed types, choose a box and back out. Check that no rule changed.
+  Save the destination and check the seven seeds stay in the bag until Stash.
+- Type 20,000 for tokens, choose **Up to**, remove the target and undo the removal.
+  Check that 16,265 tokens cause no shortage.
+- Change a destination before applying Organize. Check the old and new boxes
+  and confirm nothing moved before retrying.
+- Discard a base edit. Clear a search and return to the previous selection.
+
+## Priorities from the original audit
 
 | Priority | Current difference | Proposed convention | Check in play |
 | --- | --- | --- | --- |

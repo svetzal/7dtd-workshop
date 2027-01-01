@@ -80,7 +80,7 @@ Auto-load off. New and existing bases default to ON. If bases overlap, OFF wins.
 
 1. Select the base in **Manage > Bases**.
 2. Set **Turn off idle stations after 10 seconds** to **OFF**.
-3. Click **Save changes**.
+3. Click **Save changes** to use the new settings. To keep the previous settings, click **Discard**.
 
 A campfire or chemistry station must have an empty crafting queue. A forge
 must also have empty smelting inputs. Using a station or starting work resets

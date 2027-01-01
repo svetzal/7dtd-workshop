@@ -88,6 +88,13 @@ namespace WorkshopGuide
                 var view = Example(scene, null, ".");
                 if (scene.Tab == WorkshopTabs.Inventory && (view.inventoryNeedsScan || view.InventoryCount == 0 && scene.Name != "hunting-save"))
                     throw new Exception("Empty or live inventory");
+                if (scene.Name == "engine-picker")
+                {
+                    view.picker.Filter("Par");
+                    view.picker.Choose(0);
+                    if (view.destination?.Label != "Parts" || view.inventory.Boxes[0].Homes.Any())
+                        throw new Exception("Choosing a box must preview the destination without pinning.");
+                }
                 bool valid = scene.Name switch {
                     "gear-saved" => view.supplies.Single() == "meleeToolPickT3Auger" &&
                         view.loadouts.Active.Equipment[view.supplies.Single()].Specific.Single().Quality == 4,

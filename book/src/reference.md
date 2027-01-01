@@ -28,7 +28,7 @@ For toolbelt changes and expedition updates, see [Prepare with one shortcut](loa
 In **Settings > Shortcuts**, click the key beside each action to cycle
 through the choices or turn it off. Choose a mode for each action separately.
 
-- **Preview** opens the transfer preview. Review the moves and click **Apply stash** or
+- **Preview** opens the transfer preview. Review the moves and click **Stash** or
   **Apply restock**. This is the default for both shortcuts.
 - **Immediate** moves items and shows a short message. Hold **Shift** with
   the shortcut to open a preview instead, even after changing the key.

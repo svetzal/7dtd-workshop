@@ -71,21 +71,45 @@ namespace Workshop
             if (count > 0) Moves.Add((name, count, $"{source.Label}  #{slot + 1}", $"{target.Label}  #{index + 1}", reason));
         }
 
-        public void Apply(StorageOrganization preview)
+        public bool Changed { get; private set; }
+        public readonly Dictionary<int, string> PreviousDestinations = new Dictionary<int, string>();
+
+        public bool Apply(StorageOrganization preview)
         {
-            if (preview == null || !Moves.SequenceEqual(preview.Moves) || boxes.Length != preview.boxes.Length)
-                throw new InvalidOperationException("Storage changed. Refresh and review the moves.");
-            var writes = new List<(Action, Action)>();
-            for (int i = 0; i < boxes.Length; i++)
+            Changed = preview == null || !Moves.SequenceEqual(preview.Moves) || boxes.Length != preview.boxes.Length;
+            for (int i = 0; !Changed && i < boxes.Length; i++)
             {
                 var box = boxes[i];
                 var old = preview.boxes[i];
                 if (box.Grid != old.Grid || box.Label != old.Label || !box.Locked.SequenceEqual(old.Locked) ||
                     !box.Before.Zip(old.Before, StorageGrid.Same).All(same => same))
-                    throw new InvalidOperationException("Storage changed. Refresh and review the moves.");
-                box.Prepare(writes);
+                { Changed = true; break; }
             }
+            if (Changed)
+            {
+                if (preview == null) return false;
+                // Pair only rerouted moves, leaving unchanged split destinations alone.
+                var old = preview.Moves.ToList();
+                foreach (var move in Moves)
+                {
+                    int index = old.FindIndex(m => m.Item == move.Item && m.From == move.From && m.To == move.To);
+                    if (index >= 0) old.RemoveAt(index);
+                }
+                for (int i = 0; i < Moves.Count; i++)
+                {
+                    var move = Moves[i];
+                    if (preview.Moves.Any(m => m.Item == move.Item && m.From == move.From && m.To == move.To)) continue;
+                    int index = old.FindIndex(m => m.Item == move.Item && m.From == move.From);
+                    if (index < 0) continue;
+                    PreviousDestinations.Add(i, old[index].To);
+                    old.RemoveAt(index);
+                }
+                return false;
+            }
+            var writes = new List<(Action, Action)>();
+            foreach (var box in boxes) box.Prepare(writes);
             Transfers.Commit(writes);
+            return true;
         }
     }
 }

@@ -45,13 +45,13 @@ namespace Workshop
             Text(new Rect(406, 45, 71, 46), "Search", 16, Secondary);
             GUI.SetNextControlName("WorkshopPicker");
             baseField ??= new GUIStyle(GUI.skin.textField) { fontSize = 20, alignment = TextAnchor.MiddleLeft };
-            string search = GUI.TextField(new Rect(480, 50, 300, 36), list.Search, 64, baseField);
+            string search = GUI.TextField(new Rect(480, 50, 263, 36), list.Search, 64, baseField);
             if (focusSearch && Event.current.type == EventType.Repaint)
             {
                 GUI.FocusControl("WorkshopPicker");
                 focusSearch = false;
             }
-            if (Button(new Rect(785, 50, 42, 36), "X")) search = "";
+            if (Button(new Rect(748, 50, 79, 36), "Clear")) search = "";
             if (search != list.Search) list.Filter(search);
             if (Button(new Rect(832, 50, 98, 36), "Back"))
             {

@@ -39,13 +39,32 @@ namespace Workshop
             After.Where((stack, i) => !Locked[i] && (!line.TopUp || !stack.IsEmpty()) &&
                 InventoryPlan.Capacity(line.PinItem, this, i) > 0).Any();
 
-        public void PinForStash(StorageMemory memory, string key, InventoryLine line, string[] previous = null)
+        public bool FitsRules(InventoryLine[] lines)
         {
-            if (!CanPin(line))
-                throw new InvalidOperationException("Box unavailable. Refresh to review.");
-            if (previous != null)
-                foreach (string old in previous) memory.Forget(old, line.Name);
-            memory.Pin(key, line.Name);
+            if (Overflow || lines.Length == 0) return false;
+            var used = new HashSet<int>();
+            foreach (var line in lines)
+            {
+                int slot = Enumerable.Range(0, After.Length)
+                    .Where(i => !Locked[i] && !used.Contains(i) && (!line.TopUp || !After[i].IsEmpty()) &&
+                        line.PinItem != null && InventoryPlan.Capacity(line.PinItem, this, i) > 0)
+                    .OrderBy(i => After[i].IsEmpty()).DefaultIfEmpty(-1).First();
+                if (slot < 0) return false;
+                used.Add(slot);
+            }
+            return true;
+        }
+
+        public void PinForStash(StorageMemory memory, string key, InventoryLine[] lines,
+            Func<string, IEnumerable<string>> previous = null)
+        {
+            if (!FitsRules(lines)) throw new InvalidOperationException("Box unavailable. Refresh to review.");
+            var replacements = lines.ToDictionary(l => l.Name, l => previous?.Invoke(l.Name).ToArray() ?? Array.Empty<string>());
+            foreach (var pair in replacements)
+            {
+                foreach (string old in pair.Value) memory.Forget(old, pair.Key);
+                memory.Pin(key, pair.Key);
+            }
             memory.Save();
         }
 

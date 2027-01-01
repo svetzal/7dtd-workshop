@@ -38,7 +38,7 @@ namespace Workshop
         {
             transferOptions = false;
             preview.Reset();
-            picker = null;
+            RefreshInventory();
             cargoVehicle = null;
             withBackpack = false;
             navigation.Inventory = prepare ? InventoryPage.Loadouts : restock ? InventoryPage.Restock : InventoryPage.Stash;
@@ -92,6 +92,10 @@ namespace Workshop
         public void RefreshInventory()
         {
             outcome = null;
+            editingNumber = null;
+            commitNumber = null;
+            pinLines.Clear();
+            destination = null; pinChoices = null;
             picker = null;
             inventoryMessage = null;
             inventoryNeedsScan = true;
@@ -187,8 +191,8 @@ namespace Workshop
                 var plan = new StorageOrganization(inventory.Boxes, filter);
                 if (apply)
                 {
-                    plan.Apply(earlierOrganization);
-                    showingReceipt = true;
+                    showingReceipt = plan.Apply(earlierOrganization);
+                    inventoryMessage = null;
                     RequestedTab = WorkshopTabs.Inventory;
                 }
                 organization = plan;
@@ -386,8 +390,21 @@ namespace Workshop
             }
             Text(new Rect(16, 145, 282, 32), "ITEM", 15, Color.white, bold: true);
             Text(new Rect(300, 145, 180, 32), showingReceipt ? "BEFORE    MOVED" : "HELD       MOVING", 15, Color.white, bold: true);
-            Text(new Rect(492, 145, 425, 32), restock ? "FROM STORAGE" : "DESTINATION", 15, Color.white, bold: true);
+            Text(new Rect(492, 145, 240, 32), restock ? "FROM STORAGE" : "DESTINATION", 15, Color.white, bold: true);
             if (transfer == null) return;
+            if (!restock && !showingReceipt)
+            {
+                var unmatched = transfer.Lines.Where(l => l.NeedsBox && l.PinItem != null).ToArray();
+                if ((pinLines.Count > 0 || unmatched.Length > 0) &&
+                    Button(new Rect(731, 145, 198, 31), pinLines.Count > 0 ? "Clear selection" : "Select all unmatched"))
+                {
+                    if (pinLines.Count > 0) pinLines.Clear();
+                    else foreach (var line in unmatched) pinLines[line.Name] = line;
+                    destination = null; pinChoices = null;
+                    inventoryMessage = null;
+                    return;
+                }
+            }
             for (int i = offset; i < Math.Min(preview.Rows.Count, offset + rows); i++)
             {
                 var row = preview.Rows[i];
@@ -412,11 +429,12 @@ namespace Workshop
                 int moving = line.Moved + line.Combined;
                 Text(new Rect(368, y, 88, 52), $"{moving:N0}", 17, moving > 0 ? Complete : Color.white, TextAnchor.MiddleRight, true);
                 bool canPin = !showingReceipt && line.PinItem != null && inventory.Boxes.Any(box => box.CanPin(line));
-                if (canPin && Button(new Rect(744, y + 5, 124, 42), "Pin to box..."))
+                if (canPin && Button(new Rect(744, y + 5, 124, 42), pinLines.ContainsKey(line.Name) ? "Selected" : "Select",
+                    pinLines.ContainsKey(line.Name)))
                 {
-                    picker = PinDestination(line);
-                    GUI.FocusControl(null);
-                    focusSearch = Typing = true;
+                    if (!pinLines.Remove(line.Name)) pinLines.Add(line.Name, line);
+                    destination = null; pinChoices = null;
+                    inventoryMessage = null;
                     return;
                 }
                 if (!showingReceipt && line.NeedsBox && !canPin && moving == 0)
@@ -433,6 +451,11 @@ namespace Workshop
                     line.Routes.Add(line.Routes[0]);
                     line.Routes.RemoveAt(0);
                 }
+            }
+            if (pinLines.Count > 0)
+            {
+                DrawDestination();
+                return;
             }
             if (transfer.Lines.Count == 0) Text(new Rect(18, 198, 888, 45),
                 filter.Selected != ItemCategories.All ? "No matches. Select All categories to see other items." :
@@ -480,7 +503,7 @@ namespace Workshop
                 if (Button(new Rect(711, 515, 220, 49), "New preview")) ResetInventory();
                 return;
             }
-            if ((CanCraft || transfer.Total > 0 || transfer.Combined > 0) && Button(new Rect(711, 515, 220, 49), restock ? "Apply restock" : "Apply stash"))
+            if ((CanCraft || transfer.Total > 0 || transfer.Combined > 0) && Button(new Rect(711, 515, 220, 49), restock ? "Apply restock" : transfer.Total == 0 ? "Combine stacks" : $"Stash {transfer.Total:N0} item" + (transfer.Total == 1 ? "" : "s")))
                 ScanInventory(true);
         }
 
@@ -494,32 +517,52 @@ namespace Workshop
             ResetInventory();
         }
 
-        InventoryPicker PinDestination(InventoryLine line)
+        readonly Dictionary<string, InventoryLine> pinLines = new Dictionary<string, InventoryLine>();
+        BoxChoice destination;
+        BoxChoice[] pinChoices;
+
+        IEnumerable<string> PreviousPins(string name) => inventory.Containers.Where(c =>
+            inventory.Boxes[c.Index].Homes.TryGetValue(name, out var home) && home.Pinned).Select(c => c.Key);
+
+        BoxChoice[] Destinations() => BoxChoice.Sorted(inventory.Containers)
+            .Where(c => inventory.Boxes[c.Index].FitsRules(pinLines.Values.ToArray())).ToArray();
+
+        InventoryPicker PinDestination(BoxChoice[] choices) =>
+            new InventoryPicker("Choose a box", choices.Select(c => c.Label),
+                Array.FindIndex(choices, c => c.Key == destination?.Key), i => destination = choices[i])
+            { Hint = "Choose a destination, then save the rule in Stash. Nothing moves yet." };
+
+        void DrawDestination()
         {
-            var choices = BoxChoice.Sorted(inventory.Containers)
-                .Where(c => inventory.Boxes[c.Index].CanPin(line)).ToArray();
-            var previous = inventory.Containers.Where(c =>
-                inventory.Boxes[c.Index].Homes.TryGetValue(line.Name, out var home) && home.Pinned)
-                .Select(c => c.Key).ToArray();
-            return new InventoryPicker("Pin " + ItemLabel(line.Name) + " to a box", choices.Select(c => c.Label), -1, i =>
+            if (inventoryMessage != null) return;
+            var choices = pinChoices ??= Destinations();
+            if (choices.Length == 0)
             {
-                var choice = choices[i];
-                var box = CheckBox(inventory.Boxes[choice.Index], choice.Key);
-                box.PinForStash(inventory.Memory, choice.Key, line, previous);
+                Text(new Rect(14, 515, 910, 49), "No box fits all selected types. Select fewer or free space and refresh.", 16, Warn);
+                return;
+            }
+            int replaced = pinLines.Keys.SelectMany(PreviousPins).Count(k => k != destination?.Key);
+            Text(new Rect(12, 515, 197, 49), $"Destination ({pinLines.Count})" +
+                (replaced > 0 ? $"\nReplaces {replaced} pins" : ""), 15, replaced > 0 ? Warn : Secondary);
+            if (Selector(new Rect(211, 518, 462, 43), destination?.Label ?? "Choose a box", () => PinDestination(choices))) return;
+            if (destination == null) Text(new Rect(682, 515, 240, 49), "Choose before saving", 15, Secondary);
+            else if (Button(new Rect(679, 518, 250, 43), $"Save rule for {pinLines.Count} type" + (pinLines.Count == 1 ? "" : "s")))
+            {
+                var box = CheckBox(inventory.Boxes[destination.Index], destination.Key);
+                box.PinForStash(inventory.Memory, destination.Key, pinLines.Values.ToArray(), PreviousPins);
+                string saved = destination.Label;
                 preview.Reset();
                 ResetInventory();
-            })
-            {
-                Hint = previous.Length == 0 ? "Saves this box for all items of this type. Review the preview before applying." :
-                    $"Choosing a box replaces {previous.Length} accessible pin(s) for this item type."
-            };
+                inventoryMessage = "Saved destination: " + saved + ". Review before moving items.";
+            }
         }
 
         void DrawOrganization(int offset, int rows)
         {
             if (organization == null) return;
             var moves = organization.Moves;
-            Text(new Rect(326, 100, 604, 41), showingReceipt ? "Completed moves" :
+            Text(new Rect(326, 100, 604, 41), organization.Changed ? "Storage changed. Nothing moved. Review the updated moves." :
+                showingReceipt ? "Completed moves" :
                 "Preview only. Locked slots and overflow boxes stay untouched.", 16);
             Text(new Rect(14, 145, 290, 32), "ITEM", 15, bold: true);
             Text(new Rect(270, 145, 90, 32), "QTY", 15, bold: true);
@@ -538,18 +581,30 @@ namespace Workshop
                 Text(new Rect(65, y + 31, 202, 20), move.Reason, 14, Secondary);
                 Text(new Rect(270, y, 84, 52), move.Count.ToString("N0"), 16);
                 Text(new Rect(355, y, 575, 26), "From   " + move.From, 15);
-                Text(new Rect(355, y + 26, 575, 26), "To        " + move.To, 15, Complete);
+                if (organization.PreviousDestinations.TryGetValue(i, out string previous))
+                {
+                    Text(new Rect(355, y + 26, 247, 26), previous, 15, Warn);
+                    if (Event.current.type == EventType.Repaint)
+                        Fill(new Rect(356, y + 39, Math.Min(242f, label.CalcSize(new GUIContent(previous)).x), 2), Warn);
+                    Text(new Rect(606, y + 26, 322, 26), ">  " + move.To, 15, Complete);
+                }
+                else Text(new Rect(355, y + 26, 575, 26), "To        " + move.To, 15, Complete);
             }
             string summary = $"{moves.Count} moves across all pages   /   {organization.Freed} slots " +
                 (showingReceipt ? "freed" : "to free");
             if (organization.Waiting > 0) summary += $"   /   No room for {organization.Waiting} stacks";
-            Text(new Rect(14, 515, 685, 49), summary, 16, organization.Waiting > 0 ? Warn : Secondary, wrap: true);
+            Text(new Rect(14, 515, organization.Changed ? 565 : 685, 49), summary, 16, organization.Waiting > 0 ? Warn : Secondary, wrap: true);
             if (showingReceipt)
             {
                 if (Button(new Rect(711, 515, 220, 49), "New preview")) ResetInventory();
             }
-            else if (moves.Count > 0 && Button(new Rect(711, 515, 220, 49), "Apply all moves"))
-                ScanInventory(true);
+            else
+            {
+                if (organization.Changed && Button(new Rect(585, 515, 118, 49), "Cancel"))
+                { OpenInventory(InventoryPage.Homes); return; }
+                if (moves.Count > 0 && Button(new Rect(711, 515, 220, 49), $"Apply {moves.Count} move" + (moves.Count == 1 ? "" : "s")))
+                    ScanInventory(true);
+            }
         }
 
         void DrawHomes(int offset, int rows)

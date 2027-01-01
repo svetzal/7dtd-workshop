@@ -98,7 +98,7 @@ class Checks
         var button = AccessTools.Method(typeof(Diagnostics), "Button");
         var game = new Harmony("Observer.Checks");
         game.Patch(button, prefix: new HarmonyMethod(typeof(Checks), nameof(Input)));
-        void Click(string label) => button.Invoke(view, new object[] { new Rect(424, 189, 128, 47), label, false });
+        void Click(string label) => button.Invoke(view, new object[] { new Rect(876, 189, 49, 43), label, false });
         Set(host, "open", true);
         Set(view, "navigation", new Navigation { Inventory = InventoryPage.Loadouts });
         record.Sample(16, bag, null, host);

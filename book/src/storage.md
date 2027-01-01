@@ -70,7 +70,7 @@ Click **All categories** in Stash, Restock, Storage, Organize or Loadouts > Supp
 Search the list or use the arrows to change categories. Counts show distinct
 item types in the current view. Storage keeps the filter when you switch boxes.
 
-**Apply stash** and **Apply restock** include only the selected category
+**Stash** and **Apply restock** include only the selected category
 across all pages. The [backpack shortcuts](reference.md#backpack-shortcuts) always start with all categories.
 The Supplies filter helps you edit Carry quantities. **Preview loadout** still
 checks the entire loadout.
@@ -117,9 +117,10 @@ without moving tools.
 
 1. Review the item, quantity and box coordinates on each page. The number
    after **#** is the slot in that box.
-2. Select **Apply all moves** to apply every page in the selected category.
-   Workshop checks the boxes again before it moves anything. If storage
-   changed, select **Refresh** and review the new preview.
+2. Check the count on the button. For example, **Apply 3 moves** applies all three moves across all pages.
+   If storage changed, Workshop moves nothing and updates the preview.
+   A crossed-out destination shows the previous box. Review the new moves before you apply them again.
+   Select **Cancel** to return to Storage.
 3. Review the receipt. Select **New preview** to check for remaining moves.
 
 ![Three proposed moves combine Wood and route Glue and Wood to Materials](images/organize.png)

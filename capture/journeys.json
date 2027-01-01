@@ -66,13 +66,13 @@
       "interaction": "review_haul",
       "frames": ["engine-missing"],
       "checkpoint": "engine-missing",
-      "check": "The Engine row shows No matching storage and offers Pin to box beside it."
+      "check": "The Engine row shows No matching storage and offers Select beside it."
     },
     {
       "interaction": "choose_box",
       "frames": ["engine-picker", "engine-pinned"],
       "checkpoint": "engine-picker",
-      "check": "The picker names the item to pin and offers Parts as a destination."
+      "check": "Choose a box offers Parts. Confirm Parts in Stash and select Save rule for 1 type."
     },
     {
       "interaction": "review_haul",

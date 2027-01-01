@@ -106,17 +106,33 @@ namespace Workshop
             target.Pin(item);
         }
 
-        public void SelectSupply(string name)
+        public bool SetLimit(string name, bool limited)
         {
-            if (!Keep.ContainsKey(name)) Keep.Add(name, 1);
-            else if (!Limits.Remove(name)) Limits.Add(name);
+            if (!Keep.ContainsKey(name)) return false;
+            return limited ? Limits.Add(name) : Limits.Remove(name);
         }
 
-        public void RemoveSupply(string name)
+        public Action RemoveSupply(string name)
         {
+            bool limited = Limits.Contains(name);
+            Equipment.TryGetValue(name, out var gear);
+            Keep.TryGetValue(name, out int quantity);
             Equipment.Remove(name);
             Keep.Remove(name);
             Limits.Remove(name);
+            return () =>
+            {
+                if (Equipment.ContainsKey(name) || Keep.ContainsKey(name)) return;
+                if (gear != null) Equipment.Add(name, gear);
+                else if (quantity > 0) Keep.Add(name, quantity);
+                if (limited) Limits.Add(name);
+            };
+        }
+
+        public static int Quantity(string text, int current, int minimum, int maximum)
+        {
+            if (!int.TryParse(text, out int value)) return current;
+            return Math.Max(minimum, Math.Min(maximum, value));
         }
 
         public InventoryPicker FindSupply(IEnumerable<string> available, Func<string, string> label, Action<string> selected,
@@ -139,7 +155,7 @@ namespace Workshop
                 {
                     bool saved = Keep.ContainsKey(name) || Equipment.ContainsKey(name);
                     choices.Add((name, (saved ? "Edit" : "Add") + " / " + label(name),
-                        () => { if (!saved) SelectSupply(name); }));
+                        () => { if (!saved) Keep.Add(name, 1); }));
                 }
             }
             var offered = new HashSet<string>();

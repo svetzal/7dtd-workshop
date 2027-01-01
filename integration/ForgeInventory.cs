@@ -497,7 +497,20 @@ class ForgeInventory
                     var target = new StorageGrid(spare, "Spare");
                     Check(target.CanPin(first) && !target.CanPin(preview.Lines[2]) && !preview.CanUseGeneral(target),
                         "Only eligible stacks should offer pins and routed loot must not prompt for general storage");
-                    target.PinForStash(memory, "Spare", first);
+                    var batch = new[] { first, preview.Lines[1] };
+                    Check(!target.FitsRules(batch), "Two types shared one free slot");
+                    var shared = Slots(0, 0);
+                    var joint = new StorageGrid(shared, "Joint");
+                    Check(joint.FitsRules(batch), "Two available slots rejected");
+                    shared.SetLocked(1, true);
+                    try { new StorageGrid(shared, "Joint").PinForStash(memory, "Joint", batch); throw new Exception("Accepted lost capacity"); }
+                    catch (InvalidOperationException) {}
+                    Check(!memory.Observe("Joint", Array.Empty<string>(), 1, 100).Any(), "Partial rule persisted");
+                    shared.SetLocked(1, false);
+                    joint.PinForStash(memory, "Joint", batch);
+                    Check(new StorageMemory(dir).Observe("Joint", Array.Empty<string>(), 1, 100).Count(h => h.Value.Pinned) == 2 &&
+                        shared[0].IsEmpty() && shared[1].IsEmpty(), "Batch must save both rules without moving loot");
+                    target.PinForStash(memory, "Spare", new[] { first });
                     StorageGrid Saved(ItemStackGrid grid, string key) => new StorageGrid(grid, key,
                         homes: new StorageMemory(dir).Observe(key, Array.Empty<string>(), 1, 100));
                     var pinned = Stash(StashMode.Expand, Saved(spare, "Spare"));
@@ -507,7 +520,7 @@ class ForgeInventory
                     var existing = new StorageGrid(partial, "Existing");
                     var topUp = Stash(StashMode.TopUp, existing).Lines[0];
                     Check(!target.CanPin(topUp) && existing.CanPin(topUp), "Top up must only offer compatible stacks");
-                    new StorageGrid(partial, "Existing").PinForStash(memory, "Existing", pinned.Lines[0], new[] { "Spare" });
+                    new StorageGrid(partial, "Existing").PinForStash(memory, "Existing", new[] { pinned.Lines[0] }, _ => new[] { "Spare" });
                     var changed = Stash(StashMode.Expand, Saved(spare, "Spare"), Saved(partial, "Existing"));
                     Check(!Saved(spare, "Spare").Homes.ContainsKey(first.Name) && changed.Lines[0].Routes.Single().Contains("Pinned"),
                         "Changing an existing pin left the old destination active");
@@ -626,8 +639,19 @@ class ForgeInventory
                 review.Moves.Any(m => m.To == "Warehouse  #1" && m.Count == 10) &&
                 review.Waiting == 1 && review.Freed == 1, "Organization preview mutated stock or missed capacity");
             preferred.SetLocked(0, true);
-            try { Organize().Apply(review); throw new Exception("Accepted changed locks"); }
-            catch (InvalidOperationException) {}
+            var updated = Organize();
+            Check(!updated.Apply(review) && updated.Changed && mixed[0].count == 11, "Accepted changed locks");
+            var from = Slots(12);
+            var left = Slots(0);
+            var right = Slots(0);
+            StorageOrganization Routes() => new StorageOrganization(new[] { new StorageGrid(from, "Source"),
+                Routed("Reserve", left), Routed("Warehouse", right) }, metals);
+            var beforeChange = Routes();
+            left.SetLocked(0, true);
+            var replacement = Routes();
+            Check(!replacement.Apply(beforeChange) && replacement.PreviousDestinations[0] == "Reserve  #1" &&
+                replacement.Moves[0].To == "Warehouse  #1" && from[0].count == 12 && right[0].IsEmpty(), "Reroute lost old destination or committed early");
+            Check(Routes().Apply(replacement) && right[0].count == 12 && from[0].IsEmpty(), "Updated preview could not be applied");
             preferred.SetLocked(0, false);
             try { Organize(() => throw new InvalidOperationException("notify")).Apply(review); throw new Exception("Expected rollback"); }
             catch (AggregateException) {}
@@ -967,14 +991,19 @@ class ForgeInventory
             LoadoutExchange Prepare() => new LoadoutExchange(limits.Active, new StorageGrid(bar, "Belt"),
                 new StorageGrid(bag, "Bag"), new List<StorageGrid> { new StorageGrid(box, "Box", general: true) }, StashMode.Expand, n => n);
             Check(!Ready().Ready && Prepare().Changes > 0, "Existing Carry target lost its refill");
-            limits.Active.SelectSupply(item);
+            Check(limits.Active.SetLimit(item, true) && !limits.Active.SetLimit(item, true), "Up to toggled on repeated choice");
+            Check(Loadout.Quantity("20000", 1, 1, int.MaxValue) == 20000 && Loadout.Quantity("0", 5, 1, 10) == 1 &&
+                Loadout.Quantity("20000", 1, 1, 10) == 10 && Loadout.Quantity("1", 3, 2, 10) == 2 &&
+                Loadout.Quantity("", 5, 1, 10) == 5, "Typed quantities lost bounds or deleted a target");
             var copy = limits.Active.Copy();
             copy.FindSupply(Array.Empty<string>(), n => n, n => focused = n).Choose(0);
             Check(copy.Limits.Contains(item) && copy.Keep[item] == 20000, "Finding a saved item changed its target");
-            copy.RemoveSupply(item);
+            var undo = copy.RemoveSupply(item);
             Check(!copy.Limits.Contains(item) && !copy.Keep.ContainsKey(item), "Remove left a supply or cap");
+            undo();
+            Check(copy.Keep[item] == 20000 && copy.Limits.Contains(item), "Undo lost the quantity cap");
             limits.Name(limits.Active.Copy(), "Trade");
-            limits.All[0].SelectSupply(item);
+            Check(limits.All[0].SetLimit(item, false) && !limits.All[0].SetLimit(item, false), "Carry toggled off");
             limits.Save(".");
             limits = Loadouts.Read(".");
             Check(Ready().Ready && Prepare().Changes == 0 && !limits.All[0].Limits.Contains(item) && limits.All[0].Keep[item] == 20000,
@@ -1223,14 +1252,14 @@ class ForgeInventory
             crate.SetLocked(1, true);
             try
             {
-                new StorageGrid(crate, "Parts").PinForStash(pins, "Parts", pending);
+                new StorageGrid(crate, "Parts").PinForStash(pins, "Parts", new[] { pending });
                 throw new Exception("Pinned to a box locked since preview");
             }
             catch (InvalidOperationException) {}
             Check(PartsPins().Count == 0, "Saved a rejected pin");
             crate.SetLocked(0, false);
             crate.SetLocked(1, false);
-            new StorageGrid(crate, "Parts").PinForStash(pins, "Parts", pending);
+            new StorageGrid(crate, "Parts").PinForStash(pins, "Parts", new[] { pending });
             var deposit = CargoPlan();
             Check(deposit.Total == 2 && crate[0].IsEmpty() && !cargo[0].IsEmpty(), "Pinning must only preview");
             deposit.Apply();
@@ -1272,8 +1301,7 @@ class ForgeInventory
             }, new CategoryFilter(new ItemCategories("."), ItemCategories.All));
             var sortParts = SortParts();
             parts[3].itemValue.UseTimes = 80;
-            try { SortParts().Apply(sortParts); throw new Exception("Accepted a changed battery"); }
-            catch (InvalidOperationException) {}
+            Check(!SortParts().Apply(sortParts), "Accepted a changed battery");
             SortParts().Apply(SortParts());
             var battery = spares.items.Single(s => s.itemValue.Seed == 91).itemValue;
             Check(battery.Quality == 5 && battery.UseTimes == 80 && battery.type == 7 &&

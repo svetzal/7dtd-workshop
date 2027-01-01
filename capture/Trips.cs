@@ -99,7 +99,11 @@ namespace WorkshopGuide
             }
             transfer = inventory.Plan(null, false, inventoryOptions.Mode, null, filter);
             SortTransfers();
-            if (scene == "engine-picker") picker = PinDestination(transfer.Lines.Single());
+            if (scene == "engine-picker")
+            {
+                pinLines.Add("smallEngine", transfer.Lines.Single());
+                picker = PinDestination(Destinations());
+            }
             if (scene == "engine-receipt") ApplyTransfer();
         }
 

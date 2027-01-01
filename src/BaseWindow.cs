@@ -115,7 +115,10 @@ namespace Workshop
                 }
             }
 
-            Text(new Rect(374, 106, 540, 41), adding ? "New base at your location" : "Edit base", 21, Color.white, bold: true);
+            bool dirty = !adding && (baseName != editing.Name || editRadius != editing.Radius || shutDownIdle != editing.ShutDownIdle);
+            Text(new Rect(374, 106, 390, 41), adding ? "New base at your location" :
+                dirty ? $"Unsaved changes   /   Active {editing.Radius} m" : "Edit base   /   Saved", 19, dirty ? Warn : Color.white, bold: true);
+            if (dirty && Button(new Rect(769, 106, 143, 41), "Discard")) { BeginEdit(false); return; }
             GUI.SetNextControlName("WorkshopBaseName");
             baseField ??= new GUIStyle(GUI.skin.textField) { fontSize = 20, alignment = TextAnchor.MiddleLeft };
             baseName = GUI.TextField(new Rect(374, 154, 538, 46), baseName, 20, baseField);

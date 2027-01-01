@@ -137,6 +137,8 @@ namespace Workshop
 
         void SaveLoadout(LoadoutView view, bool reset = true)
         {
+            if (undoOwner != loadouts.Active || (removedName != null && (undoOwner?.Keep.ContainsKey(removedName) == true ||
+                undoOwner?.Equipment.ContainsKey(removedName) == true))) undoRemoval = null;
             try { loadouts.Save(loadoutDirectory); }
             catch { loadouts = null; throw; }
             loadoutName = "";
@@ -146,12 +148,66 @@ namespace Workshop
             else inventoryMessage = null;
         }
 
-        int QuantityDelta(int y) => Button(new Rect(555, y + 4, 79, 43), "-100") ? -100 :
-            Button(new Rect(637, y + 4, 59, 43), "-10") ? -10 :
-            Button(new Rect(699, y + 4, 43, 43), "-") ? -1 :
-            Button(new Rect(745, y + 4, 43, 43), "+") ? 1 :
-            Button(new Rect(791, y + 4, 59, 43), "+10") ? 10 :
-            Button(new Rect(853, y + 4, 77, 43), "+100") ? 100 : 0;
+        string editingNumber, numberText, supplyFeedback;
+        Action undoRemoval;
+        Loadout undoOwner;
+
+        Action commitNumber;
+        Rect editingField;
+
+        void FinishQuantity()
+        {
+            if (commitNumber == null) return;
+            var e = Event.current;
+            bool enter = e.type == EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter);
+            if (!enter && (e.type != EventType.MouseDown || editingField.Contains(e.mousePosition))) return;
+            var commit = commitNumber;
+            commitNumber = null;
+            editingNumber = null;
+            GUI.FocusControl(null);
+            if (enter) e.Use();
+            commit();
+        }
+
+        void QuantityField(string key, int y, int current, int minimum, int maximum, Action<int> update)
+        {
+            var field = new Rect(644, y + 4, 124, 43);
+            void Set(int value)
+            {
+                if (value == current) return;
+                update(value);
+                SaveLoadout(loadoutView, false);
+            }
+            if (Button(new Rect(589, y + 4, 50, 43), "-")) Set(Math.Max(minimum, current - 1));
+            number ??= new GUIStyle(GUI.skin.textField) { fontSize = 20, alignment = TextAnchor.MiddleCenter };
+            GUI.SetNextControlName(key);
+            string text = GUI.TextField(field, editingNumber == key ? numberText : current.ToString(), 10, number);
+            if (GUI.GetNameOfFocusedControl() == key)
+            {
+                Typing = true;
+                if (editingNumber != key)
+                {
+                    editingField = field;
+                    editingNumber = key;
+                    commitNumber = () => Set(Loadout.Quantity(numberText, current, minimum, maximum));
+                }
+                numberText = text;
+            }
+            if (Button(new Rect(773, y + 4, 50, 43), "+")) Set(current >= maximum ? maximum : current + 1);
+        }
+
+        bool Trash(int y, string name)
+        {
+            var rect = new Rect(876, y + 4, 49, 43);
+            bool click = Button(rect, "");
+            var color = rect.Contains(Event.current.mousePosition) ? Warn : Color.white;
+            Fill(new Rect(896, y + 13, 9, 3), color);
+            Fill(new Rect(889, y + 17, 23, 3), color);
+            Fill(new Rect(892, y + 22, 17, 16), color);
+            for (int i = 0; i < 3; i++) Fill(new Rect(895 + 5 * i, y + 24, 2, 11), Ink);
+            if (rect.Contains(Event.current.mousePosition)) supplyFeedback = "Remove " + ItemLabel(name) + " from this loadout only.";
+            return click;
+        }
 
         InventoryPicker LoadoutPicker(bool home)
         {
@@ -187,6 +243,8 @@ namespace Workshop
         {
             if (inventory == null || loadouts == null) return;
             var active = loadouts.Active;
+            FinishQuantity();
+            supplyFeedback = null;
             if (Selector(new Rect(320, 100, 307, 41), active?.Name ?? "No loadout", () => LoadoutPicker(false))) return;
             if (outcome != null)
             {
@@ -273,13 +331,9 @@ namespace Workshop
                         continue;
                     }
                     Text(new Rect(399, y, 154, 51), $"Carry {item.Count:N0}", 16, Color.white, bold: true);
-                    int delta = QuantityDelta(y);
-                    if (delta != 0)
-                    {
-                        active.Belt[i] = item.AdjustCount(delta);
-                        SaveLoadout(loadoutView, false);
-                        return;
-                    }
+                    int slot = i;
+                    QuantityField("Belt" + slot, y, item.Count, 1, limit,
+                        value => active.Belt[slot] = item.AdjustCount(value - item.Count));
                 }
                 else
                 {
@@ -290,48 +344,42 @@ namespace Workshop
                     int held = active.Equipment.TryGetValue(name, out var saved) ?
                         inventory.Bag.Before.Count(s => StorageGrid.SingleSlot(s) && s.itemValue.ItemClass.GetItemName() == name) :
                         inventory.Bag.Before.Where(s => StorageGrid.Storable(s) && s.itemValue.ItemClass.GetItemName() == name).Sum(s => s.count);
-                    Text(new Rect(316, y, 108, 23), $"Bag {held:N0}", 15, Secondary);
-                    if (Button(new Rect(316, y + 23, 104, 27), "Remove"))
+                    Text(new Rect(316, y, 105, 51), $"Bag {held:N0}", 15, Secondary);
+                    if (Trash(y, name))
                     {
-                        active.RemoveSupply(name);
+                        undoOwner = active;
+                        undoRemoval = active.RemoveSupply(name);
+                        removedName = name;
                         SaveLoadout(loadoutView);
                         return;
                     }
-                    if (saved != null) keep = saved.Count;
                     bool limited = active.Limits.Contains(name);
-                    var control = new Rect(424, y + 2, 128, 47);
-                    bool clicked = Button(control, "", limited);
-                    Text(new Rect(control.x, control.y + 1, control.width, 24), (limited ? "Up to " : "Carry ") + keep.ToString("N0"),
-                        16, limited ? Ink : Color.white, TextAnchor.MiddleCenter, true);
-                    Text(new Rect(control.x, control.y + 22, control.width, 23),
-                        saved == null ? "Click to switch" : $"{saved.Specific.Count} chosen...",
-                        14, limited ? Ink : Gold, TextAnchor.MiddleCenter);
-                    if (clicked)
+                    if (saved != null)
                     {
-                        if (saved != null) FindSupply(active, name);
-                        else
+                        keep = saved.Count;
+                        if (Button(new Rect(420, y + 4, 162, 43), $"Carry   {saved.Specific.Count} chosen..."))
+                        { FindSupply(active, name); return; }
+                    }
+                    else
+                    {
+                        bool carry = Button(new Rect(420, y + 4, 80, 43), "Carry", !limited);
+                        bool cap = Button(new Rect(502, y + 4, 80, 43), "Up to", limited);
+                        if ((carry || cap) && active.SetLimit(name, cap))
                         {
-                            active.SelectSupply(name);
                             SaveLoadout(loadoutView, false);
+                            limited = cap;
                         }
-                        return;
+                        if (new Rect(420, y, 405, 51).Contains(Event.current.mousePosition) || editingNumber == "Bag" + name)
+                            supplyFeedback = held > keep ? $"Stash {held - keep:N0} excess. Changes save immediately." :
+                                limited ? $"Up to {keep:N0}. Keep {held:N0} without refilling." :
+                                $"Carry {keep:N0}. Request {keep - held:N0} more on restock.";
                     }
-                    int delta = QuantityDelta(y);
-                    if (delta != 0)
+                    int minimum = Math.Max(1, saved?.Specific.Count ?? 0);
+                    QuantityField("Bag" + name, y, keep, minimum, int.MaxValue, value =>
                     {
-                        int next = checked(keep + delta);
-                        if (saved != null && saved.Specific.Count > 0 && next < saved.Specific.Count)
-                        {
-                            inventoryMessage = "Select Carry, then Use any before reducing the number of chosen tools.";
-                            inventoryWarning = true;
-                            return;
-                        }
-                        if (next <= 0) active.RemoveSupply(name);
-                        else if (saved != null) saved.Count = next;
-                        else active.Keep[name] = next;
-                        SaveLoadout(loadoutView, next <= 0);
-                        return;
-                    }
+                        if (saved != null) saved.Count = value;
+                        else active.Keep[name] = value;
+                    });
                 }
             }
             if (loadoutView == LoadoutView.Preview && exchange != null)
@@ -355,12 +403,24 @@ namespace Workshop
                     }
                 }
             }
+            else if (inventoryMessage == null && loadoutView == LoadoutView.Supplies && undoRemoval != null && undoOwner == active)
+            {
+                Text(new Rect(16, 515, 680, 49), ItemLabel(removedName) + " removed. Inventory unchanged.", 16);
+                if (Button(new Rect(710, 515, 220, 49), "Undo removal"))
+                {
+                    undoRemoval();
+                    undoRemoval = null;
+                    focusedSupply = removedName;
+                    SaveLoadout(loadoutView);
+                }
+            }
             else if (inventoryMessage == null && loadoutView != LoadoutView.Preview)
-                Text(new Rect(16, 515, 911, 49), loadoutView == LoadoutView.Belt ?
-                    (active.Belt.Length == 0 ? "Capture your current toolbelt in Manage. Empty loadouts leave it alone." :
-                    "Carry sets the saved quantity for each slot, up to one stack. Apply loadout to refill.") :
-                    "Remove clears the target. Stash can put the item away on your next transfer.", 16);
+                Text(new Rect(16, 515, 911, 49), loadoutView == LoadoutView.Belt && active.Belt.Length == 0 ?
+                    "Capture your current toolbelt in Manage. Empty loadouts leave it alone." :
+                    supplyFeedback ?? "Changes save immediately. Type a quantity and press Enter. Preview before moving items.", 16);
         }
+
+        string removedName;
 
         void ManageLoadouts(Loadout active)
         {

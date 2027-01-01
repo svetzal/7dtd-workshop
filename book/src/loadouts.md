@@ -63,15 +63,17 @@ Select **Preview loadout** to check your current supplies again.
 Open **Manage > Loadouts**. Select your loadout. Select **Supplies**.
 The list shows only the items saved in this loadout. You can still filter it by category.
 
-To stop carrying an item, select **Remove** below its bag count.
+To remove a target, click the trash icon at the right of its row.
 This clears the target immediately. The item stays in your backpack until you move it.
+Select **Undo removal** to restore the last target and its settings.
 Lock the slot first if you want to keep the item on your next Stash.
 
 1. Select **Find / add...** and type part of the item name.
    The search includes saved supplies, your backpack and unlocked slots in boxes at the selected base.
 2. Select **Edit** to find a saved item or **Add** to start at **Carry 1**.
    Workshop clears the category filter and puts the item first.
-3. Use the plus and minus buttons to adjust the quantity. Changes save immediately.
+3. Click the quantity, type a number and press **Enter**. Use **+** or **−** to adjust by one.
+   Workshop saves the target immediately. It moves items only when you apply the loadout or transfer items.
 
 If an item is missing, put one in your backpack and select **Refresh**.
 Supplies accepts stackable items, loose mods and equipment with a quality level.
@@ -93,7 +95,7 @@ Workshop packs what it can. If a chosen Auger is missing, its place stays reserv
 
 Select **Carry** to see your choices. Select **Choose** for another specific tool.
 The total increases only when you choose more tools than the current target.
-**Use any** releases a choice and keeps the total. **Remove** clears the entire target.
+**Use any** releases a choice and keeps the total. The trash icon clears the entire target.
 
 If your Auger is on the toolbelt, move it to your backpack and update the saved belt first.
 
@@ -122,8 +124,8 @@ Select **Preview loadout** to try again.
   retrieves 150 if you have 150. Stash combines partial stacks of Carry items
   in unlocked backpack slots, even when nothing goes to storage.
   Locked backpack stacks count toward both settings.
-- To keep fewer items without a shortage, click **Carry** above **Click to switch**.
-  It changes to **Up to**. Select it again to switch back.
+- To keep fewer items without a shortage, select **Up to** beside **Carry**.
+  The highlighted button shows the active rule. Select **Carry** to refill shortages again.
   For example, set **Up to 20,000** for tokens. If you have 16,265, Workshop leaves them alone.
   If you have 20,265, Stash or **Apply loadout** puts 265 in storage when space permits.
   Restock and **Craft missing** skip items set to **Up to**.
@@ -141,7 +143,7 @@ Select **Preview loadout** to try again.
 
 ![Hunting supplies with Find / add, a Remove button for each item and Carry 5 for Vegetable Stew](images/loadouts.png)
 
-*Workshop v0.33.0+r1. You have two Vegetable Stew. Restock can take three more to reach five. Select **Remove** below the bag count to clear the target.*
+*Workshop v0.33.0+r1. You have two Vegetable Stew. Restock can take three more to reach five.*
 
 ## Prepare with one shortcut
 
@@ -197,7 +199,7 @@ Check both options before you apply the loadout.
 1. Put your preferred weapons in their toolbelt slots.
 2. Put ammunition, food and first aid supplies in the backpack.
 3. In **Manage > Loadouts**, save a loadout named **Horde night** with **From backpack**.
-4. In **Supplies**, set Carry to zero for unwanted items.
+4. In **Supplies**, click the trash icon for each unwanted target.
 5. After a supply run, select Horde night before you stash.
    With Carry at 300 rounds and 375 in your backpack, only 75 should move.
 6. Open **Home > Prepare**.
@@ -248,7 +250,7 @@ the items from **Output** at the workstation and apply the loadout again.
 
 ![Hunting toolbelt with a quality 4 rifle in slot 1 and five First Aid Bandages in slot 4](images/toolbelt.png)
 
-*Workshop v0.30.0. Use the quantity buttons on slot 4 to change the bandages on your belt. Your backpack target stays the same.*
+*Workshop v0.30.0. Change the quantity in slot 4 to adjust the bandages on your belt. Your backpack target stays the same.*
 
 ## Upgrade and repair gear
 

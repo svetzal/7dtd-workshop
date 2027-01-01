@@ -19,4 +19,28 @@
       <InformationalVersion>$(Version)</InformationalVersion>
     </PropertyGroup>
   </Target>
+  <!-- Keep Mono and Harmony references to different live revisions distinct. -->
+  <Target Name="PlannerIdentity" BeforeTargets="CoreCompile">
+    <GetFileHash Files="@(Compile)">
+      <Output TaskParameter="Items" ItemName="PlannerSources"/>
+    </GetFileHash>
+    <WriteLinesToFile File="$(IntermediateOutputPath)planner.inputs"
+        Lines="$(DefineConstants);$(Optimize);@(PlannerSources->'%(FileHash)')" Overwrite="true" WriteOnlyWhenDifferent="true"/>
+    <GetFileHash Files="$(IntermediateOutputPath)planner.inputs">
+      <Output TaskParameter="Hash" PropertyName="PlannerHash"/>
+    </GetFileHash>
+    <ItemGroup>
+      <PlannerOutput Include="@(IntermediateAssembly)"/>
+      <IntermediateAssembly Remove="@(IntermediateAssembly)"/>
+      <IntermediateAssembly Include="$(IntermediateOutputPath)Workshop.Diagnostics.$(PlannerHash).dll"/>
+    </ItemGroup>
+  </Target>
+  <Target Name="RestorePlannerFilename" AfterTargets="CoreCompile">
+    <Copy SourceFiles="@(IntermediateAssembly)" DestinationFiles="@(PlannerOutput)" SkipUnchangedFiles="true"/>
+    <ItemGroup>
+      <FileWrites Include="@(IntermediateAssembly);$(IntermediateOutputPath)planner.inputs"/>
+      <IntermediateAssembly Remove="@(IntermediateAssembly)"/>
+      <IntermediateAssembly Include="@(PlannerOutput)"/>
+    </ItemGroup>
+  </Target>
 </Project>

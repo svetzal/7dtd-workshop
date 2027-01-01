@@ -106,8 +106,11 @@ namespace Workshop
             var request = CraftRequest.Read(original, player, count, tier);
             if (request.Error != null) return request.Error;
             var candidates = request.Options.Select(o => o.Original).ToList();
-            var stations = new List<CraftStation>();
-            var bins = new Dictionary<string, List<Source>>();
+            // Harmony rewrites Submit during observation. Keep generic collection
+            // construction and mutation in the current planner's unpatched code.
+            var stock = new BaseStock(site);
+            var stations = stock.Stations;
+            var bins = stock.Bins;
             var names = CraftRequest.IngredientsFor(request.Options);
             IngredientTree tree = null;
             if (!original.materialBasedRecipe)
@@ -125,7 +128,7 @@ namespace Workshop
                     var matches = XUiM_Recipes.FilterRecipesByWorkstation(station.blockValue.Block.GetBlockName(),
                         candidates);
                     if (matches.Count > 0)
-                        stations.Add(Candidate(station, matches, station.Tools ?? Array.Empty<ItemStack>()));
+                        stock.AddStation(Candidate(station, matches, station.Tools ?? Array.Empty<ItemStack>()));
                 }
                 else if (tile is TileEntityComposite box && box.PlayerPlaced && box.LocalPlayerIsOwner)
                 {

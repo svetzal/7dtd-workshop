@@ -7,6 +7,9 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Keep crafting submissions and loadout previews working when Workshop reloads
+  a changed planner during an Observer recording.
+
 - When no component recipe can run, the plan prefers the one with fewer missing
   item types. With enough Bones for Glue, it asks for Water alone instead of Super Corn and Water.
 

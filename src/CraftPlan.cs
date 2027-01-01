@@ -21,6 +21,7 @@ namespace Workshop
         public readonly List<CraftStation> Stations = new List<CraftStation>();
         public readonly Dictionary<string, List<Survey.Source>> Bins = new Dictionary<string, List<Survey.Source>>();
         public BaseStock(WorkshopBase site) => Site = site;
+        public void AddStation(CraftStation station) => Stations.Add(station);
     }
 
     internal sealed class CraftRow

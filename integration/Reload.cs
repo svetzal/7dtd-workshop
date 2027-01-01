@@ -34,6 +34,8 @@ class Reload
             "Replacement damaged the last good snapshot");
         Check(Apply("first") && loader.Current.LineCount(0) == 100, "Could not revert");
         var actual = Assembly.Load(File.ReadAllBytes(args[0]));
+        Check(actual.GetName().Name != loader.Current.GetType().Assembly.GetName().Name,
+            "Updated planner reuses the original assembly identity during reload");
         Check(actual.GetName().Version.ToString(3) == args[1], "Loaded Workshop version differs from ModInfo.xml");
         Check(actual.CreateInstance("Workshop.Diagnostics") is IWorkshopView, "Incompatible game view");
         Console.WriteLine("Mono passed initial load, refresh, replacement, failed updates, revert and production view creation.");

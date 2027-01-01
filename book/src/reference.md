@@ -21,6 +21,10 @@ On macOS, use **Option** for every **Alt** shortcut.
 | Alt+Down | Refresh the current inventory preview or reload Workshop on other tabs |
 | Esc or Alt+J | Close Workshop, even while typing in a text field |
 
+If a crafting submission fails after a Workshop update, close the inventory and press **Alt+Down**.
+Check **Crafting > Progress** for orders that started before you retry.
+Submit only the jobs that are missing.
+
 ## Backpack shortcuts
 
 For toolbelt changes and expedition updates, see [Prepare with one shortcut](loadouts.md#prepare-with-one-shortcut).

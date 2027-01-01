@@ -24,6 +24,26 @@ class Checks
     static bool Accepted() => false;
     static bool Rejected() => throw new InvalidOperationException("Inventory changed. Preview again.");
 
+    static void Observed() {}
+
+    // Run the station survey with no Unity world, under the same Harmony
+    // rewrite and duplicate planner type names as a live reload.
+    static object StationSurvey()
+    {
+        var stock = new BaseStock(null);
+        stock.AddStation(new CraftStation { Name = "Lab" });
+        return stock.Stations;
+    }
+
+    static void CheckStations(Harmony game, Assembly assembly)
+    {
+        var scan = AccessTools.DeclaredMethod(assembly.GetType("Checks", true), nameof(StationSurvey));
+        game.Patch(scan, postfix: new HarmonyMethod(typeof(Checks), nameof(Observed)));
+        var stations = (System.Collections.IList)scan.Invoke(null, null);
+        if (stations.Count != 1 || stations[0].GetType().Assembly != assembly)
+            throw new Exception("Station belongs to another planner revision");
+    }
+
     static void Main()
     {
         var control = new SoloRecording();
@@ -97,6 +117,7 @@ class Checks
         record.Sample(16, bag, null, null);
         var button = AccessTools.Method(typeof(Diagnostics), "Button");
         var game = new Harmony("Observer.Checks");
+        CheckStations(game, typeof(Diagnostics).Assembly);
         game.Patch(button, prefix: new HarmonyMethod(typeof(Checks), nameof(Input)));
         void Click(string label) => button.Invoke(view, new object[] { new Rect(876, 189, 49, 43), label, false });
         Set(host, "open", true);
@@ -141,7 +162,8 @@ class Checks
         catch (TargetInvocationException e) when (e.InnerException is InvalidOperationException) {}
         record.Sample(17, bag, null, host);
         // Load a second copy with the same type names, as the game does on planner reload.
-        var replacement = Assembly.Load(File.ReadAllBytes(typeof(Diagnostics).Assembly.Location)).GetType("Workshop.Diagnostics", true);
+        var replacement = Assembly.Load(File.ReadAllBytes("Replacement.exe")).GetType("Workshop.Diagnostics", true);
+        CheckStations(game, replacement.Assembly);
         Actions.Attach(record, replacement, loader.GetType(), host.GetType());
         var fresh = FormatterServices.GetUninitializedObject(replacement);
         var nextButton = AccessTools.DeclaredMethod(replacement, "Button");

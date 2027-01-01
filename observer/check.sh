@@ -15,6 +15,7 @@ for lib in Newtonsoft.Json mscorlib System System.Core System.Xml netstandard As
     refs+=("-r:$managed/$lib.dll")
 done
 dotnet "$sdk/Roslyn/bincore/csc.dll" -nologo -warnaserror -nostdlib "${refs[@]}" -out:"$work/Checks.exe" host/*.cs src/*.cs observer/{Session,Actions,Checks}.cs
+dotnet "$sdk/Roslyn/bincore/csc.dll" -nologo -warnaserror -nostdlib "${refs[@]}" -out:"$work/Replacement.exe" host/*.cs src/*.cs observer/{Session,Actions,Checks}.cs
 clang -arch x86_64 integration/mono.c -o "$work/mono"
 (cd "$work" && ./mono "$runtime/libmonobdwgc-2.0.dylib" "$managed" "$runtime/libmono-native.dylib" "$work/Checks.exe") > "$work/runtime.log" || { tail -30 "$work/runtime.log"; exit 1; }
 python3 -B -m unittest discover -s observer

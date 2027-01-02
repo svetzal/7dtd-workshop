@@ -276,7 +276,23 @@ the items from **Output** at the workstation and apply the loadout again.
 
 ## Upgrade and repair gear
 
-If you find a better version of your tool, Workshop can put it in the same slot and move your mods across.
+You saved a quality 2 axe in slot 1 and found a quality 4 axe of the same type.
+You can update that slot without saving the whole belt again, even away from base.
+
+1. Select **Upgrades** on **Home** or in **Preview loadout**. Check the loadout name and slot numbers.
+2. If you already equipped the axe in slot 1, select **Update loadout**. No items move.
+3. If the new axe is in your backpack, **Equip & save** puts the old axe in its place.
+   Workshop moves the mods and dye to the new axe. Both slots must be unlocked.
+   The new axe needs empty, compatible mod and dye slots.
+
+**Accept all upgrades** applies every listed change, including those on other pages.
+**Back** leaves the suggestions available. **Skip** hides that suggestion for the saved slot.
+If you later equip a skipped backpack tool, Workshop offers to save it.
+
+You can still refill supplies while you decide. Workshop keeps a better tool in its saved slot.
+It does not change the saved item until you accept. These choices do not spend repair materials.
+
+### Automatic upgrades and repairs
 
 **Upgrade + repair** starts on for each new loadout. Workshop looks for
 the saved item by type, quality and seed. For matching backpack tools, it prefers the saved mods and dye. It can exchange it for a higher
@@ -293,7 +309,6 @@ If the repair is the only task and you cannot apply it, check the message below 
 Unlock the tool or put the required material in an unlocked box at the base. Select **Refresh**.
 Turn off **Upgrade + repair** to save your materials and ignore wear.
 
-Workshop skips an upgrade if it cannot transfer the mods or pay the full repair cost. It checks unlocked storage before
-unlocked backpack slots. Repairs happen immediately on Apply using the
+For automatic toolbelt upgrades, Workshop checks unlocked storage. It skips a replacement if it cannot transfer the mods or pay the full repair cost. Repairs happen immediately on Apply using the
 game's repair material and amount. They do not run through the crafting queue
 or grant repair experience.

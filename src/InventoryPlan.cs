@@ -156,10 +156,10 @@ namespace Workshop
         }
 
         public InventoryPlan(StorageGrid cargo, List<StorageGrid> boxes, bool restock, StashMode mode,
-            bool backpack, Loadout loadout = null, CategoryFilter filter = null) : this(boxes, cargo)
+            bool backpack, Loadout loadout = null, CategoryFilter filter = null, StorageGrid belt = null) : this(boxes, cargo)
         {
             backpackSource = backpack;
-            PlanSource(cargo, boxes, restock, mode, backpack, loadout, filter);
+            PlanSource(cargo, boxes, restock, mode, backpack, loadout, filter, belt);
         }
 
         public InventoryPlan(StorageGrid bag, StorageGrid vehicle, List<StorageGrid> boxes, StashMode mode,
@@ -173,7 +173,7 @@ namespace Workshop
         }
 
         void PlanSource(StorageGrid cargo, List<StorageGrid> boxes, bool restock, StashMode mode,
-            bool backpack, Loadout loadout, CategoryFilter filter)
+            bool backpack, Loadout loadout, CategoryFilter filter, StorageGrid belt = null)
         {
             var active = loadout;
             if (!backpack) loadout = null;
@@ -204,6 +204,10 @@ namespace Workshop
                 return;
             }
             var protectedSlots = new HashSet<int>();
+            // Applying the loadout must not stash a tool still awaiting a decision.
+            if (belt != null && loadout != null)
+                foreach (var offer in new BeltUpgrades(loadout, belt, cargo).Offers)
+                    if (!offer.Equipped) protectedSlots.Add(offer.Source);
             if (loadout != null)
                 foreach (var pair in loadout.Equipment)
                     foreach (var match in pair.Value.Select(pair.Key, cargo.After, cargo.Locked))

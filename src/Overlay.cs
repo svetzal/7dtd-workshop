@@ -36,6 +36,7 @@ namespace Workshop
             var world = GameManager.Instance.World;
             var player = world.GetPrimaryPlayer();
             ui = LocalPlayerUI.GetUIForPlayer(player).xui;
+            review = suggestions = null;
             navigation = SelectionFor(world);
             Settings.Load();
             Bases.Open(GameIO.GetSaveGameDir(), world, Radius);
@@ -106,7 +107,7 @@ namespace Workshop
                     if (tab == WorkshopTabs.Home)
                     {
                         EnsureLoadouts();
-                        readiness = loadouts.Active == null ? null : Readiness(player, loadouts.Active);
+                        ReadCarried(player);
                     }
                     loadingStations = !Bases.Selected.Ready(world);
                     stationRows.Clear();

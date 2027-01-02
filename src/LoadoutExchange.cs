@@ -56,7 +56,7 @@ namespace Workshop
                 Blocker = "Toolbelt size changed. Capture the loadout again.";
             if (Blocker == null) Arrange();
             if (Blocker != null) return;
-            var stash = new InventoryPlan(bag, boxes, false, mode, true, target);
+            var stash = new InventoryPlan(bag, boxes, false, mode, true, target, belt: belt);
             int stashed = stash.Total;
             // Cargo can supply the backpack via storage, but never receives displaced gear.
             if (vehicle != null)
@@ -174,7 +174,7 @@ namespace Workshop
             stack.itemValue.ItemClass.GetItemName() == wanted.Name &&
             (StorageGrid.Plain(stack) || (stack.itemValue.Seed == wanted.Seed && stack.itemValue.Quality == wanted.Quality));
 
-        static bool Fits(ItemStack stack, StorageGrid grid, int slot) =>
+        internal static bool Fits(ItemStack stack, StorageGrid grid, int slot) =>
             stack.IsEmpty() || stack.CanMoveTo(grid.Grid.StackLocation, slot);
 
         void Arrange()
@@ -184,6 +184,11 @@ namespace Workshop
                 var wanted = assignments[i];
                 if (wanted == null) continue;
                 var current = belt.After[i];
+                if (BeltUpgrades.Better(target, wanted, current))
+                {
+                    Preview.Add($"Toolbelt #{i + 1}   /   Keep equipped {label(wanted.Name)} Q{current.itemValue.Quality}");
+                    continue;
+                }
                 if (belt.Locked[i] || (!current.IsEmpty() && current.itemValue.ItemClass.IsQuestItem))
                 {
                     if (!Exact(current, wanted) || current.count != wanted.Count)
@@ -192,13 +197,6 @@ namespace Workshop
                 }
                 if (!Exact(current, wanted))
                 {
-                    if (!current.IsEmpty() && current.itemValue.HasQuality &&
-                        current.itemValue.ItemClass.GetItemName() == wanted.Name && current.itemValue.Quality > wanted.Quality &&
-                        !assignments.Any(item => item != null && Exact(current, item)))
-                    {
-                        Blocker = $"Slot {i + 1} already has a better {label(wanted.Name)}. Capture the current toolbelt in Manage.";
-                        return;
-                    }
                     var source = Sources(i).FirstOrDefault(s => Exact(s.Grid.After[s.Slot], wanted) &&
                         Fits(s.Grid.After[s.Slot], belt, i) && Fits(current, s.Grid, s.Slot));
                     if (source.Grid == null)
@@ -277,6 +275,33 @@ namespace Workshop
             Preview.Add(reason);
         }
 
+        internal static bool CanTransferParts(ItemValue old, ItemValue next) =>
+            !(next.HasMods() || next.HasCosmetics() ||
+                    Enumerable.Range(0, old.ModificationCount).Any(i => i >= next.ModificationCount && old.GetModification(i)?.IsEmpty() == false) ||
+                    Enumerable.Range(0, old.CosmeticModCount).Any(i => i >= next.CosmeticModCount && old.GetCosmeticMod(i)?.IsEmpty() == false));
+
+        internal static int TransferParts(ItemValue old, ItemValue next)
+        {
+            int moved = 0;
+            for (int i = 0; i < old.ModificationCount; i++)
+            {
+                var mod = old.GetModification(i);
+                if (mod == null || mod.IsEmpty()) continue;
+                next.SetModification(i, mod);
+                old.SetModification(i, ItemValue.None);
+                moved++;
+            }
+            for (int i = 0; i < old.CosmeticModCount; i++)
+            {
+                var mod = old.GetCosmeticMod(i);
+                if (mod == null || mod.IsEmpty()) continue;
+                next.SetCosmeticMod(i, mod);
+                old.SetCosmeticMod(i, ItemValue.None);
+                moved++;
+            }
+            return moved;
+        }
+
         void Upgrade(StorageGrid destination, int slot, int pin = -1)
         {
             var original = destination.After[slot];
@@ -291,32 +316,15 @@ namespace Workshop
             {
                 var replacement = source.Grid.After[source.Slot];
                 var next = replacement.itemValue;
+                if (destination == belt && (source.Grid == bag ||
+                    assignments[slot].Declined == BeltUpgrades.Identity(next))) continue;
                 if (!Fits(replacement, destination, slot) || !Fits(original, source.Grid, source.Slot) ||
                     original.count != 1 || replacement.count != 1) continue;
-                // Same item class has the same mod tags. Never overwrite installed parts.
-                if (next.HasMods() || next.HasCosmetics() ||
-                    Enumerable.Range(0, old.ModificationCount).Any(i => i >= next.ModificationCount && old.GetModification(i)?.IsEmpty() == false) ||
-                    Enumerable.Range(0, old.CosmeticModCount).Any(i => i >= next.CosmeticModCount && old.GetCosmeticMod(i)?.IsEmpty() == false))
+                if (!CanTransferParts(old, next))
                 { reason ??= "Upgrade has mods or too few slots"; continue; }
                 var problem = Repair(replacement);
                 if (problem != null) { reason ??= problem; continue; }
-                int moved = 0;
-                for (int i = 0; i < old.ModificationCount; i++)
-                {
-                    var mod = old.GetModification(i);
-                    if (mod == null || mod.IsEmpty()) continue;
-                    next.SetModification(i, mod);
-                    old.SetModification(i, ItemValue.None);
-                    moved++;
-                }
-                for (int i = 0; i < old.CosmeticModCount; i++)
-                {
-                    var mod = old.GetCosmeticMod(i);
-                    if (mod == null || mod.IsEmpty()) continue;
-                    next.SetCosmeticMod(i, mod);
-                    old.SetCosmeticMod(i, ItemValue.None);
-                    moved++;
-                }
+                int moved = TransferParts(old, next);
                 Preview.Add($"{destination.Label} Upgrade #{slot + 1}   /   {Describe(original)} to Q{next.Quality}   /   Transfer {moved} mods and dyes");
                 source.Grid.After[source.Slot] = original;
                 destination.After[slot] = replacement;

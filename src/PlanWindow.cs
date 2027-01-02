@@ -128,8 +128,14 @@ namespace Workshop
             {
                 GUI.color = Color.white;
                 if (tab != navigation.Current && picker != null) RefreshInventory();
+                if (tab != navigation.Current) review = null;
                 DrawNavigation(tab, status);
                 Fill(new Rect(2, 44, 936, 48), Slate);
+                if (review != null)
+                {
+                    if (requested.HasValue) review = null;
+                    else { DrawUpgradeReview(); return; }
+                }
                 if (tab != WorkshopTabs.Inventory && !inventoryNeedsScan) RefreshInventory();
                 if ((tab == WorkshopTabs.Home || tab == WorkshopTabs.Dew || tab == WorkshopTabs.Craft) && picker != null) { DrawPicker(); return; }
                 if (tab != WorkshopTabs.Home && picker == null) Text(new Rect(17, 44, tab == WorkshopTabs.Craft ? 191 : 350, 48), PanelTitle(tab), 22, Color.white, bold: true);

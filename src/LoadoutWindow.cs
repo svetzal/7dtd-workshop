@@ -107,6 +107,7 @@ namespace Workshop
                     .ThenBy(categories.For).ThenBy(ItemLabel));
             focusedSupply = null;
             if (loadoutView != LoadoutView.Preview) return;
+            suggestions = CarriedUpgrades(player);
             StorageGrid cargo = null;
             if (!ReferenceEquals(cargoVehicle, null))
             {
@@ -181,7 +182,7 @@ namespace Workshop
                     loadouts.Active = index == 0 ? null : loadouts.All[index - 1];
                     SaveLoadout(loadouts.Active == null ? LoadoutView.Manage : LoadoutView.Preview, !home);
                     if (home)
-                        readiness = loadouts.Active == null ? null : Readiness(GameManager.Instance.World.GetPrimaryPlayer(), loadouts.Active);
+                        ReadCarried(GameManager.Instance.World.GetPrimaryPlayer());
                 });
         }
 
@@ -233,6 +234,7 @@ namespace Workshop
             }
             if (active != null && loadoutView == LoadoutView.Preview)
             {
+                if (ReviewButton(new Rect(313, 49, 238, 38))) return;
                 string source = ReferenceEquals(cargoVehicle, null) ? "Backpack only" : "With " + VehicleLabel(cargoVehicle);
                 if (Selector(new Rect(635, 100, 295, 41), source, () =>
                 {

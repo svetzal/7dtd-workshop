@@ -55,7 +55,8 @@ namespace Workshop
             Fill(new Rect(6, 190, 928, 147), Slate);
             Text(new Rect(21, 198, 205, 37), "YOUR NEXT TRIP", 17, Gold, bold: true);
             bool saved = loadouts?.All.Count > 0;
-            if (saved && Selector(new Rect(221, 198, 448, 39), loadouts.Active?.Name ?? "No loadout", () => LoadoutPicker(true))) return;
+            if (ReviewButton(new Rect(491, 198, 178, 39))) return;
+            if (saved && Selector(new Rect(221, 198, suggestions?.Offers.Count > 0 ? 262 : 448, 39), loadouts.Active?.Name ?? "No loadout", () => LoadoutPicker(true))) return;
             var expedition = history.Expedition;
             string detail = expedition?.Status ?? readiness?.Gaps.FirstOrDefault();
             if (readiness == null)

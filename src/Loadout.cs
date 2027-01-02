@@ -11,6 +11,14 @@ namespace Workshop
         public int Count;
         public ushort Seed, Quality;
         public string Attachments = "";
+        public string Declined = "";
+
+        public SavedItem Decline(string candidate)
+        {
+            var copy = (SavedItem)MemberwiseClone();
+            copy.Declined = candidate;
+            return copy;
+        }
 
         // Distinguish otherwise identical tools without losing a selection when the player changes a mod.
         public static string Parts(ItemValue item)
@@ -239,7 +247,7 @@ namespace Workshop
             if (!File.Exists(path)) return result;
             using var input = new BinaryReader(File.OpenRead(path));
             int version = input.ReadInt32();
-            if (version < 1 || version > 5) throw new InvalidOperationException("Unknown loadout format.");
+            if (version < 1 || version > 6) throw new InvalidOperationException("Unknown loadout format.");
             string active = input.ReadString();
             while (input.BaseStream.Position < input.BaseStream.Length)
             {
@@ -248,7 +256,8 @@ namespace Workshop
                 entry.Belt = new SavedItem[input.ReadUInt16()];
                 for (int i = 0; i < entry.Belt.Length; i++)
                     if (input.ReadBoolean()) entry.Belt[i] = new SavedItem { Name = input.ReadString(),
-                        Count = input.ReadInt32(), Quality = input.ReadUInt16(), Seed = input.ReadUInt16() };
+                        Count = input.ReadInt32(), Quality = input.ReadUInt16(), Seed = input.ReadUInt16(),
+                        Declined = version >= 6 ? input.ReadString() : "" };
                 int count = input.ReadInt32();
                 for (int i = 0; i < count; i++)
                 {
@@ -282,9 +291,10 @@ namespace Workshop
             string path = Path.Combine(directory, "WorkshopLoadouts.bin");
             using (var output = new BinaryWriter(File.Create(path + ".tmp")))
             {
-                bool hasEquipment = All.Any(entry => entry.Equipment.Count > 0);
+                bool hasDeclines = All.Any(entry => entry.Belt.Any(item => !string.IsNullOrEmpty(item?.Declined)));
+                bool hasEquipment = hasDeclines || All.Any(entry => entry.Equipment.Count > 0);
                 bool hasLimits = hasEquipment || All.Any(entry => entry.Limits.Count > 0);
-                output.Write(hasEquipment ? 5 : hasLimits ? 3 : 2);
+                output.Write(hasDeclines ? 6 : hasEquipment ? 5 : hasLimits ? 3 : 2);
                 output.Write(Active?.Name ?? "");
                 foreach (var entry in All)
                 {
@@ -300,6 +310,7 @@ namespace Workshop
                         output.Write(item.Count);
                         output.Write(item.Quality);
                         output.Write(item.Seed);
+                        if (hasDeclines) output.Write(item.Declined);
                     }
                     output.Write(entry.Keep.Count);
                     foreach (var pair in entry.Keep)

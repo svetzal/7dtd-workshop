@@ -1405,7 +1405,63 @@ class ForgeInventory
         locker[0].itemValue.UseTimes = 50.5f;
         var capturedTool = belt[0].Clone();
         belt[0] = Tool(5);
-        Check(Exchange().Blocker?.Contains("better") == true, "Proposed a downgrade");
+        Check(Exchange().Blocker == null && Exchange().Changes == 0 && book.Active.Belt[0].Quality == 4,
+            "Better equipped tool blocked preparation or silently changed the belt");
+        void CheckSuggestions()
+        {
+            var tools = Slots(0, 0);
+            tools[0] = capturedTool.Clone();
+            tools[1] = Tool(2);
+            var pack = Slots(0, 0);
+            var loadouts = new Loadouts();
+            loadouts.Name(Loadout.Capture(new StorageGrid(pack, "Bag"), new StorageGrid(tools, "Belt"), false), "Site");
+            var other = loadouts.Active.Copy();
+            tools[1] = Tool(3);
+            pack[0] = Tool(6);
+            pack[1] = Stack(1, 1);
+            BeltUpgrades Review() => new BeltUpgrades(loadouts.Active, tools, pack);
+            var both = Review();
+            var stashBox = Slots(0, 0, 0);
+            stashBox[0] = Stack(3, 5);
+            loadouts.Active.Keep[names[3]] = 5;
+            var mixed = new LoadoutExchange(loadouts.Active, new StorageGrid(tools, "Belt"),
+                new StorageGrid(pack, "Bag"), new List<StorageGrid> { new StorageGrid(stashBox, "Box", general: true) },
+                StashMode.Expand, n => n, durability: _ => 100);
+            Check(mixed.Blocker == null && mixed.Restocked.Count == 1 && mixed.EquipmentChanges.Count == 0 &&
+                !mixed.Preview.Any(x => x.StartsWith("Bag #1 ")), "Suggestion blocked restock or stashed the upgrade");
+            Check(both.Offers.Count == 2 && both.Offers[1].Equipped && both.Offers[0].Source == 0, "Missing carried upgrades");
+            pack[0].itemValue.SetModification(0, Stack(2, 1).itemValue);
+            Check(Review().Offers.Single().Equipped, "Offered to replace installed mods");
+            pack[0] = Tool(6);
+            pack.SetLocked(0, true);
+            Check(Review().Offers.Single().Equipped, "Locked backpack item offered");
+            try { both.Apply(Review(), () => {}); throw new Exception("Accepted stale gear"); }
+            catch (InvalidOperationException) {}
+            pack.SetLocked(0, false);
+            try { both.Apply(Review(), () => throw new System.IO.IOException()); throw new Exception("Ignored save failure"); }
+            catch (AggregateException) {}
+            Check(Review().Offers.Count == 2 && tools[0].itemValue.HasMods() && !pack[0].itemValue.HasMods() &&
+                loadouts.Active.Belt[1].Quality == 2, "Failed upgrade lost gear or changed pins");
+            both.Apply(Review(), () => loadouts.Save("."), both.Offers[1], true);
+            loadouts = Loadouts.Read(".");
+            Check(Review().Offers.Single().Slot == 0 && loadouts.Active.Belt[1].Quality == 2, "Skip did not persist");
+            tools[1] = Tool(5);
+            var changed = Review();
+            Check(changed.Offers.Count == 2, "Skipped one tool and missed the next");
+            changed.Apply(Review(), () => loadouts.Save("."), changed.Offers[1]);
+            Check(loadouts.Active.Belt[1].Quality == 5 && loadouts.Active.Belt[0].Quality == 4 &&
+                tools[0].itemValue.Quality == 4 && pack[0].itemValue.Quality == 6, "Single update touched another slot");
+            tools[1] = Tool(6);
+            pack[0].itemValue.Seed = 99;
+            Review().Apply(Review(), () => loadouts.Save("."));
+            loadouts = Loadouts.Read(".");
+            Check(loadouts.Active.Belt[0].Seed == 99 && loadouts.Active.Belt[1].Quality == 6 &&
+                tools[0].itemValue.HasMods() && tools[0].itemValue.HasCosmetics() &&
+                pack[0].itemValue.Quality == 4 && !pack[0].itemValue.HasMods() && !pack[0].itemValue.HasCosmetics() &&
+                pack[1].count == 1 && other.Belt[0].Quality == 4 && Review().Offers.Count == 0, "Bulk upgrade lost parts or changed other targets");
+            Console.WriteLine("Belt upgrades passed equipped, backpack, bulk, decline, stale slots and rollback.");
+        }
+        CheckSuggestions();
         belt[0] = capturedTool;
         Check(Exchange().Preview.Any(x => x.Contains("Repair needs 2")) && Exchange().Changes == 0,
             "Short repair spent materials or lost original");

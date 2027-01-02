@@ -86,7 +86,8 @@ namespace Workshop
                     else Gaps.Add($"Toolbelt #{i + 1}   /   Clear this slot");
                     continue;
                 }
-                int held = LoadoutExchange.Exact(stack, wanted) ? stack.count : 0;
+                int held = LoadoutExchange.Exact(stack, wanted) || BeltUpgrades.Better(target, wanted, stack)
+                    ? stack.count : 0;
                 if (held == wanted.Count && target.Upgrades && LoadoutExchange.NeedsRepair(stack.itemValue, durability))
                     Gaps.Insert(0, $"Toolbelt #{i + 1}   /   Repair {label(wanted.Name)}");
                 else if (held == wanted.Count) slots++;

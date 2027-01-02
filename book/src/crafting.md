@@ -108,21 +108,21 @@ to refresh the plan.
 
 <!-- journey repair_kits plan_batch -->
 
-![Compare bases above a plan for 20 Repair Kits with a shortage of four Water under Glue](images/plan.png)
+![Plan shows 8 of 12 Water for Glue and a shortage of 4 for the 20 Repair Kits](images/plan.png)
 
-*Workshop v0.34.0+r1. Follow the red Water row up the tree. Workshop needs 12 Water to make the missing Glue for Duct Tape. With eight in stock, add four more Water before submitting the order.*
+*Workshop v0.35.0+r1. Follow the red Water row up the tree. Workshop needs 12 Water to make the missing Glue for Duct Tape. With eight in stock, add four more Water before submitting the order.*
 
-![Outlined Crafts field set to 20 Repair Kits with 24 Water available and 12 required](images/plan-ready.png)
+![Plan shows 24 Water available for 12 Glue and an enabled Submit plan button](images/plan-ready.png)
 
-*Workshop v0.34.0+r1. With enough Water, the warning clears. Workshop needs to make 12 Glue and 18 Duct Tape.*
+*Workshop v0.35.0+r1. With enough Water, the warning clears. Workshop needs to make 12 Glue and 18 Duct Tape.*
 
 <!-- journey repair_kits start_batch -->
 
 Select **Submit plan** once. Open **Crafting > Progress** and select the Repair Kit order.
 
-![The order for 20 Repair Kits shows 0 of 12 Glue crafts complete. Duct Tape is waiting](images/kits-started.png)
+![Progress shows 0 of 12 Glue crafts complete while Duct Tape waits](images/kits-started.png)
 
-*Workshop v0.32.0+r1. Duct Tape waits for Glue. You can follow both under the same order.*
+*Workshop v0.35.0+r1. Duct Tape waits for Glue. You can follow both under the same order.*
 
 <!-- journey repair_kits check_order -->
 

@@ -52,7 +52,7 @@ does not include it.
    | Section | Examples |
    | --- | --- |
    | Home | First arrival, returning from a hunt, ready loadout, stopped order, expedition countdown, Stash, combined vehicle Stash, Restock and Find |
-   | Crafting | Blocked and ready repair kit plans, order review and recovery, progress, forge reserves and Auto-load |
+   | Crafting | Blocked and ready repair kit plans, order review and recovery, progress, forge reserves, Auto-load and dew collector transfers |
    | Manage | Box list, contents, accepted categories, Organize, loadout preview, Supplies, Toolbelt, Bases and Workstations |
    | Settings | Crafting, Inventory and Shortcuts |
 

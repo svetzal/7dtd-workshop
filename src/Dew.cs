@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Workshop
 {
-    internal sealed class DewCollector
+    internal sealed partial class DewCollector
     {
         internal const string Jar = "drinkJarEmpty";
         public readonly string Name;

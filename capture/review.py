@@ -14,7 +14,7 @@ PANELS = (
     "home", "expedition",
     "plan", "plan-ready",
     "progress",
-    "forges",
+    "forges", "dew",
     "stash", "vehicle-stash", "prepare", "restock", "boxes", "storage", "stash-rules", "loadouts", "toolbelt", "find", "organize",
     "locations", "workstations",
     "settings-crafting", "settings-inventory", "settings-shortcuts",

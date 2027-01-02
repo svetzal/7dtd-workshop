@@ -40,7 +40,7 @@ namespace WorkshopGuide
             string[] names = { "", "resourceRepairKit", "resourceForgedIron", "resourceDuctTape", "resourceGlue",
                 "resourceBone", "drinkJarBoiledWater", "resourceCloth", "ammo762mmBulletBall", "foodVegetableStew",
                 "medicalFirstAidBandage", "resourceLockPick", "resourceWood", "smallEngine", "gunRifleT1HuntingRifle",
-                "resourceConcreteMix", "resourceCobblestones", "ammoJunkTurretRegular", "meleeToolPickT3Auger" };
+                "resourceConcreteMix", "resourceCobblestones", "ammoJunkTurretRegular", "meleeToolPickT3Auger", "drinkJarEmpty", "drinkJarRiverWater" };
             ItemClass.list = new ItemClass[names.Length];
             for (int i = 1; i < names.Length; i++)
             {
@@ -137,6 +137,10 @@ namespace WorkshopGuide
                     "plan-ready" => view.jobs.Single().Warning == null && view.jobs.Single().Tree.All(r => !r.Blocked),
                     "progress" => view.history.Jobs.Single().Branches[1].Waiting &&
                         view.history.Jobs.Single().Branches[2].Jobs.Single().Done == 8,
+                    "dew" => view.waterSite == Bases.Selected && view.dewRows.Count == 3 &&
+                        view.dewRows[0].Loaded == 2 && view.dewRows[0].Stored == 2 &&
+                        view.dewRows[1].Loaded == 1 && view.dewRows[1].Stored == 1 &&
+                        view.dewRows[2].Loaded == 0 && view.dewRows[2].Stored == 0,
                     "forges" => view.board.Stock.Auto[MaterialKind.Iron] == 900 &&
                         view.board.Rows.Any(r => r.Proposed.Any(m => m.HasValue)),
                     "expedition" => !view.readiness.Ready && view.history.Expedition.Status.Contains("5m"),

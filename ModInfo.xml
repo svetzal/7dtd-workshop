@@ -1,7 +1,7 @@
 <xml>
   <Name value="WorkshopDiagnostics"/>
   <DisplayName value="Workshop"/>
-  <Description value="Distributed crafting, inventory transfers and automatic forge loading. Press Alt+J in a solo world."/>
+  <Description value="Distributed crafting, inventory transfers and forge and dew collector automation. Press Alt+J in a solo world."/>
   <Author value="svetzal"/>
-  <Version value="0.34.0"/>
+  <Version value="0.35.0"/>
 </xml>

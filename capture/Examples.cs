@@ -6,6 +6,16 @@ using UnityEngine;
 
 namespace WorkshopGuide
 {
+    internal sealed partial class DewCollector
+    {
+        internal DewCollector(string name, ItemStackGrid jars, ItemStackGrid water)
+        {
+            Name = name;
+            Fuel = new StorageGrid(jars, name);
+            Output = new StorageGrid(water, name);
+        }
+    }
+
     internal sealed partial class StationProgress
     {
         internal StationProgress(Recipe sample, int total, int done)
@@ -74,6 +84,19 @@ namespace WorkshopGuide
                     return;
                 case "progress": ExampleProgress(8); return;
                 case "kits-started": ExampleProgress(0); return;
+                case "dew":
+                    waterSite = Bases.Selected;
+                    dewRows.Add(new DewCollector("Collector (104, 66, 52)", Slots(ItemStack.Empty),
+                        Slots(Stack("drinkJarRiverWater", 1), Stack("drinkJarRiverWater", 1))));
+                    dewRows.Add(new DewCollector("Collector (107, 66, 52)", Slots(Stack(DewCollector.Jar, 1)),
+                        Slots(Stack("drinkJarBoiledWater", 1))));
+                    dewRows.Add(new DewCollector("Collector (110, 66, 52)", Slots(Stack(DewCollector.Jar, 2)),
+                        Slots(ItemStack.Empty)));
+                    DewCollector.Transfer(dewRows, new List<StorageGrid> {
+                        new StorageGrid(Slots(Stack(DewCollector.Jar, 10), Stack("drinkJarRiverWater", 1),
+                            Stack("drinkJarBoiledWater", 1)), "Water")
+                    }, StashMode.Expand, false);
+                    return;
                 case "forges": board = ExampleForges(); return;
                 case "workstations": navigation.Stations = true; return;
                 case "settings-inventory": navigation.Settings = SettingsPage.Inventory; return;

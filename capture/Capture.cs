@@ -57,6 +57,7 @@ namespace WorkshopGuide
             (WorkshopTabs.Craft, "plan-ready"),
             (WorkshopTabs.Progress, "progress"),
             (WorkshopTabs.Forges, "forges"),
+            (WorkshopTabs.Dew, "dew"),
             (WorkshopTabs.Inventory, "stash"),
             (WorkshopTabs.Inventory, "vehicle-stash"),
             (WorkshopTabs.Inventory, "prepare"),

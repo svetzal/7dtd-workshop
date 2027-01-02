@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.35.0] - 2027-01-01
+
 ### Added
 
 - In Crafting > Dew collectors, turn on Auto per base to supply empty jars from storage and stash finished Murky Water and Water. Check the next transfer before you start.

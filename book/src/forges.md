@@ -42,9 +42,9 @@ Auto-load can relight a forge you put out by hand if material remains. Stop Auto
 3. Click **Auto-load OFF** at the top right to start. The switch moves right and reads **Auto-load ON**.
 4. Press **Esc** to close Workshop and resume character control. Auto-load keeps running.
 
-![Four forges with Auto-load on and a 25% reserve per box](images/forges.png)
+![Forges shows Auto-load on, a 25% reserve and 900 usable Iron for four forges](images/forges.png)
 
-*Workshop v0.30.0. Of 1,200 Iron in storage, Auto-load can use 900. The first forge has 24 Iron loaded and space for another batch of 40.*
+*Workshop v0.35.0+r1. Of 1,200 Iron in storage, Auto-load can use 900. The first forge has 24 Iron loaded and space for another batch of 40.*
 
 Every two seconds, Workshop checks the forges and storage within the selected radius.
 With Nearby, walking away stops new transfers to out-of-range forges. Returning resumes them. An open game window or a paused game suspends transfers.
@@ -116,6 +116,10 @@ Workshop can refill the jars and move finished water into storage while you are 
 3. Open **Crafting > Dew collectors** and select the base. Check **Next transfer** for each collector.
 4. Click **Auto OFF** to start. Check **Last transfer** for the number of jars loaded and water stored.
 5. Click **Auto ON** to stop. Jars already in the collectors stay there.
+
+![Dew collectors at Home with Auto off. Two collectors have water to store and the third is waiting for water.](images/dew.png)
+
+*Workshop v0.35.0+r1. Turn on Auto to load three empty jars and store three jars of water. The third collector already has two empty jars.*
 
 Workshop checks every five seconds during active solo play. It supplies one jar per collector
 before it adds a second for double yields. It leaves your backpack alone.

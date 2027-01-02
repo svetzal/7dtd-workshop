@@ -234,7 +234,7 @@ namespace Workshop
             }
             if (active != null && loadoutView == LoadoutView.Preview)
             {
-                if (ReviewButton(new Rect(313, 49, 238, 38))) return;
+                if (ReviewButton(new Rect(166, 49, 172, 38))) return;
                 string source = ReferenceEquals(cargoVehicle, null) ? "Backpack only" : "With " + VehicleLabel(cargoVehicle);
                 if (Selector(new Rect(635, 100, 295, 41), source, () =>
                 {

@@ -14,6 +14,23 @@ An empty loadout leaves your toolbelt alone until you capture it in **Manage**.
 Use **Manage** to rename, duplicate or delete a loadout.
 Workshop saves loadouts in the world's `WorkshopLoadouts.bin` and uses the same selection at every base.
 
+## Update supplies from your backpack
+
+You changed what you carry for base repairs. You want to save those changes without replacing your toolbelt or resetting your targets.
+
+1. Open **Manage > Loadouts** and select the loadout. Select **Update from backpack**.
+   You can also start from **Home > Restock** with **Backpack** as the destination and options hidden.
+2. Review **Remove** first. If you used your last bandage, Workshop proposes removing bandages from the loadout.
+   Select **Cancel** to leave the loadout unchanged.
+3. Check **Add** and **Keep** on every page. Workshop checks all categories, including locked backpack slots.
+   It adds new supplies at the total quantity you carry and saves new tools as specific items.
+   Existing items keep their quantities, **Carry** or **Up to** rules and equipment choices.
+4. Select **Update supplies**. If no eligible supplies remain, the button reads **Remove all supplies**.
+   If your backpack changes before you confirm, review the new list and confirm again.
+
+For example, if you carry 22 Cobblestone Rocks and your target is **Carry 500**, the target stays at 500.
+Updating supplies changes only the saved loadout. No items move.
+
 ## Get ready for another hunt
 
 <!-- journey return_to_hunting save_gear -->

@@ -202,7 +202,14 @@ namespace Workshop
 
         public static Loadout Capture(StorageGrid bag, StorageGrid belt, bool lockedOnly)
         {
-            var result = new Loadout { Belt = belt.Before.Select(SavedItem.Capture).ToArray() };
+            var result = CaptureSupplies(bag, lockedOnly);
+            result.Belt = belt.Before.Select(SavedItem.Capture).ToArray();
+            return result;
+        }
+
+        internal static Loadout CaptureSupplies(StorageGrid bag, bool lockedOnly)
+        {
+            var result = new Loadout();
             for (int i = 0; i < bag.Before.Length; i++)
             {
                 var stack = bag.Before[i];

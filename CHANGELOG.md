@@ -7,6 +7,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Select Update from backpack in Loadouts or Restock to review additions and removals. Shared items keep their quantities, limits and equipment choices. Your toolbelt and inventory stay unchanged.
+
 - Review higher-quality toolbelt items on Home or in the loadout preview. Save an equipped tool or swap in a backpack upgrade with its mods and dye transferred. Accept one or all, or skip a suggestion.
 - Better equipped tools no longer block preparation. Applying a loadout leaves pending backpack upgrades available for review.
 - Skipping an upgrade saves that choice in loadout format 6. Earlier Workshop builds can only read formats 1 through 5.

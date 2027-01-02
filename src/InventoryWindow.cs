@@ -26,7 +26,8 @@ namespace Workshop
         string BoxPreference => BoxChoice.Preference(loadoutDirectory, inventorySite.Name);
         bool inventoryNeedsScan = true, inventoryWarning, loadingStorage, showingReceipt;
         readonly List<StorageRow> homeItems = new List<StorageRow>();
-        int InventoryCount => navigation.Inventory == InventoryPage.Organize ? organization?.Moves.Count ?? 0 :
+        int InventoryCount => backpackUpdate != null ? backpackUpdate.Rows.Count :
+            navigation.Inventory == InventoryPage.Organize ? organization?.Moves.Count ?? 0 :
             navigation.Inventory == InventoryPage.Find ? matches.Count :
             navigation.Inventory == InventoryPage.Loadouts ? LoadoutCount :
             navigation.Inventory == InventoryPage.Homes ? (!boxDetail ? boxChoices?.Length ?? 0 :
@@ -92,6 +93,7 @@ namespace Workshop
 
         public void RefreshInventory()
         {
+            backpackUpdate = null;
             outcome = null;
             editingNumber = null;
             commitNumber = null;
@@ -278,6 +280,7 @@ namespace Workshop
                 bool finding = navigation.Inventory == InventoryPage.Find;
                 if (finding && GUI.enabled) stockFrame = Time.frameCount;
                 if (picker != null) { DrawPicker(); return; }
+                if (backpackUpdate != null) { DrawBackpackUpdate(offset, rows); return; }
                 if (inventorySite != Bases.Selected && GUI.enabled) ResetInventory();
                 if (finding && GUI.enabled && Time.unscaledTime >= nextStockScan) inventoryNeedsScan = true;
                 if (inventoryNeedsScan && GUI.enabled) ScanInventory(false);
@@ -287,6 +290,14 @@ namespace Workshop
                 if (task && Button(new Rect(567, 49, 201, 38), compact ? "Change options" : "Hide options"))
                 {
                     transferOptions = compact;
+                    return;
+                }
+                if (loadouts?.Active != null && outcome == null && !showingReceipt &&
+                    (navigation.Inventory == InventoryPage.Loadouts ||
+                     (compact && navigation.Inventory == InventoryPage.Restock && ReferenceEquals(cargoVehicle, null))) &&
+                    Button(new Rect(346, 49, 214, 38), "Update from backpack"))
+                {
+                    ReviewBackpack(CurrentBackpack());
                     return;
                 }
                 if (!compact && DrawCategoryFilter()) return;
@@ -334,6 +345,11 @@ namespace Workshop
                     nextStockScan = float.PositiveInfinity;
                 }
                 if (!(error is InvalidOperationException)) Debug.LogException(error);
+                if (backpackUpdate != null)
+                {
+                    backpackWarning = error is InvalidOperationException ? error.Message : "Save failed. No changes saved. Check the log or cancel.";
+                    return;
+                }
                 transfer = null;
                 inventoryNeedsScan = false;
                 inventoryMessage = error is InvalidOperationException ? error.Message : "Inventory unavailable. Refresh or check the log.";

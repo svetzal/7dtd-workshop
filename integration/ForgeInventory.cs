@@ -1407,6 +1407,54 @@ class ForgeInventory
         belt[0] = Tool(5);
         Check(Exchange().Blocker == null && Exchange().Changes == 0 && book.Active.Belt[0].Quality == 4,
             "Better equipped tool blocked preparation or silently changed the belt");
+        void CheckBackpackUpdate()
+        {
+            var presets = new Loadouts();
+            var target = new Loadout { Belt = new[] { SavedItem.Capture(capturedTool) },
+                CraftMissing = false, Upgrades = false };
+            target.Keep[names[1]] = 500;
+            target.SetLimit(names[1], true);
+            target.Keep[names[3]] = 30;
+            target.PinEquipment(SavedItem.Capture(Tool(2)));
+            presets.Name(target, "Base Work");
+            var pack = Slots(22, 0, 0, 0);
+            pack[1] = Stack(2, 6);
+            pack[2] = Stack(2, 8);
+            pack.SetLocked(2, true);
+            pack[3] = Tool(5);
+            StorageGrid BagNow() => new StorageGrid(pack, "Bag");
+            var update = new BackpackUpdate(target, BagNow(), n => n);
+            Check(update.Added == 1 && update.Removed == 1 && update.Rows.Count == 4 &&
+                update.Rows[0].Name == names[3] && update.Rows[1].Rule == "Carry 14" &&
+                update.Rows.Any(r => r.Rule == "Up to 500") && target.Keep.ContainsKey(names[3]) &&
+                !target.Keep.ContainsKey(names[2]), "Review changed supplies or missed the locked stack");
+            pack[1] = Stack(2, 7);
+            Check(!update.Apply(target, BagNow(), () => throw new Exception("Saved stale plan")), "Accepted changed backpack");
+            pack[1] = Stack(2, 6);
+            try { update.Apply(target, BagNow(), () => throw new System.IO.IOException()); throw new Exception("Ignored save failure"); }
+            catch (System.IO.IOException) {}
+            Check(target.Keep.ContainsKey(names[3]) && !target.Keep.ContainsKey(names[2]), "Failed update changed supplies");
+            Check(update.Apply(target, BagNow(), () => presets.Save(".")), "Could not apply backpack update");
+            var loaded = Loadouts.Read(".").Active;
+            Check(loaded.Keep[names[1]] == 500 && loaded.Limits.Contains(names[1]) && loaded.Keep[names[2]] == 14 &&
+                !loaded.Keep.ContainsKey(names[3]) && loaded.Equipment[names[4]].Specific.Single().Quality == 2 &&
+                loaded.Belt.Single().Quality == 4 && !loaded.CraftMissing && !loaded.Upgrades &&
+                pack[1].count == 6 && pack[2].count == 8 && pack[3].itemValue.Quality == 5 &&
+                !new BackpackUpdate(loaded, BagNow(), n => n).Changed, "Update overwrote settings, moved items or failed to persist");
+            pack[3] = ItemStack.Empty;
+            var remove = new BackpackUpdate(loaded, BagNow(), n => n);
+            remove.Apply(loaded, BagNow(), () => {});
+            pack[3] = Tool(5);
+            var add = new BackpackUpdate(loaded, BagNow(), n => n);
+            add.Apply(loaded, BagNow(), () => {});
+            Check(loaded.Equipment[names[4]].Specific.Single().Quality == 5, "New equipment did not capture the carried tool");
+            pack = Slots(0);
+            var clear = new BackpackUpdate(loaded, BagNow(), n => n);
+            Check(clear.Removed == 3 && clear.Apply(loaded, BagNow(), () => {}) && loaded.SupplyCount == 0 &&
+                loaded.Limits.Count == 0 && loaded.Belt.Length == 1, "Empty backpack changed belt or retained stale targets");
+            Console.WriteLine("Backpack update passed review, stale preview, rollback, equipment, limits and empty bag.");
+        }
+        CheckBackpackUpdate();
         void CheckSuggestions()
         {
             var tools = Slots(0, 0);

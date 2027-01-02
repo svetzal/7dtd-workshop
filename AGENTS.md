@@ -3,6 +3,21 @@
 Read [CONTRIBUTING.md](CONTRIBUTING.md) for the Mac setup, screenshot procedure and packaging details.
 Run commands at the repository root.
 
+## Design a panel
+
+1. Explore the player task in [Workshop.fig](docs/ui/Workshop.fig) with OpenPencil.
+   Open the repository copy and save edits there. Each page matches a main tab
+   (Home, Crafting, Manage or Settings). Keep the layouts for each panel together
+   on its page. Name frames for the panel and state, such as Forges · Manual and
+   Forges · Auto. Update existing frames in place and remove superseded concepts.
+2. Check that the game exposes the data and actions the design needs. Identify
+   any changes to game behaviour before coding. The mockups show design intent.
+   Implement the agreed interaction in Workshop and test it in a solo world.
+   Keep ET and the guide aligned with what the mod actually does.
+3. Follow the capture procedure below after implementation. Use reviewed in-game
+   screenshots for documentation and marketing. Keep mockups out of player
+   instructions, release images and the mod ZIP.
+
 ## Start a change
 
 1. Check the branch and local changes with `git status -sb`. Identify any unfinished work before you sync.

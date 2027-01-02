@@ -31,7 +31,12 @@ namespace Workshop
             Func<Recipe, int, Action<RecipeOption>, string> check, Func<string, string> label,
             XUiC_CraftingQueue queue = null, Func<Recipe, Recipe> prepare = null, IEnumerable<StorageGrid> sources = null, Dictionary<int, long> earlierInputs = null)
         {
-            var result = new SupplyCraft { Name = name, Summary = $"Short {shortage}   /   No stackable recipe" };
+            string need = $"Need {shortage:N0}";
+            bool gather = name == "resourceWood" || Survey.RawItems.ContainsKey(name);
+            string missing = gather
+                ? $"Gather {shortage:N0} more" : $"{need}   /   Find more or add to storage";
+            var result = new SupplyCraft { Name = name, Summary = missing };
+            string handBlocker = null;
             foreach (var recipe in recipes)
             {
                 if (recipe == null || recipe.IsScrap || recipe.isChallenge || recipe.isQuest ||
@@ -58,12 +63,11 @@ namespace Workshop
                 if (count > short.MaxValue) { result.Summary = "Reduce the Carry quantity"; continue; }
                 RecipeOption chosen = null;
                 string error = check(recipe, count, option => chosen = option);
-                if (error != null && queue != null && HandCraft.Eligible(recipe))
+                if (error != null && prepare != null && HandCraft.Eligible(recipe))
                 {
                     var prepared = prepare(recipe);
                     if (prepared != null)
                     {
-                        string stationError = error;
                         var held = history.Held(site);
                         if (earlierInputs != null)
                             foreach (var pair in earlierInputs)
@@ -73,11 +77,17 @@ namespace Workshop
                             }
                         error = HandCraft.Plan(queue, prepared, count, sources, crafts =>
                             chosen = new RecipeOption(recipe, prepared, crafts), held);
-                        if (error != null) error = stationError + "   /   " + error;
-                        if (error == null) result.HandRecipe = prepared;
+                        if (error != null) handBlocker = error;
+                        else result.HandRecipe = prepared;
                     }
                 }
-                if (error != null || chosen == null) { result.Summary = error ?? "Cannot craft here"; continue; }
+                if (error != null || chosen == null)
+                {
+                    // A forge can recover raw materials, but the player can also gather them.
+                    result.Summary = handBlocker == null && recipe.materialBasedRecipe && gather
+                        ? missing : $"{need}   /   {handBlocker ?? error ?? "Cannot craft here"}";
+                    continue;
+                }
                 result.Recipe = recipe;
                 result.Crafts = chosen.Original == recipe ? chosen.Crafts : count;
                 if (earlierInputs != null && !chosen.Original.materialBasedRecipe)

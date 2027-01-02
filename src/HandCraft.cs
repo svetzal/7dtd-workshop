@@ -42,23 +42,34 @@ namespace Workshop
             foreach (var cost in costs)
             {
                 long needed = (long)requested * cost.Count;
-                long available = 0, reserved = 0;
+                long available = 0, reserved = 0, locked = 0, committed = 0, incompatible = 0;
                 if (held != null) held.TryGetValue(cost.Item.type, out reserved);
                 foreach (var grid in grids)
                 for (int i = 0; i < grid.After.Length && available < needed; i++)
                 {
                     var stack = grid.After[i];
-                    if (grid.Locked[i] || stack == null || stack.IsEmpty() || stack.itemValue.HasQuality ||
-                        stack.itemValue.HasMods() || stack.itemValue.Metadata?.Count > 0 ||
-                        !cost.Item.EqualsForMerging(stack.itemValue)) continue;
+                    if (stack == null || stack.IsEmpty() || stack.itemValue.type != cost.Item.type) continue;
+                    if (grid.Locked[i]) { locked += stack.count; continue; }
+                    if (stack.itemValue.HasQuality || stack.itemValue.HasMods() || stack.itemValue.Metadata?.Count > 0 ||
+                        !cost.Item.EqualsForMerging(stack.itemValue)) { incompatible += stack.count; continue; }
                     long keep = Math.Min(stack.count, reserved);
                     reserved -= keep;
+                    committed += keep;
                     int take = (int)Math.Min(stack.count - keep, needed - available);
                     if (take == 0) continue;
                     withdrawals.Add((grid, i, take));
                     available += take;
                 }
-                if (available < cost.Count) return $"Short of {SupplyNames.Display(cost.Item.ItemClass)} for hand crafting";
+                if (available < cost.Count)
+                {
+                    string item = SupplyNames.Display(cost.Item.ItemClass);
+                    string reason = locked > 0 ? $"{locked:N0} locked" :
+                        committed > 0 ? $"{committed:N0} reserved" :
+                        incompatible > 0 ? $"{incompatible:N0} incompatible" :
+                        Settings.Sources == Ingredients.StorageOnly ? "Storage only" : null;
+                    return $"Hand craft needs {needed:N0} {item}" +
+                        (reason == null ? $" ({available:N0} usable)" : $" ({reason})");
+                }
                 crafts = Math.Min(crafts, (int)(available / cost.Count));
             }
             if (preview != null) { preview(crafts); return null; }

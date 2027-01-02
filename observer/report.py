@@ -139,7 +139,9 @@ def shared_shortages(events):
         if event["event"] == "craft.shortage":
             ingredient = data.get("ingredient")
         elif event["event"] == "craft.skipped":
-            match = re.match(r"^(.+?)\s+/\s+Short [0-9]", data.get("reason") or "")
+            reason = re.sub(r"^Need [\d,.\s]+/\s+", "", data.get("reason") or "")
+            match = (re.match(r"^(.+?)\s+/\s+Short [0-9]", reason) or
+                     re.match(r"^Hand craft needs [\d,.\s]+ (.+?) \(", reason))
             ingredient = match[1] if match else None
         else:
             continue

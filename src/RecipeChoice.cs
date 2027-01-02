@@ -280,6 +280,7 @@ namespace Workshop
 
         static string StationRequirement(Recipe recipe)
         {
+            if (HandCraft.Eligible(recipe)) return "No workbench available for automatic steps";
             string area = string.IsNullOrEmpty(recipe.craftingArea) ? "workbench" : recipe.craftingArea;
             var tool = recipe.craftingToolType > 0 ? ItemClass.GetForId(recipe.craftingToolType) : null;
             return $"Requires an available {area}" + (tool == null ? "" : $" with {tool.GetLocalizedItemName()}");

@@ -234,9 +234,19 @@ Workshop tries a workstation first. For recipes you can make by hand, it can use
 Hand crafts use the game's normal delivery. Apply the loadout again to move those items to saved toolbelt slots.
 If the queue is full or already contains that item, wait for it to finish before you retry.
 
+If you carry 1,218 Small Stones and set **Carry** to 2,000, you need 782 more.
+With no stones in storage and no forge, Restock shows **Gather 782 more**.
+You can mine the stone yourself.
+
+You can make Cobblestone Rocks by hand with Clay Soil and Small Stones.
+If the preview reports locked ingredients, unlock only the slots you want to use.
+If it reports reserved ingredients, check earlier supplies in the preview and orders in **Crafting > Progress**.
+With **Storage only** selected in **Settings > Crafting**, Workshop ignores backpack ingredients.
+Select **Backpack first** to use them and refresh the preview.
+
 Concrete Mix and Cobblestone Rocks both need Small Stones. Workshop counts the
 stones for earlier supplies before it offers the next batch. Concrete Mix needs
-a Cement Mixer. For Cobblestone Rocks, check your Clay Soil and Small Stones.
+a Cement Mixer.
 If Workshop can make some of a supply, it can start a smaller batch even
 when it needs to craft an ingredient first.
 

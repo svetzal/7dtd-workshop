@@ -396,7 +396,7 @@ namespace Workshop
             }
             Text(new Rect(16, 145, 282, 32), "ITEM", 15, Color.white, bold: true);
             Text(new Rect(300, 145, 180, 32), showingReceipt ? "BEFORE    MOVED" : "HELD       MOVING", 15, Color.white, bold: true);
-            Text(new Rect(492, 145, 240, 32), restock ? "FROM STORAGE" : showingReceipt ? "DESTINATION" : "SELECT TO CHOOSE A BOX", 15, Color.white, bold: true);
+            Text(new Rect(492, 145, 240, 32), restock ? "SOURCE / NEXT STEP" : showingReceipt ? "DESTINATION" : "SELECT TO CHOOSE A BOX", 15, Color.white, bold: true);
             if (transfer == null) return;
             if (!restock && !showingReceipt)
             {
@@ -502,6 +502,8 @@ namespace Workshop
                 Text(new Rect(14, 515, 685, 49), Bases.Locations.Count == 1 ?
                     "No nearby storage. Pin a base at your crates before you travel." :
                     "No nearby storage. Use Change options to choose a saved base.", 16, Warn, wrap: true);
+            else if (inventoryMessage == null && restock && transfer.Total == 0 && transfer.Lines.Any(l => l.Missing > 0))
+                Text(new Rect(14, 515, 910, 49), $"Checked {inventory.Boxes.Count} containers. Resolve a shortage above, then refresh.", 16, Warn);
             else if (inventoryMessage == null)
                 Text(new Rect(14, 515, 685, 49), $"{inventory.Boxes.Count} containers    /    {transfer.Total:N0} items to move", 17, Secondary);
             if (showingReceipt)

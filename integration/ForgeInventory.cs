@@ -199,7 +199,16 @@ class ForgeInventory
             SupplyCraft Quote() => SupplyCraft.Preview(names[4], 20, new[] { recipe }, history, null,
                 r => r.count, (r, n, show) => "No workbench", n => n, queue, r => r, Inputs());
             recipe.craftingArea = "workbench";
-            Check(Quote().Recipe == null, "Station-only recipe escaped into the player queue");
+            Check(Quote().Recipe == null && Quote().Summary.Contains("Need 20") && Quote().Summary.Contains("No workbench"),
+                "Station-only recipe lost its requirement or escaped into the player queue");
+            ItemClass.list[4].pName = "resourceRockSmall";
+            recipe.craftingArea = "forge";
+            recipe.materialBasedRecipe = true;
+            var rock = SupplyCraft.Preview("resourceRockSmall", 782, new[] { recipe }, history, null,
+                r => 1, (r, n, show) => "Requires an available forge", n => n, queue, r => r, Inputs());
+            Check(rock.Recipe == null && rock.Summary == "Gather 782 more", "Forge required for gathering stone");
+            ItemClass.list[4].pName = names[4];
+            recipe.materialBasedRecipe = false;
             recipe.craftingArea = "";
             var quote = Quote();
             Check(quote.Crafts == 8 && quote.HandRecipe == recipe && quote.Summary.Contains("Still short 12") &&
@@ -216,6 +225,22 @@ class ForgeInventory
             cobble.count = 1;
             cobble.craftingArea = "";
             cobble.ingredients = new List<ItemStack> { Stack(1, 1), Stack(2, 1) };
+            var stones = Slots(1218);
+            var clay = Slots(0);
+            clay[0] = Stack(2, 478);
+            ItemClass.list[1].localizedName = "Small Stone";
+            SupplyCraft Wall() => SupplyCraft.Preview(names[3], 478, new[] { cobble }, history, null,
+                r => 1, (r, n, show) => "No workbench", n => n, queue, r => r,
+                HandCraft.Sources(new StorageGrid(stones, "Bag"),
+                    new List<StorageGrid> { new StorageGrid(clay, "Clay") }, Ingredients.BackpackFirst));
+            stones.SetLocked(0, true);
+            Check(Wall().Summary.Contains("Small Stone") && Wall().Summary.Contains("locked"),
+                "Locked backpack stone unexplained: " + Wall().Summary);
+            stones.SetLocked(0, false);
+            var wall = Wall();
+            Check(wall.HandRecipe == cobble && wall.Crafts == 478 && stones[0].count == 1218 && clay[0].count == 478,
+                "Unlocked backpack and stored clay should allow hand crafting: " + wall.Summary);
+            ItemClass.list[1].localizedName = names[1];
             var mixer = SupplyCraft.Preview(names[4], 5, new[] { concrete }, history, null,
                 r => 1, (r, n, show) => { show(new RecipeOption(r, r, n)); return null; }, n => n, earlierInputs: used);
             var player = SupplyCraft.Preview(names[3], 8, new[] { cobble }, history, null,
@@ -226,8 +251,15 @@ class ForgeInventory
             Check(HandCraft.Plan(queue, recipe, 8, Inputs(), n => free = n, new Dictionary<int,long>{{2,3}}) == null &&
                 free == 5, "Player preview included held inputs");
             chest.SetLocked(1, true);
-            Check(Quote().Summary.Contains("No workbench") && Quote().Summary.Contains("hand crafting"),
-                "Player fallback hid the workstation blocker");
+            var locked = Quote();
+            Check(locked.Recipe == null && locked.Summary.Contains("38 locked") &&
+                locked.Summary.Contains("Hand craft") && !locked.Summary.Contains("workbench"),
+                "Hand crafting blamed a station for locked inputs: " + locked.Summary);
+            var reserved = SupplyCraft.Preview(names[3], 8, new[] { cobble }, history, null,
+                r => 1, (r, n, show) => "No workbench", n => n, queue, r => r, Inputs(),
+                new Dictionary<int,long> { { 1, 23 } });
+            Check(reserved.Recipe == null && reserved.Summary.Contains("23 reserved") &&
+                !reserved.Summary.Contains("workbench"), "Reserved supplies unexplained: " + reserved.Summary);
             Check(HandCraft.Plan(queue, recipe, 8, Inputs(), null) != null && !slot.HasRecipe() &&
                 chest[0].count == 20, "Locked supplies spent");
             chest.SetLocked(1, false);

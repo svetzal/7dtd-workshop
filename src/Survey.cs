@@ -133,7 +133,7 @@ namespace Workshop
         internal static string MaterialIcon(MaterialKind kind) =>
             ItemClass.GetItem(ItemNames[kind], false).ItemClass.GetIconName();
 
-        static readonly Dictionary<string, MaterialKind> RawItems = new Dictionary<string, MaterialKind>
+        internal static readonly Dictionary<string, MaterialKind> RawItems = new Dictionary<string, MaterialKind>
         {
             ["resourceScrapIron"] = MaterialKind.Iron,
             ["resourceClayLump"] = MaterialKind.Clay,

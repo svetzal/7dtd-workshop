@@ -5,6 +5,11 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Restock and Loadouts show how much to gather when raw materials run short. For hand crafting, the preview explains missing, locked or reserved ingredients without asking for a workbench.
+- Supplies explains which quantity rule refills shortages. Restock shows the source or next step for each item.
+
 ## [0.35.0] - 2027-01-01
 
 ### Added

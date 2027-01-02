@@ -18,7 +18,10 @@ class Timeline(unittest.TestCase):
         plan = dict(ms=10, event="craft.shortage", details={"item": "Glue", "ingredient": "Water"})
         skip = dict(ms=20, event="craft.skipped", details={"item": "Stew", "reason": "Water   /   Short 4"})
         self.assertNotIn("Shared shortages", render([plan, plan]))
-        self.assertIn("Water · Glue, Stew", render([plan, skip, skip]))
+        for reason in ("Water   /   Short 4", "Need 2   /   Water   /   Short 4",
+                       "Need 1,000   /   Hand craft needs 1,000 Water (4 locked)"):
+            skip["details"]["reason"] = reason
+            self.assertIn("Water · Glue, Stew", render([plan, skip, skip]))
 
     def test_vehicle_and_follow_up(self):
         html = render([dict(ms=0, event="stash.preview", unmatched=2, source="both"),

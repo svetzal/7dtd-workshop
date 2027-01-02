@@ -51,7 +51,7 @@ scan = one("loadout.scan")["details"]
 assert scan["name"] == "Base <Repair>" and scan["spend"] and scan["preview"]
 assert {"item": "casinoCoin", "mode": "Up to", "quantity": 20000} in scan["supplies"]
 assert {"item": "meleeToolPickT3Auger", "mode": "Equipment / 1 chosen", "quantity": 1} in scan["supplies"]
-assert one("craft.skipped")["details"]["reason"] == "Missing station"
+assert one("craft.skipped")["details"]["reason"] == "Need 2   /   Missing station"
 assert one("craft.proposed")["details"]["crafts"] == 1
 assert one("craft.failed")["details"]["queue"] == "Player"
 assert one("craft.checked")["details"]["item"] == "resourceWood"
@@ -68,6 +68,6 @@ assert "Inventory changed" in one("loadout.failed")["details"]["error"]
 html = path.with_suffix(".html").read_text()
 assert "Workshop observation gap" in html
 assert "first_haul" not in html and "20 items ·" in html and "Base &lt;Repair&gt;" in html and "Up to · 20000 casinoCoin" in html
-assert "resourceWood · Missing station" in html and "empty → 23 resourceWood" in html
+assert "resourceWood · Need 2   /   Missing station" in html and "empty → 23 resourceWood" in html
 print("Observer transfer, reload, bookmark, clicks, loadout, craft decisions and timeline passed.")
 PY

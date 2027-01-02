@@ -379,7 +379,9 @@ namespace Workshop
             else if (inventoryMessage == null && loadoutView != LoadoutView.Preview)
                 Text(new Rect(16, 515, 911, 49), loadoutView == LoadoutView.Belt && active.Belt.Length == 0 ?
                     "Capture your current toolbelt in Manage. Empty loadouts leave it alone." :
-                    supplyFeedback ?? "Changes save immediately. Type a quantity and press Enter. Preview before moving items.", 16);
+                    supplyFeedback ?? (loadoutView == LoadoutView.Supplies
+                        ? "Carry refills shortages. Up to never refills. Both stash excess. Type a quantity and press Enter."
+                        : "Changes save immediately. Type a quantity and press Enter. Preview before moving items."), 16);
         }
 
         string removedName;

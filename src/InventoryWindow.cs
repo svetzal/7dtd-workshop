@@ -295,7 +295,7 @@ namespace Workshop
                 if (loadouts?.Active != null && outcome == null && !showingReceipt &&
                     (navigation.Inventory == InventoryPage.Loadouts ||
                      (compact && navigation.Inventory == InventoryPage.Restock && ReferenceEquals(cargoVehicle, null))) &&
-                    Button(new Rect(346, 49, 214, 38), "Update from backpack"))
+                    Button(new Rect(navigation.Inventory == InventoryPage.Loadouts && loadoutView == LoadoutView.Supplies ? 414 : 346, 49, 214, 38), "Update from backpack"))
                 {
                     ReviewBackpack(CurrentBackpack());
                     return;

@@ -25,7 +25,7 @@ namespace Workshop
             if (filter == null || showingReceipt ||
                 (navigation.Inventory == InventoryPage.Homes && (!boxDetail || storageView == StorageView.Rules)) ||
                 (navigation.Inventory == InventoryPage.Loadouts && loadoutView != LoadoutView.Supplies)) return false;
-            return Selector(new Rect(166, 49, navigation.Inventory == InventoryPage.Loadouts ? 172 : 394, 38), filter.Selected, () => filter.Picker(SelectCategory));
+            return Selector(navigation.Inventory == InventoryPage.Loadouts ? new Rect(128, 49, 278, 38) : new Rect(166, 49, 394, 38), filter.Selected, () => filter.Picker(SelectCategory));
         }
 
         bool ItemWithCategory(Rect area, string name, string detail = null)

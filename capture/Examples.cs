@@ -160,6 +160,21 @@ namespace WorkshopGuide
                     transfer = inventory.Plan(null, true, inventoryOptions.Mode, target, filter);
                     SortTransfers();
                     break;
+                case "backpack-update":
+                    navigation.Inventory = InventoryPage.Loadouts;
+                    target.Keep["resourceRepairKit"] = 10;
+                    target.Limits.Add("foodVegetableStew");
+                    backpackUpdate = new BackpackUpdate(target, inventory.Bag, ItemLabel);
+                    break;
+                case "belt-upgrades":
+                    loadoutView = LoadoutView.Belt;
+                    navigation.Inventory = InventoryPage.Loadouts;
+                    var auger = Stack("meleeToolPickT3Auger", 1);
+                    auger.itemValue.Quality = 4;
+                    target.Belt = new[] { SavedItem.Capture(auger) };
+                    auger.itemValue.Quality = 5;
+                    review = new BeltUpgrades(target, Slots(auger), Slots(ItemStack.Empty));
+                    break;
                 case "toolbelt":
                     navigation.Inventory = InventoryPage.Loadouts;
                     loadoutView = LoadoutView.Belt;

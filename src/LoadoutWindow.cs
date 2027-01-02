@@ -272,7 +272,7 @@ namespace Workshop
             { ManageLoadouts(active); return; }
             if (loadoutView == LoadoutView.Supplies)
             {
-                if (Button(new Rect(568, 49, 200, 38), "Find / add...")) { FindSupply(active); return; }
+                if (Button(new Rect(636, 49, 132, 38), "Find / add...")) { FindSupply(active); return; }
                 if (supplies.Count == 0)
                     Text(new Rect(16, 200, 900, 40), "No supplies in this view. Select Find / add... to search your loadout, backpack and storage.", 17, Secondary);
             }

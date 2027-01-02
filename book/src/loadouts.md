@@ -31,6 +31,10 @@ You changed what you carry for base repairs. You want to save those changes with
 For example, if you carry 22 Cobblestone Rocks and your target is **Carry 500**, the target stays at 500.
 Updating supplies changes only the saved loadout. No items move.
 
+![Hunting lists one removal, four additions and two unchanged supplies](images/backpack-update.png)
+
+*Workshop v0.36.0+r1. Check the removal first. If you still want Repair Kits, select **Cancel**.*
+
 ## Get ready for another hunt
 
 <!-- journey return_to_hunting save_gear -->
@@ -114,9 +118,9 @@ You need an Auger for base repairs. Save it in your backpack to keep your usual 
 3. Check the quality, box and slot. Select **Choose** beside the Auger you want.
 4. For a spare, select **+**. **Carry 2** includes your chosen Auger and one other Auger.
 
-![Base Repair shows one chosen Auger, an outlined quantity of one and none in the backpack](images/gear-saved.png)
+![Base Repair shows one chosen Auger and an empty backpack count for that tool](images/gear-saved.png)
 
-*Workshop v0.34.0+r1. The Auger is saved in the loadout. Apply the loadout to put it in your backpack.*
+*Workshop v0.36.0+r1. The Auger is saved in the loadout. Apply the loadout to put it in your backpack.*
 
 If either Auger will do, select **Add / Auger / Any** in step 3.
 Workshop prefers higher quality, then less wear. Locked backpack tools count first.
@@ -170,9 +174,9 @@ Select **Preview loadout** to try again.
   is missing, Workshop keeps the current item in that slot and continues with other supplies.
   Protected slots and insufficient space for displaced items can still block the exchange.
 
-![Hunting supplies with Carry and Up to buttons, editable quantities and a trash icon on each row](images/loadouts.png)
+![Hunting supplies with All categories selected and Update from backpack beside Find / add](images/loadouts.png)
 
-*Workshop v0.34.0+r1. You have two Vegetable Stew. Restock can take three more to reach five.*
+*Workshop v0.36.0+r1. You have two Vegetable Stew. Restock can take three more to reach five.*
 
 ## Prepare with one shortcut
 
@@ -189,7 +193,7 @@ If you lack a saved weapon or space for displaced gear, the exchange stops. A su
 
 ![Hunting preview with two Vegetable Stew in the backpack and a target of five](images/prepare.png)
 
-*Workshop v0.34.0+r1. Prepare will take three Vegetable Stew from Kitchen. The backpack will have five and Kitchen will have five left.*
+*Workshop v0.36.0+r1. Prepare will take three Vegetable Stew from Kitchen. The backpack will have five and Kitchen will have five left.*
 
 To skip the preview, open **Settings > Shortcuts**. Select **Immediate** beside **Prepare loadout**.
 Press **Alt+Shift+P** for a preview at any time while Workshop is closed.
@@ -289,7 +293,7 @@ the items from **Output** at the workstation and apply the loadout again.
 
 ![Hunting toolbelt with an outlined quantity field set to five First Aid Bandages in slot 4](images/toolbelt.png)
 
-*Workshop v0.34.0+r1. Change the quantity in slot 4 to adjust the bandages on your belt. Your backpack target stays the same.*
+*Workshop v0.36.0+r1. Change the quantity in slot 4 to adjust the bandages on your belt. Your backpack target stays the same.*
 
 ## Upgrade and repair gear
 
@@ -308,6 +312,10 @@ If you later equip a skipped backpack tool, Workshop offers to save it.
 
 You can still refill supplies while you decide. Workshop keeps a better tool in its saved slot.
 It does not change the saved item until you accept. These choices do not spend repair materials.
+
+![Suggested upgrades shows an equipped quality 5 Auger in place of the saved quality 4 Auger](images/belt-upgrades.png)
+
+*Workshop v0.36.0+r1. Select **Update loadout** to save the Auger in slot 1.*
 
 ### Automatic upgrades and repairs
 

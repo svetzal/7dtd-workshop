@@ -153,6 +153,9 @@ namespace WorkshopGuide
                     "storage" => view.homeItems.Count(r => r.Status == "In storage") == 3 &&
                         view.homeItems.Single(r => r.Name == "resourceGlue").Status == "Pinned to Materials",
                     "stash-rules" => view.categories.RoutesTo(view.boxChoices[view.boxIndex].Key, "Ammunition"),
+                    "backpack-update" => view.backpackUpdate.Added == 4 && view.backpackUpdate.Removed == 1 &&
+                        view.backpackUpdate.Rows.Count == 7,
+                    "belt-upgrades" => view.review.Offers.Single().Candidate.Quality == 5,
                     "loadouts" => view.supplies.Count == 4,
                     "toolbelt" => view.loadouts.Active.Belt[0].Quality == 4 && view.loadouts.Active.Upgrades,
                     "find" => view.matches.Count == 3 && view.matches.All(r => r.Total == 34) &&
